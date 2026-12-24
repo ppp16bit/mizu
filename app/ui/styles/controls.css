@@ -1,0 +1,251 @@
+.icon-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.primary,
+.secondary,
+.plain {
+  padding: 0 20px;
+  border-radius: 40px;
+  font-weight: 570;
+  gap: 8px;
+}
+
+.primary {
+  color: var(--panel);
+  background: var(--selected);
+}
+
+.secondary {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+
+.plain {
+  font-size: var(--small);
+}
+
+.section-title,
+.page-title,
+.arrows,
+.stack {
+  display: flex;
+  align-items: center;
+}
+.section-title {
+  gap: 12px;
+  min-height: 44px;
+}
+
+.section-title > :last-child:not(h2, .count) {
+  margin-left: auto;
+}
+
+.section-title .icon-button {
+  margin-right: -9px;
+}
+
+.section-title > a {
+  width: 44px;
+  margin-right: -9px;
+}
+
+.section-title .arrows {
+  margin-right: -7px;
+}
+
+.arrows .icon-button {
+  margin: 0;
+  width: 38px;
+}
+
+.page-title {
+  min-height: 44px;
+  margin: 32px 0;
+  justify-content: space-between;
+}
+
+.count {
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+  padding: var(--pad);
+  min-width: 0;
+}
+
+.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: var(--gap);
+}
+
+.empty {
+  color: var(--quiet);
+  text-align: center;
+  padding-block: 24px;
+}
+
+.empty .plain {
+  color: var(--ink);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 30px;
+  background: var(--control);
+  align-self: start;
+}
+
+.segmented button {
+  padding: 0 18px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 550;
+  min-height: 40px;
+}
+
+[role="switch"],
+.option {
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  justify-content: flex-start;
+  font-weight: 530;
+}
+
+[role="switch"] span {
+  width: 44px;
+  border-radius: 20px;
+  padding: 3px;
+  background: var(--quiet);
+  margin-left: auto;
+}
+
+[role="switch"] span::before {
+  display: block;
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: var(--panel);
+  border-radius: 50%;
+}
+
+[role="switch"][aria-checked="true"] span {
+  background: var(--selected);
+}
+
+[role="switch"][aria-checked="true"] span::before {
+  margin-left: auto;
+}
+
+.option + .option {
+  border-top: 1px solid var(--line);
+}
+
+.option > svg:last-child {
+  margin-left: auto;
+}
+
+label {
+  font-size: 14px;
+  font-weight: 550;
+}
+
+label:not([hidden]) {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+input,
+select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 450;
+  padding: 0 12px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin-top: 6px;
+}
+
+select {
+  appearance: auto;
+}
+
+.list-actions {
+  display: flex;
+  gap: 8px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* The highlight is its own layer so it can glide between options. */
+:is(nav a, .segmented button, .day) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(nav [aria-current], .segmented [aria-pressed="true"], .day[aria-pressed="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--selected);
+}
+
+@media (max-width: 900px) {
+  .split {
+    gap: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .page-title {
+    margin: 22px 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .segmented button {
+    font-size: 12px;
+    padding: 0 12px;
+  }
+
+  .arrows .icon-button {
+    width: 44px;
+  }
+
+  .list-actions {
+    gap: 5px;
+  }
+
+  .page-title h1 {
+    font-size: 32px;
+  }
+}

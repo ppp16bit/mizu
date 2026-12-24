@@ -1,0 +1,397 @@
+const assert = require("node:assert/strict");
+const { describe, it } = require("node:test");
+const {
+  go,
+  openAtmosphere,
+  openSettings,
+  openToday,
+  reload,
+  squarePicture,
+  withExamples,
+} = require("./support.cjs");
+
+const backdrop = (page, selector) =>
+  page.locator(selector).evaluate((element) => getComputedStyle(element).backdropFilter);
+
+async function checkGlass(page) {
+  await go(page);
+  const phone = page.viewportSize().width <= 760;
+  assert.equal(await page.locator(".create").isVisible(), phone);
+  for (const selector of ["nav", ".settings-link", ...(phone ? [".create"] : [])]) {
+    const filter = await backdrop(page, selector);
+    const id = filter.match(/#(lens-[\w-]+)/)?.[1];
+    assert.ok(id, `${selector} should refract its backdrop`);
+    assert.equal(await page.locator(`#${id} feDisplacementMap`).count(), 3);
+  }
+  // The map bends light at the rim and leaves the flat center alone.
+  const [rim, center] = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = lensMap(120, 60, 30, 20, 40).image;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 120;
+    canvas.height = 60;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    return [2, 60].map((x) => context.getImageData(x, 30, 1, 1).data[0]);
+  });
+  assert.ok(rim > 180);
+  assert.equal(center, 128);
+
+  await page.locator(".settings-link").click();
+  await page.locator("[data-action=glass-opaque]").click();
+  assert.equal(await backdrop(page, "nav"), "none");
+  await page.locator("[data-action=glass-frosted]").click();
+  assert.match(await backdrop(page, "nav"), /^blur/);
+  await page.locator("[data-action=glass-liquid]").click();
+  await page.locator('nav a[href$="/hoje"]').click();
+}
+
+// Ajustes opens to the right of the current screen, and the same button returns to it.
+async function checkSettings(page, reduced) {
+  await go(page, "#lago/agenda");
+  assert.equal(await page.locator('nav a[href$="/ajustes"]').count(), 0);
+  if (page.viewportSize().width <= 760) {
+    const { center, gap } = await page.evaluate(() => {
+      const add = document.querySelector(".create").getBoundingClientRect();
+      const dock = document.querySelector("nav").getBoundingClientRect();
+      return { center: add.x + add.width / 2 - innerWidth / 2, gap: dock.y - add.bottom };
+    });
+    assert.ok(Math.abs(center) < 1);
+    assert.ok(gap > 8 && gap < 30, "The add button rests just above the dock");
+  }
+  const follow = () =>
+    page.evaluate(async () => {
+      document.querySelector(".settings-link").click();
+      await new Promise((resolve) => addEventListener("hashchange", resolve, { once: true }));
+      const [main] = document.querySelector("#main").getAnimations();
+      const lines = document.querySelector(".settings-link").getAnimations({ subtree: true });
+      return [main ? main.effect.getKeyframes()[0].transform : "", lines.length > 0];
+    });
+  assert.deepEqual(await follow(), reduced ? ["", false] : ["translateX(72px)", true]);
+  await page.waitForFunction(() => !document.querySelector(".leaving"));
+  assert.equal(await page.locator("h1").innerText(), "Ajustes");
+  assert.equal(await page.locator(".settings-link").getAttribute("href"), "#lago/agenda");
+  assert.deepEqual(await follow(), reduced ? ["", false] : ["translateX(-72px)", true]);
+  await page.waitForFunction(() => !document.querySelector(".leaving"));
+  assert.equal(await page.locator("main").count(), 1);
+}
+
+// The options button stays put like the dock, and Ajustes switches between the modes.
+async function checkModes(page) {
+  // Short enough for the dashboard to scroll at every width.
+  await page.setViewportSize({ ...page.viewportSize(), height: 600 });
+  await go(page);
+  const tops = () =>
+    page.evaluate(() =>
+      [".settings-link", "nav"].map(
+        (name) => document.querySelector(name).getBoundingClientRect().y,
+      ),
+    );
+  const before = await tops();
+  await page.evaluate(() => scrollTo(0, 150));
+  assert.ok((await page.evaluate(() => scrollY)) > 100);
+  assert.deepEqual(await tops(), before);
+  await openSettings(page);
+  assert.deepEqual(await page.locator(".mode-choice strong").allInnerTexts(), [
+    "Panorama",
+    "Ritmo",
+    "Diário",
+  ]);
+  await page.locator("[data-action=choose-mare]").click();
+  await page.locator('.mode-choice[aria-pressed="true"]', { hasText: "Ritmo" }).waitFor();
+  assert.equal(new URL(page.url()).hash, "#mare/ajustes");
+  await page.locator(".settings-link").click();
+  await page.locator(".pond").waitFor();
+}
+
+async function checkIcons(page) {
+  for (const screen of ["hoje", "agenda", "progresso", "ajustes"]) {
+    await go(page, `#lago/${screen}`);
+    if (await page.locator(".create").isVisible()) {
+      await page.locator(".create").click();
+    }
+    assert.doesNotMatch(await page.locator("body").innerHTML(), />\s*undefined\s*</);
+    await page.keyboard.press("Escape");
+  }
+}
+
+async function checkMotion(page, reduced) {
+  await go(page);
+  const running = await page.evaluate(() => {
+    document.querySelector("#quick-3").click();
+    document.querySelector("#quick-3").click();
+    return {
+      check: document.querySelector("#quick-3").getAnimations({ subtree: true }).length,
+      entrance: document.querySelector("main").classList.contains("enter"),
+    };
+  });
+  assert.equal(running.check > 0, !reduced);
+  assert.equal(running.entrance, false);
+
+  const glide = await page.evaluate(async () => {
+    document.querySelector('nav a[href$="/progresso"]').click();
+    await new Promise((resolve) => addEventListener("hashchange", resolve, { once: true }));
+    return document.querySelector("nav").getAnimations({ subtree: true }).length;
+  });
+  assert.equal(glide > 0, !reduced);
+
+  const days = await page.evaluate(() => {
+    document.querySelector("[data-action=fourteen]").click();
+    return document.querySelector(".bars").getAnimations({ subtree: true }).length;
+  });
+  assert.equal(days >= 14, !reduced);
+}
+
+async function checkIconList(page) {
+  await go(page, "#lago/ajustes");
+  await page.locator("[data-action=icon-library]").click();
+  const offsets = await page.locator(".icon-list .activity-icon").evaluateAll((tiles) =>
+    tiles.map((tile) => {
+      const outer = tile.getBoundingClientRect();
+      const inner = tile.querySelector("svg").getBoundingClientRect();
+      return Math.abs(outer.x + outer.width / 2 - inner.x - inner.width / 2);
+    }),
+  );
+  assert.ok(offsets.length > 5 && offsets.every((offset) => offset < 1));
+}
+
+// The sharp and blurred layers share one turning focus, which survives every render.
+async function checkPrismLight(page) {
+  await go(page);
+  const angle = () =>
+    page.locator("main .veil.sharp").evaluate((layer) => {
+      const turn = layer.getAnimations().find(({ animationName }) => animationName === "turn");
+      return turn.effect.getComputedTiming().progress * 360;
+    });
+  assert.equal(await page.locator("main .veil").count(), 3);
+  const [before, after] = [await angle(), await page.evaluate(() => render()).then(() => angle())];
+  const moved = (after - before + 360) % 360;
+  assert.ok(moved < 20, `Logging should not restart the light, but it jumped ${moved} degrees`);
+
+  await openAtmosphere(page);
+  await page.locator("[name=glow]").press("Home");
+  await page.locator("[data-motion]").click();
+  await page.locator("[data-apply]").click();
+  await reload(page);
+  assert.equal(await page.locator("main .prism-haze").count(), 0);
+  assert.equal(await page.locator("main .prism.drift").count(), 0);
+}
+
+async function checkRestingLight(page) {
+  const state = () =>
+    page.locator("main .veil.sharp").evaluate((layer) => {
+      const turn = layer.getAnimations().find(({ animationName }) => animationName === "turn");
+      return { play: turn.playState, progress: turn.effect.getComputedTiming().progress };
+    });
+  const focus = (focused) =>
+    page.evaluate((value) => {
+      document.hasFocus = () => value;
+      window.dispatchEvent(new Event(value ? "focus" : "blur"));
+    }, focused);
+  await focus(false);
+  const resting = await state();
+  assert.equal(resting.play, "paused");
+  await page.waitForTimeout(1500);
+  // A change made while resting, such as midnight, must not jump the light either.
+  await page.evaluate(() => render());
+  await focus(true);
+  await page.evaluate(() => render());
+  const resumed = await state();
+  assert.equal(resumed.play, "running");
+  const moved = (resumed.progress - resting.progress + 1) % 1;
+  assert.ok(moved < 0.05, `The light should resume where it stopped, but it moved ${moved}`);
+}
+
+async function checkFraming(page) {
+  await go(page);
+  await openAtmosphere(page);
+  await page.locator("[value=horizon]").click();
+  await page.locator("dialog input[type=file]").setInputFiles(await squarePicture(page));
+  await page.waitForFunction(() => document.querySelector(".stage .horizon")?.travel);
+  const value = async (name) => Number(await page.inputValue(`[name=${name}]`));
+  const bounds = await page.locator(".atmosphere-preview").boundingBox();
+  const x = bounds.x + bounds.width * 0.6;
+  const y = bounds.y + bounds.height * 0.5;
+  const before = await value("y");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 25, { steps: 4 });
+  await page.mouse.up();
+  assert.ok((await value("y")) > before, "Dragging up should reveal the lower part");
+  await page.mouse.wheel(0, -100);
+  await page.waitForFunction(() => document.querySelector("[name=zoom]").value === "105");
+  await page.locator("[data-apply]").click();
+  await openToday(page);
+  await page.waitForFunction(() => document.querySelector("main .horizon")?.travel);
+  const layout = await page.locator("main .horizon").evaluate((photo) => {
+    const { top, right } = photo.getBoundingClientRect();
+    const root = document.documentElement;
+    return { top: top + scrollY, right, viewport: root.clientWidth, scroll: root.scrollWidth };
+  });
+  assert.ok(Math.abs(layout.top) < 1 && Math.abs(layout.right - layout.viewport) < 1);
+  assert.equal(layout.scroll, layout.viewport);
+}
+
+// Closing Ajustes slides Hoje in. The picture must not measure the moving screen.
+async function checkPhotoPlace(page) {
+  await openAtmosphere(page);
+  await page.locator("[value=horizon]").click();
+  await page.locator("dialog input[type=file]").setInputFiles(await squarePicture(page));
+  await page.locator("[data-apply]").click();
+  await openToday(page);
+  const [slid, settled] = await page.evaluate(async () => {
+    const photo = document.querySelector("main .photo");
+    const before = photo.style.cssText;
+    photo.painted = "";
+    photo.paint();
+    return [before, photo.style.cssText];
+  });
+  assert.equal(slid, settled);
+  // The same photo returns already painted, so nothing heavy runs during the next slide.
+  await page.evaluate(() => (window.firstPhoto = document.querySelector("main .photo")));
+  await openSettings(page);
+  await openToday(page);
+  assert.ok(await page.evaluate(() => document.querySelector("main .photo") === firstPhoto));
+  // WebKit on Linux leaves a returning canvas blank until something is drawn on it.
+  await page.evaluate(() => {
+    const { fillRect } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.fillRect = function (...area) {
+      if (this.canvas === firstPhoto.canvas) {
+        window.redrawn = firstPhoto.isConnected;
+      }
+      return fillRect.apply(this, area);
+    };
+  });
+  for (const screen of ["agenda", "progresso"]) {
+    await page.locator(`nav a[href$="/${screen}"]`).click();
+    await page.locator(`#app[data-screen$="/${screen}"]`).waitFor();
+    await page.evaluate(() => (window.redrawn = false));
+    await openToday(page);
+    assert.ok(await page.evaluate(() => redrawn), `The photo is shown again after ${screen}`);
+  }
+  const layers = await page.evaluate(() =>
+    ["#particles", "main .photo"].map((name) =>
+      Number(getComputedStyle(document.querySelector(name)).zIndex),
+    ),
+  );
+  assert.ok(layers[0] < layers[1], "Particles stay behind the picture");
+}
+
+async function checkDock(page) {
+  const { center, gap } = await page.evaluate(() => {
+    const dock = document.querySelector("nav").getBoundingClientRect();
+    return { center: dock.x + dock.width / 2 - innerWidth / 2, gap: innerHeight - dock.bottom };
+  });
+  assert.ok(Math.abs(center) < 1);
+  assert.ok(gap > 8 && gap < 30, "The dock rests at the bottom");
+}
+
+// The drawings keep their height, so the cards never depend on a stale one.
+async function checkModeCards(page) {
+  await openSettings(page);
+  const { width } = page.viewportSize();
+  for (const size of [width - 40, width + 60]) {
+    await page.setViewportSize({ width: size, height: 820 });
+    const inside = await page.locator(".mode-choice").evaluateAll((cards) =>
+      cards.every((card) => {
+        const outer = card.getBoundingClientRect();
+        return [...card.children].every((child) => {
+          const box = child.getBoundingClientRect();
+          return box.top >= outer.top && box.bottom <= outer.bottom;
+        });
+      }),
+    );
+    assert.ok(inside);
+  }
+}
+
+async function checkParticles(page) {
+  const hidden = () => page.locator("#particles").evaluate((canvas) => canvas.hidden);
+  if (page.viewportSize().width <= 760) {
+    assert.equal(await hidden(), true);
+    await openSettings(page);
+    assert.equal(await page.locator("[data-action=particles-snow]").count(), 0);
+    return;
+  }
+  assert.equal(await hidden(), false);
+  await page.mouse.move(600, 700);
+  // The cursor pushes a particle beside it away. The same one ignores a distant cursor.
+  const [near, far] = await page.evaluate(() => {
+    const push = (x) => {
+      Object.assign(breeze, { x, y: 400, pushX: 0, pushY: 0 });
+      const flake = { x: 420, y: 400, speedX: 0, speedY: 0, depth: 0.5, phase: 0 };
+      moveFlake(flake, 1, 0);
+      return flake.x - 420;
+    };
+    return [push(400), push(900)];
+  });
+  assert.ok(near > 0.1);
+  assert.equal(far, 0);
+  // Without the mouse, the drawing loop ends by itself.
+  await page.evaluate(() => (breeze.at = performance.now() - patience));
+  await page.waitForFunction(() => flakeFrame === 0);
+  for (const screen of ["agenda", "progresso", "ajustes"]) {
+    await go(page, `#lago/${screen}`);
+    assert.equal(await hidden(), true, `${screen} has no particles`);
+  }
+  await go(page, "#lago/hoje");
+  assert.equal(await hidden(), false);
+  await openSettings(page);
+  await page.locator("[data-action=particles-none]").click();
+  await reload(page);
+  assert.equal(
+    await page.locator("[data-action=particles-none]").getAttribute("aria-pressed"),
+    "true",
+  );
+  await go(page, "#lago/hoje");
+  assert.equal(await hidden(), true);
+}
+
+describe("glass and motion", { concurrency: 2 }, () => {
+  for (const width of [360, 1280]) {
+    const run = (name, check, options = {}) =>
+      it(`${name} at ${width}px`, () =>
+        withExamples({ viewport: { width, height: 820 }, ...options }, check));
+    run("refracts the backdrop and turns opaque", checkGlass);
+    run("switches layouts in Ajustes", checkModes);
+    run("draws every icon", checkIcons);
+    run("centers the icon list", checkIconList);
+    run("turns the light without restarting it", checkPrismLight);
+    run("rests the light with the window", checkRestingLight);
+    run("frames a picture on the preview", checkFraming);
+    run("places the picture while Hoje slides in", checkPhotoPlace);
+    run("keeps the layout drawings inside their cards", checkModeCards);
+    run("keeps the dock at the bottom", checkDock);
+    run("moves particles around the cursor", checkParticles);
+    for (const reduced of [false, true]) {
+      const options = reduced ? { reducedMotion: "reduce" } : {};
+      const suffix = reduced ? " with reduced motion" : "";
+      run(`animates changes${suffix}`, (page) => checkMotion(page, reduced), options);
+      run(`slides to Ajustes${suffix}`, (page) => checkSettings(page, reduced), options);
+    }
+  }
+
+  it("keeps an ordinary blur in engines that cannot refract", () =>
+    withExamples({ userAgent: "Mozilla/5.0 Gecko/20100101 Firefox/150.0" }, async (page) => {
+      assert.match(await backdrop(page, "nav"), /^blur/);
+    }));
+
+  // WebKit on Linux does not know this query. That must not count as asking for less transparency.
+  it("keeps the glass without the transparency query and drops it on request", async () => {
+    const answer = (reduced) => (page) =>
+      page.addInitScript((matches) => {
+        const original = window.matchMedia;
+        window.matchMedia = (query) =>
+          query.includes("transparency")
+            ? { matches, addEventListener() {} }
+            : original.call(window, query);
+      }, reduced);
+    await withExamples({ prepare: answer(false) }, async (page) => {
+      assert.notEqual(await backdrop(page, "nav"), "none");
+    });
+    await withExamples({ prepare: answer(true) }, async (page) => {
+      assert.equal(await backdrop(page, "nav"), "none");
+    });
+  });
+});

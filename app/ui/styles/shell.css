@@ -1,0 +1,316 @@
+.skip,
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.skip:focus {
+  position: fixed;
+  width: auto;
+  height: auto;
+  z-index: 20;
+  top: 8px;
+  left: 8px;
+  clip-path: none;
+  padding: 10px;
+  background: var(--panel);
+}
+
+.bar,
+main {
+  width: min(var(--max), 100% - 2 * var(--gutter));
+  margin: 0 auto;
+}
+
+.bar,
+.tools,
+.dock,
+nav {
+  display: flex;
+  align-items: center;
+}
+
+.bar {
+  min-height: calc(66px + var(--title-bar, 0px));
+  justify-content: space-between;
+  position: relative;
+  z-index: 3;
+}
+
+.tools {
+  margin-left: auto;
+  width: 48px;
+  height: 48px;
+}
+
+nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 2px;
+  border-radius: 50px;
+  padding: 5px;
+}
+
+nav a {
+  gap: 8px;
+  border-radius: 50px;
+  padding: 0 18px;
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 520;
+  transition: background-color var(--ease);
+}
+
+nav [aria-current] {
+  color: var(--panel);
+}
+
+nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+#app {
+  position: relative;
+  overflow-x: clip;
+}
+
+/* Phones only: wider screens keep the add buttons beside each list. */
+.create {
+  display: none;
+}
+/* Stays in place while the page scrolls, like the dock. */
+.settings-link {
+  position: fixed;
+  top: calc(19px + var(--title-bar, 0px));
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+/* Uneven lines, like a paragraph. They even out when pointed at and cross when open. */
+.settings-link span {
+  position: relative;
+  width: 20px;
+  height: 16px;
+}
+
+.settings-link i {
+  --place: 0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 2.2px;
+  border-radius: 2px;
+  background: var(--ink);
+  transform-origin: left;
+}
+
+.settings-link i:nth-child(2) {
+  --place: 1;
+  top: 6.9px;
+  width: 11px;
+}
+
+.settings-link i:last-child {
+  --place: 2;
+  top: 13.8px;
+  width: 16px;
+}
+
+.settings-link.close i {
+  transform-origin: center;
+}
+
+.settings-link.close i:first-child {
+  transform: translateY(6.9px) rotate(45deg);
+}
+
+.settings-link.close i:nth-child(2) {
+  transform: translateX(14px) scaleX(0);
+}
+
+.settings-link.close i:last-child {
+  width: 20px;
+  transform: translateY(-6.9px) rotate(-45deg);
+}
+
+/* Drawn over the page, which only gives it the room its buttons need. */
+.frameless {
+  --title-bar: 18px;
+}
+
+.frameless::after {
+  content: "";
+  position: fixed;
+  z-index: 6;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  pointer-events: none;
+}
+
+#title-bar {
+  position: fixed;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: 30px;
+}
+
+.window-controls {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  display: flex;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 74%, transparent);
+}
+
+.window-controls button {
+  width: 30px;
+  min-height: 24px;
+  border-radius: 12px;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.window-controls button:hover {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+}
+
+.window-controls svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.leaving {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+#warning {
+  padding: 12px;
+  background: var(--ink);
+  color: var(--panel);
+  text-align: center;
+}
+
+#toast {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: 96px;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100% - 24px);
+  padding: 4px 6px 4px 20px;
+  border-radius: 30px;
+  font-size: 14px;
+}
+
+#toast[hidden] {
+  display: none;
+}
+
+#toast button {
+  padding: 0 14px;
+  border-radius: 24px;
+  font-weight: 650;
+}
+
+@media (hover: hover) {
+  nav a:not([aria-current]):hover,
+  .day[aria-pressed="false"]:hover,
+  .icon-button:hover,
+  .option:hover,
+  .day-habits button:hover {
+    background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+@media (min-width: 761px) {
+  main {
+    padding-bottom: 116px;
+  }
+
+  nav {
+    position: fixed;
+    bottom: 20px;
+    padding: 6px;
+  }
+
+  nav a {
+    min-height: 48px;
+    padding: 0 20px;
+  }
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  .settings-link {
+    top: calc(13px + var(--title-bar, 0px));
+  }
+}
+@media (max-width: 760px) {
+  .bar {
+    min-height: calc(62px + var(--title-bar, 0px));
+  }
+
+  main {
+    padding-bottom: calc(164px + env(safe-area-inset-bottom));
+  }
+
+  nav {
+    position: fixed;
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: min(390px, 100% - 24px);
+    padding: 5px;
+    justify-content: space-around;
+    border-radius: 32px;
+  }
+
+  nav a {
+    flex: 1;
+    flex-direction: column;
+    font-size: 11px;
+    gap: 3px;
+    min-height: 52px;
+    padding: 0 3px;
+  }
+
+  nav a svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
+  .create {
+    display: inline-flex;
+    position: fixed;
+    left: 50%;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    translate: -50%;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+  }
+
+  .settings-link {
+    top: calc(13px + var(--title-bar, 0px));
+  }
+
+  #toast {
+    bottom: calc(154px + env(safe-area-inset-bottom));
+    width: max-content;
+  }
+}

@@ -1,0 +1,206 @@
+function escapeText(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function actionButton(action, label, symbol, css = "") {
+  return `<button type="button" class="icon-button ${css}" data-action="${action}"
+    aria-label="${label}" title="${label}">${icon(symbol)}</button>`;
+}
+
+function heading(title, count = "", control = "") {
+  return `<div class="section-title"><h2>${title}</h2>
+    ${count ? `<span class="count">${count}</span>` : ""}${control}</div>`;
+}
+
+// Settings sit to the right of every screen. Inside them, the lines cross into a close mark.
+function settingsLink() {
+  const inside = screenId === "ajustes";
+  const label = inside
+    ? t("Fechar ajustes e voltar para {screen}", { screen: t(screens[lastScreen]) })
+    : t("Abrir ajustes");
+  return `<a class="settings-link glass ${inside ? "close" : ""}" aria-label="${label}"
+    title="${label}" href="#${concept}/${inside ? lastScreen : "ajustes"}">
+    <span><i></i><i></i><i></i></span></a>`;
+}
+
+function header() {
+  const links = Object.entries(screens)
+    .filter(([id]) => id !== "ajustes")
+    .map(
+      ([id, label]) => `
+    <a href="#${concept}/${id}" ${id === screenId ? 'aria-current="page"' : ""}>
+      ${icon(id)}<span>${t(label)}</span>
+    </a>`,
+    )
+    .join("");
+  return `<header class="bar">
+    <div class="dock">
+      <nav class="glass" aria-label="${t("Principal")}">${links}</nav>
+    </div>
+    <button class="create glass" data-action="new" aria-label="${t("Novo hábito ou tarefa")}">
+      ${icon("plus", 22)}
+    </button>
+    <div class="tools">
+      ${settingsLink()}
+    </div>
+  </header>`;
+}
+
+function taskRow(task, planning = false) {
+  const index = tasks.indexOf(task);
+  const name = escapeText(task.name);
+  return `<li class="task ${task.done ? "done" : ""}" style="--symbol-color:${symbolColor(task)}"
+      ${planning ? `draggable="true" data-task="${index}"` : `data-sort="${index}"`}>
+      <button class="checkbox" role="checkbox" aria-checked="${task.done}"
+        aria-label="${name}" data-action="task-${index}">
+        <span>${task.done ? icon("check", 14) : ""}</span>
+      </button>
+      <button class="task-icon" aria-label="${t("Ícone de {name}", { name })}" data-action="taskIcon-${index}">
+        ${activityIcon(task)}</button>
+      <button class="task-title" data-action="edit-${index}" aria-label="${t("Editar tarefa {name}", { name })}">
+        <span>${name}</span><time class="${task.time.endsWith(":00") ? "exact" : ""}">${task.time || (concept === "caderno" ? t("Livre") : "")}</time>
+      </button>
+      ${planning ? laterButton(task) : ""}
+    </li>`;
+}
+
+function taskList(day, planning = false) {
+  const list = tasksOn(day);
+  const rows = list.map((task) => taskRow(task, planning)).join("");
+  const byTime = manualDays.has(day)
+    ? actionButton("sort-time", t("Ordenar por horário"), "clock")
+    : "";
+  const add = `<div class="list-actions">${byTime}
+    ${actionButton("add-task", t("Adicionar tarefa"), "plus")}</div>`;
+  const empty = `<div class="empty"><p>${t("Nenhuma tarefa para este dia.")}</p>
+    <button class="plain" data-action="add-task">${icon("plus")} ${t("Adicionar tarefa")}</button></div>`;
+  return `<section class="panel tasks">
+    ${heading(t("Tarefas"), list.length ? `${completed(list)} / ${list.length}` : "", add)}
+    ${rows ? `<ul>${rows}</ul>` : empty}
+  </section>`;
+}
+
+// One segment per activity, so the trail never suggests more precision than the count.
+function dayTrail(done, total) {
+  const steps = Array.from(
+    { length: total },
+    (_, index) => `<i class="${index < done ? "filled" : ""}"></i>`,
+  );
+  return `<span class="trail" aria-hidden="true">${steps.join("")}</span>`;
+}
+
+// Time fills continuously, counted goals advance in steps and yes/no habits show the week.
+function habitMeter(habit) {
+  if (habit.unit === "once") {
+    const week = recentDays(7).map(
+      (day) => `<i class="${finished(habit, day) ? "filled" : ""}"></i>`,
+    );
+    return `<span class="week" aria-hidden="true" title="${t("Últimos 7 dias")}">${week.join("")}</span>`;
+  }
+  const value = habit.logs[today] || 0;
+  const steps = Math.ceil(habit.goal / habit.step);
+  if (habit.unit === "minutes" || steps > 12) {
+    const percent = Math.min(100, (value / habit.goal) * 100);
+    return `<span class="meter" aria-hidden="true"><i style="width:${percent}%"></i></span>`;
+  }
+  const segments = Array.from({ length: steps }, (_, index) => {
+    const size = Math.min(habit.step, habit.goal - index * habit.step);
+    const fill = Math.max(0, Math.min(100, ((value - index * habit.step) / size) * 100));
+    return `<span class="meter" style="flex-grow:${size}"><i style="width:${fill}%"></i></span>`;
+  });
+  return `<span class="steps" aria-hidden="true">${segments.join("")}</span>`;
+}
+
+function habitCard(habit, index) {
+  const done = finished(habit);
+  const value = habit.logs[today] || 0;
+  const name = escapeText(habit.name);
+  const increment = Math.min(habit.step, habit.goal - value);
+  const step = habit.unit === "once" ? "" : `${increment} ${unitLabel(habit, increment)}`;
+  const quick = habit.unit === "once" || (concept === "mare" && !done);
+  const action = quick ? "step" : "log";
+  let label = t("Registrar {name}", { name });
+  if (action === "step" && done) {
+    label = t("Desfazer {name}", { name });
+  } else if (action === "step") {
+    label = step ? t("Somar {step} em {name}", { step, name }) : t("Concluir {name}", { name });
+  }
+  // An empty ring keeps a pending yes/no habit distinct from a finished one.
+  const mark = done ? "check" : habit.unit === "once" ? "" : "plus";
+  return `<article class="panel habit ${done ? "done" : ""}"
+    data-sort="${index}" style="--symbol-color:${symbolColor(habit)}">
+    <button class="habit-icon" data-action="symbol-${index}" aria-label="${t("Ícone de {name}", { name })}">
+      ${activityIcon(habit)}</button>
+    <button class="habit-info" data-action="log-${index}"
+      aria-label="${name}, ${amount(habit, today)}. ${t("Editar registro")}">
+      <span class="habit-name">${name}</span>
+      <span class="amount">${amount(habit, today)}</span>
+      ${habitMeter(habit)}
+    </button>
+    <button class="log ${mark ? "" : "pending"}" id="quick-${index}" data-action="${action}-${index}"
+      aria-label="${label}" title="${label}">
+      ${mark ? icon(mark, 20) : ""}
+      ${concept === "mare" && !done && step ? `<span>${step}</span>` : ""}
+    </button>
+  </article>`;
+}
+
+function habitList() {
+  const count = habits.filter((habit) => finished(habit)).length;
+  const add = actionButton("add-habit", t("Adicionar hábito"), "plus");
+  const empty = `<div class="panel empty"><p>${t("Nenhum hábito ainda.")}</p>
+    <button class="plain" data-action="add-habit">${icon("plus")} ${t("Criar hábito")}</button></div>`;
+  return `<section class="habits">
+    ${heading(t("Hábitos"), habits.length ? `${count} / ${habits.length}` : "", add)}
+    ${habits.length ? `<div class="tiles">${habits.map(habitCard).join("")}</div>` : empty}
+  </section>`;
+}
+
+function monthLabel(day) {
+  const label = t("{month} {year}", { month: monthName(day, "year"), year: day.slice(0, 4) });
+  return label[0].toUpperCase() + label.slice(1);
+}
+
+function arrows(previous, next, noun) {
+  return `<span class="arrows">
+    ${actionButton(previous, t(`${noun} anterior`), "left")}
+    ${actionButton(next, t(`${noun} seguinte`), "right")}
+  </span>`;
+}
+
+// Weeks start on Monday.
+function weekdayLabels() {
+  const monday = "2024-01-01";
+  return Array.from({ length: 7 }, (_, index) =>
+    dateText(shift(monday, index), { weekday: "short" }).replace(".", ""),
+  );
+}
+
+function taskCount(count) {
+  return t(count === 1 ? "{count} tarefa" : "{count} tarefas", { count });
+}
+
+function calendar(selected) {
+  const start = weekStart(selected);
+  const days = weekdayLabels().map((label, index) => {
+    const date = shift(start, index);
+    const count = tasksOn(date).length;
+    const planned = count ? `, ${taskCount(count)}` : "";
+    const dots = "<i></i>".repeat(Math.min(3, count));
+    return `<button class="day" ${date === today ? 'aria-current="date"' : ""}
+      data-action="day-${date}" aria-label="${longDate(date)}${planned}"
+      aria-pressed="${date === selected}">
+      <small>${label}</small>
+      <span>${Number(date.slice(-2))}</span>
+      <span class="dots" aria-hidden="true">${dots}</span>
+    </button>`;
+  });
+  return `<section class="panel calendar">
+    ${heading(monthLabel(selected), "", arrows("prev-week", "next-week", "Semana"))}
+    <div class="days">${days.join("")}</div>
+  </section>`;
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f5f1" />
+    <title>Mizu</title>
+    <link rel="icon" href="assets/mizu.svg" />
+    <link rel="stylesheet" href="styles/fonts.css" />
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/controls.css" />
+    <link rel="stylesheet" href="styles/dialogs.css" />
+    <link rel="stylesheet" href="styles/shell.css" />
+    <link rel="stylesheet" href="styles/glass.css" />
+    <link rel="stylesheet" href="styles/icons.css" />
+    <link rel="stylesheet" href="styles/habits.css" />
+    <link rel="stylesheet" href="styles/tasks.css" />
+    <link rel="stylesheet" href="styles/calendar.css" />
+    <link rel="stylesheet" href="styles/agenda.css" />
+    <link rel="stylesheet" href="styles/today.css" />
+    <link rel="stylesheet" href="styles/progress.css" />
+    <link rel="stylesheet" href="styles/menu.css" />
+    <link rel="stylesheet" href="styles/settings.css" />
+    <link rel="stylesheet" href="styles/prism.css" />
+    <link rel="stylesheet" href="styles/photo.css" />
+    <link rel="stylesheet" href="styles/editor.css" />
+    <link rel="stylesheet" href="styles/motion.css" />
+    <link rel="stylesheet" href="styles/sorting.css" />
+    <script src="assets/icons/phosphor/symbols.js" defer></script>
+    <script src="scripts/language.js" defer></script>
+    <script src="scripts/languages/en.js" defer></script>
+    <script src="scripts/languages/es.js" defer></script>
+    <script src="scripts/languages/fr.js" defer></script>
+    <script src="scripts/languages/de.js" defer></script>
+    <script src="scripts/languages/it.js" defer></script>
+    <script src="scripts/languages/ru.js" defer></script>
+    <script src="scripts/languages/ja.js" defer></script>
+    <script src="scripts/languages/zh.js" defer></script>
+    <script src="scripts/atmosphere/photo.js" defer></script>
+    <script src="scripts/atmosphere/texture.js" defer></script>
+    <script src="scripts/atmosphere/presets.js" defer></script>
+    <script src="scripts/atmosphere/theme.js" defer></script>
+    <script src="scripts/records.js" defer></script>
+    <script src="scripts/window.js" defer></script>
+    <script src="scripts/icons.js" defer></script>
+    <script src="scripts/components.js" defer></script>
+    <script src="scripts/screens/today.js" defer></script>
+    <script src="scripts/screens/progress.js" defer></script>
+    <script src="scripts/screens/settings.js" defer></script>
+    <script src="scripts/menu.js" defer></script>
+    <script src="scripts/dialogs.js" defer></script>
+    <script src="scripts/activity-icons.js" defer></script>
+    <script src="scripts/atmosphere/editor.js" defer></script>
+    <script src="scripts/effects/glass.js" defer></script>
+    <script src="scripts/effects/motion.js" defer></script>
+    <script src="scripts/effects/particles.js" defer></script>
+    <script src="scripts/screens/agenda.js" defer></script>
+    <script src="scripts/effects/sorting.js" defer></script>
+    <script src="scripts/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Ir para o conteúdo</a>
+    <canvas id="particles" aria-hidden="true" hidden></canvas>
+    <div id="warning" role="alert" hidden></div>
+    <div id="app"></div>
+    <div id="title-bar" data-tauri-drag-region hidden>
+      <div class="window-controls">
+        <button type="button" data-window="minimize">
+          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
+        </button>
+        <button type="button" data-window="toggleMaximize">
+          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z" /></svg>
+        </button>
+        <button type="button" data-window="close">
+          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>
+        </button>
+      </div>
+    </div>
+    <div id="menu" role="listbox" popover="manual"></div>
+    <dialog aria-labelledby="dialog-title"></dialog>
+    <dialog id="picker" aria-labelledby="picker-title"></dialog>
+    <div id="toast" class="glass" role="status" hidden>
+      <span></span><button type="button" data-action="undo-move">Desfazer</button>
+    </div>
+    <div class="sr-only" role="status"></div>
+  </body>
+</html>

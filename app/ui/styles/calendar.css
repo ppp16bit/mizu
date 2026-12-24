@@ -1,0 +1,54 @@
+.calendar h2 {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 7px;
+  margin: 6px -6px 4px;
+}
+
+.day {
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 16px;
+  font-weight: 570;
+  padding: 9px 0 13px;
+  position: relative;
+}
+
+.days small {
+  font-size: 12px;
+  color: var(--quiet);
+  text-align: center;
+  font-weight: 510;
+}
+
+.day[aria-pressed="true"],
+.segmented [aria-pressed="true"] {
+  color: var(--panel);
+}
+
+.day[aria-pressed="true"] small {
+  color: inherit;
+}
+
+.day[aria-current="date"]:not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.dots {
+  position: absolute;
+  bottom: 6px;
+  display: flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}

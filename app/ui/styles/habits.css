@@ -1,0 +1,233 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: 12px;
+}
+
+.habit {
+  position: relative;
+  padding: 0;
+  --fill: color-mix(in srgb, var(--symbol-color) 58%, var(--ink));
+}
+
+.habit-info {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: var(--pad);
+  border-radius: inherit;
+  padding-top: calc(60px + var(--pad));
+}
+
+.habit-name {
+  font-weight: 620;
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  max-width: 100%;
+  min-height: 2.5em;
+  text-wrap: balance;
+}
+
+.amount {
+  color: var(--quiet);
+  font-size: 14px;
+  margin-top: 7px;
+}
+
+.meter {
+  display: block;
+  height: 6px;
+  background: var(--line);
+  border-radius: 6px;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--indicator);
+  border-radius: inherit;
+}
+
+.log {
+  position: absolute;
+  border-radius: 100px;
+  min-width: 44px;
+  background: var(--control);
+  gap: 3px;
+  top: var(--pad);
+  bottom: auto;
+  right: var(--pad);
+}
+
+.habit-icon {
+  position: absolute;
+  left: var(--pad);
+  top: var(--pad);
+  z-index: 1;
+  border-radius: 16px;
+}
+
+.habit-name,
+.amount {
+  max-width: 100%;
+}
+
+.habit-info .amount {
+  margin-top: auto;
+  font-size: 13px;
+  padding-top: 4px;
+}
+
+.habit-info > :is(.meter, .steps, .week) {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.habit .meter {
+  height: 6px;
+  overflow: hidden;
+}
+
+.habit .meter i {
+  background: var(--fill);
+}
+
+.steps,
+.week {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 6px;
+}
+
+.steps .meter {
+  flex: 1 1 0;
+}
+
+.week {
+  gap: 7px;
+}
+
+.week i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.week .filled {
+  background: var(--fill);
+}
+/* Today closes the row. */
+.week i:last-child {
+  outline: 1.5px solid var(--quiet);
+  outline-offset: 2px;
+}
+
+.habit:not(.done) .log.pending {
+  border: 1.5px solid var(--quiet);
+}
+
+.habit.done .log {
+  background: color-mix(in srgb, var(--symbol-color) 62%, var(--panel));
+}
+
+[data-theme="ink"] .habit.done .log {
+  background: color-mix(in srgb, var(--symbol-color) 42%, var(--panel));
+}
+
+.habit:not(.done) .log {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.habit:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+
+@media (hover: hover) {
+  .primary:hover,
+  .log:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--float);
+  }
+
+  .habit-info:hover {
+    background-color: color-mix(in srgb, var(--ink) 2%, transparent);
+  }
+}
+@media (max-width: 1100px) {
+  .habit-name {
+    font-size: 15px;
+  }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  .habit-icon {
+    left: 12px;
+  }
+
+  .log {
+    right: 12px;
+  }
+
+  .habit-name {
+    font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .habit-name {
+    font-size: 14px;
+  }
+
+  .tiles {
+    margin-top: 5px;
+  }
+
+  .habit-info {
+    padding: 69px 14px 17px;
+  }
+
+  .habit-icon {
+    left: 12px;
+    top: 12px;
+  }
+
+  .log {
+    right: 12px;
+    top: 12px;
+  }
+
+  .habit .amount {
+    padding-top: 9px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 390px) {
+  .habit-name {
+    font-size: 13px;
+  }
+
+  .habit-info {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 345px) {
+  .habit-icon {
+    left: 7px;
+  }
+
+  .log {
+    right: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active,
+  .primary:hover,
+  .log:hover {
+    transform: none;
+  }
+}

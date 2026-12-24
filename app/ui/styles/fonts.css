@@ -1,0 +1,89 @@
+@font-face {
+  font-family: "Source Code Pro";
+  src: url("../assets/fonts/source-code-pro/latin.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("../assets/fonts/fira-code/regular.woff2") format("woff2");
+  font-weight: 200 550;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("../assets/fonts/fira-code/bold.woff2") format("woff2");
+  font-weight: 551 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../assets/fonts/source-sans-3/latin.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cantarell";
+  src: url("../assets/fonts/cantarell/latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Mizu Round";
+  src: url("../assets/fonts/mizu-round/regular.woff2") format("woff2");
+  font-weight: 200 550;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Mizu Round";
+  src: url("../assets/fonts/mizu-round/bold.woff2") format("woff2");
+  font-weight: 551 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("../assets/fonts/noto-serif/regular.woff2") format("woff2");
+  font-weight: 200 550;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("../assets/fonts/noto-serif/bold.woff2") format("woff2");
+  font-weight: 551 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("../assets/fonts/fira-code/regular-cyrillic.woff2") format("woff2");
+  font-weight: 200 550;
+  font-display: swap;
+  unicode-range: U+0400-052F, U+2116;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("../assets/fonts/fira-code/bold-cyrillic.woff2") format("woff2");
+  font-weight: 551 900;
+  font-display: swap;
+  unicode-range: U+0400-052F, U+2116;
+}
+@font-face {
+  font-family: "Cantarell";
+  src: url("../assets/fonts/cantarell/cyrillic.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0400-052F, U+2116;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("../assets/fonts/noto-serif/regular-cyrillic.woff2") format("woff2");
+  font-weight: 200 550;
+  font-display: swap;
+  unicode-range: U+0400-052F, U+2116;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("../assets/fonts/noto-serif/bold-cyrillic.woff2") format("woff2");
+  font-weight: 551 900;
+  font-display: swap;
+  unicode-range: U+0400-052F, U+2116;
+}

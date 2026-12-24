@@ -1,0 +1,219 @@
+const path = require("node:path");
+const { after, before } = require("node:test");
+const { pathToFileURL } = require("node:url");
+const { chromium } = require("playwright-core");
+
+const url = pathToFileURL(path.resolve(__dirname, "../ui/index.html")).href;
+let browser;
+
+before(async () => {
+  const executablePath = process.env.CHROME_PATH;
+  browser = await chromium.launch(executablePath ? { executablePath } : { channel: "chrome" });
+});
+after(() => browser.close());
+
+// Stands in for the Rust commands and outlives page reloads. store.rs has its own tests.
+function backend(records = { habits: [], tasks: [], manualDays: [] }) {
+  const upsert = (list, item) => {
+    const index = list.findIndex(({ id }) => id === item.id);
+    if (index < 0) {
+      list.push(item);
+    } else {
+      list[index] = { ...item, logs: list[index].logs };
+    }
+  };
+  const sort = (list, ids) => list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  const commands = {
+    frameless: () => state.frameless,
+    load: () => records,
+    save_habit: ({ habit }) => upsert(records.habits, { ...habit, logs: {} }),
+    save_log: ({ habitId, day, value }) => {
+      records.habits.find(({ id }) => id === habitId).logs[day] = value;
+    },
+    save_task: ({ task }) => upsert(records.tasks, task),
+    order_habits: ({ ids }) => sort(records.habits, ids),
+    order_tasks: ({ ids, day }) => {
+      sort(records.tasks, ids);
+      records.manualDays.push(day);
+    },
+    order_by_time: ({ day }) => {
+      records.manualDays = records.manualDays.filter((item) => item !== day);
+    },
+  };
+  const state = { records, failing: "", frameless: true };
+  state.invoke = (command, args) => {
+    if (command === state.failing) {
+      throw new Error("disk full");
+    }
+    return commands[command](args);
+  };
+  return state;
+}
+
+// Two weeks of records seen on Wednesday, 17 June 2026.
+function exampleRecords() {
+  const design = { symbol: "drop", style: "soft", color: "", tone: 0 };
+  const habit = (id, name, unit, goal, step, values) => ({
+    ...design,
+    ...{ id, name, unit, goal, step, start: "2026-06-04" },
+    logs: Object.fromEntries(
+      values.map((value, index) => [`2026-06-${String(index + 4).padStart(2, "0")}`, value]),
+    ),
+  });
+  const task = (id, name, day, time, done = false) => ({ ...design, id, name, day, time, done });
+  return {
+    habits: [
+      habit(
+        "study",
+        "Estudar Infraestrutura de TI",
+        "minutes",
+        60,
+        15,
+        [30, 60, 60, 60, 0, 15, 60, 60, 60, 45, 0, 60, 60, 30],
+      ),
+      habit(
+        "comics",
+        "Ler HQs",
+        "pages",
+        20,
+        5,
+        [20, 10, 0, 10, 20, 20, 20, 20, 10, 20, 20, 0, 15, 20],
+      ),
+      habit(
+        "draw",
+        "Desenhar no Krita",
+        "minutes",
+        30,
+        10,
+        [30, 0, 10, 30, 30, 0, 20, 20, 30, 30, 5, 30, 0, 10],
+      ),
+      habit("jobs", "Buscar emprego", "once", 1, 1, [0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1]),
+    ],
+    tasks: [
+      task("resume", "Revisar o currículo", "2026-06-17", "09:00", true),
+      task("meeting", "Reunião de projeto", "2026-06-17", "14:00"),
+      task("market", "Passar no mercado", "2026-06-17", "18:30"),
+      task("references", "Organizar referências", "2026-06-17", ""),
+      task("portfolio", "Enviar portfólio", "2026-06-18", "10:30"),
+    ],
+    manualDays: [],
+  };
+}
+
+const ready = (page) => page.locator("#app[data-screen], #app [role=alert]").first().waitFor();
+
+async function go(page, route = "") {
+  await page.goto(url + route);
+  await ready(page);
+}
+
+async function reload(page) {
+  await page.reload();
+  await ready(page);
+}
+
+// Opens the interface, runs the checks and fails on page errors or any network request.
+async function withPage({ store = backend(), prepare, ...options }, check) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    timezoneId: "America/Sao_Paulo",
+    locale: "pt-BR",
+    offline: true,
+    ...options,
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (request) => {
+      if (/^https?:/.test(request.url())) {
+        errors.push(`Unexpected request to ${request.url()}`);
+      }
+    });
+    await (prepare?.(page) ?? page.clock.setFixedTime(new Date("2026-06-17T12:00:00-03:00")));
+    await page.exposeFunction("callBackend", store.invoke);
+    await page.addInitScript(() => {
+      window.windowCalls = [];
+      const call = (_, name) => () => window.windowCalls.push(name);
+      window.__TAURI__ = {
+        core: { invoke: (...call) => window.callBackend(...call) },
+        window: { getCurrentWindow: () => new Proxy({}, { get: call }) },
+      };
+    });
+    await go(page);
+    await check(page);
+    if (errors.length) {
+      throw new Error(errors.join("\n"));
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+const withExamples = (options, check) =>
+  withPage({ store: backend(exampleRecords()), ...options }, check);
+
+function pngFile(base64) {
+  return { name: "fixture.png", mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
+}
+
+// A square picture with enough detail to notice framing and focus.
+async function squarePicture(page) {
+  const pixels = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000;
+    canvas.height = 1000;
+    const context = canvas.getContext("2d");
+    for (let row = 0; row < 20; row++) {
+      for (let column = 0; column < 20; column++) {
+        context.fillStyle = `hsl(${row * 18} 70% ${30 + column * 2}%)`;
+        context.fillRect(column * 50, row * 50, 50, 50);
+      }
+    }
+    return canvas.toDataURL().split(",")[1];
+  });
+  return pngFile(pixels);
+}
+
+// Atmosphere lives in Ajustes, one step to the right of every screen.
+async function openSettings(page) {
+  if (!(await page.evaluate(() => location.hash.endsWith("/ajustes")))) {
+    await page.locator(".settings-link").click();
+    await page.locator("#main .modes").waitFor();
+    await page.waitForFunction(() => !document.querySelector(".leaving"));
+  }
+}
+
+async function openAtmosphere(page) {
+  await openSettings(page);
+  await page.locator(".atmosphere-button").first().click();
+}
+
+// The picture is applied in Ajustes and appears in Hoje.
+async function choose(page, name, option) {
+  await page.locator(`[data-action=menu-${name}]`).click();
+  await page.locator(`#menu [data-action=${option}]`).click();
+}
+
+async function openToday(page) {
+  await page.locator('nav a[href$="/hoje"]').click();
+  await page.locator('#app[data-screen$="/hoje"]').waitFor();
+  // The slide settles after the previous screen is gone.
+  await page.waitForFunction(() => !document.querySelector("#main").getAnimations().length);
+}
+
+module.exports = {
+  backend,
+  choose,
+  exampleRecords,
+  go,
+  openAtmosphere,
+  openSettings,
+  openToday,
+  pngFile,
+  reload,
+  squarePicture,
+  withExamples,
+  withPage,
+};

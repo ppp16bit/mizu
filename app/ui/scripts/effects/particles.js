@@ -1,0 +1,141 @@
+// Snow or stars behind Hoje on the desktop. Nearby ones react to the mouse.
+const particleKinds = { none: "Nenhuma", snow: "Neve", stars: "Estrelas" };
+const roomy = matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)");
+const sky = document.querySelector("#particles");
+const reach = 150;
+// Without the mouse, the motion settles so an idle window costs nothing.
+const patience = 30000;
+
+const breeze = { x: -reach, y: -reach, pushX: 0, pushY: 0, at: 0 };
+let flakes = [];
+let flakeFrame = 0;
+let flakeTime = 0;
+
+function scatterFlakes() {
+  sky.width = innerWidth;
+  sky.height = innerHeight;
+  const amount = Math.min(900, Math.round((innerWidth * innerHeight) / 2300));
+  flakes = Array.from({ length: amount }, () => ({
+    x: Math.random() * innerWidth,
+    y: Math.random() * innerHeight,
+    speedX: 0,
+    speedY: 0,
+    depth: Math.random(),
+    phase: Math.random() * Math.PI * 2,
+  }));
+}
+
+function moveFlake(flake, step, pace) {
+  const snow = appearance.particles === "snow";
+  const sway = Math.sin(flakeTime / 1600 + flake.phase);
+  const driftX = (snow ? sway * 0.3 : 0.05 + flake.depth * 0.08) * pace;
+  const driftY = (snow ? 0.35 + flake.depth * 0.75 : sway * 0.05) * pace;
+  const x = flake.x - breeze.x;
+  const y = flake.y - breeze.y;
+  const distance = Math.hypot(x, y) || 1;
+  const force = Math.max(0, 1 - distance / reach) ** 2;
+  // Part around the cursor and follow the wind of its movement.
+  flake.speedX += ((x / distance) * 0.5 + breeze.pushX * 0.05) * force * step;
+  flake.speedY += ((y / distance) * 0.5 + breeze.pushY * 0.05) * force * step;
+  flake.speedX += (driftX - flake.speedX) * 0.045 * step;
+  flake.speedY += (driftY - flake.speedY) * 0.045 * step;
+  const wrap = (value, size) => ((((value + 20) % (size + 40)) + size + 40) % (size + 40)) - 20;
+  flake.x = wrap(flake.x + flake.speedX * step, sky.width);
+  flake.y = wrap(flake.y + flake.speedY * step, sky.height);
+}
+
+// Crisp pixels, mostly faint. They light up near the cursor.
+function drawFlakes() {
+  const context = sky.getContext("2d");
+  const snow = appearance.particles === "snow";
+  context.clearRect(0, 0, sky.width, sky.height);
+  for (const { x, y, depth, phase } of flakes) {
+    const near = Math.max(0, 1 - Math.hypot(x - breeze.x, y - breeze.y) / reach);
+    const twinkle = snow ? 1 : 0.6 + Math.sin(flakeTime / 900 + phase) * 0.4;
+    const size = depth > 0.72 ? 2 : 1;
+    context.globalAlpha = (0.24 + depth * 0.3) * twinkle + near * 0.45;
+    context.fillRect(Math.round(x), Math.round(y), size, size);
+  }
+}
+
+function stepFlakes(now) {
+  flakeFrame = requestAnimationFrame(stepFlakes);
+  const elapsed = now - flakeTime;
+  // Every frame repaints the window. Follow the mouse at 30 a second and drift at 20.
+  if (elapsed < (now - breeze.at < 1000 ? 30 : 46)) {
+    return;
+  }
+  flakeTime = now;
+  const pace = Math.min(1, Math.max(0, (breeze.at + patience - now) / 2000));
+  const step = Math.min(elapsed / 16, 4);
+  for (const flake of flakes) {
+    moveFlake(flake, step, pace);
+  }
+  breeze.pushX *= 0.8;
+  breeze.pushY *= 0.8;
+  drawFlakes();
+  if (!pace || particlesHeld()) {
+    stopFlakes();
+  }
+}
+
+function stopFlakes() {
+  cancelAnimationFrame(flakeFrame);
+  flakeFrame = 0;
+}
+
+function particlesHeld() {
+  return document.hidden || !document.hasFocus() || dialog.open || picker.open;
+}
+
+function particlesAvailable() {
+  return roomy.matches && !calm.matches;
+}
+
+// Follows the preference, the window and the open dialogs.
+function updateParticles() {
+  const shown =
+    particlesAvailable() && screenId === "hoje" && appearance && appearance.particles !== "none";
+  sky.hidden = !shown;
+  if (!shown || particlesHeld()) {
+    stopFlakes();
+  } else if (!flakeFrame) {
+    breeze.at = performance.now();
+    flakeFrame = requestAnimationFrame(stepFlakes);
+  }
+  if (!shown) {
+    return;
+  }
+  const dark = shownTheme(appearance) === "ink";
+  const color = getComputedStyle(document.body).getPropertyValue(dark ? "--ink" : "--accent");
+  if (sky.width !== innerWidth || sky.height !== innerHeight || !flakes.length) {
+    scatterFlakes();
+  }
+  sky.getContext("2d").fillStyle = color;
+  drawFlakes();
+}
+
+window.addEventListener("pointermove", (event) => {
+  breeze.pushX = Math.max(-30, Math.min(30, event.clientX - breeze.x));
+  breeze.pushY = Math.max(-30, Math.min(30, event.clientY - breeze.y));
+  breeze.x = event.clientX;
+  breeze.y = event.clientY;
+  breeze.at = performance.now();
+  if (!flakeFrame && !sky.hidden && !particlesHeld()) {
+    updateParticles();
+  }
+});
+document.documentElement.addEventListener("pointerleave", () => {
+  breeze.x = -reach;
+  breeze.y = -reach;
+});
+for (const type of ["focus", "blur", "resize"]) {
+  window.addEventListener(type, updateParticles);
+}
+document.addEventListener("visibilitychange", updateParticles);
+for (const query of [roomy, calm]) {
+  query.addEventListener("change", updateParticles);
+}
+for (const element of document.querySelectorAll("dialog")) {
+  element.addEventListener("close", updateParticles);
+}

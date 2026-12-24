@@ -1,0 +1,22 @@
+# Build/cache artifacts
+node_modules/
+*.log
+
+# Local secrets and user data
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
+*.swp

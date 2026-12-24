@@ -1,0 +1,223 @@
+const categories = {
+  Estudos: {
+    "graduation-cap": "Formatura",
+    notebook: "Caderno",
+    pencil: "Lápis",
+    student: "Estudante",
+    exam: "Prova",
+    calculator: "Calculadora",
+    brain: "Cérebro",
+    "chalkboard-teacher": "Aula",
+  },
+  Leitura: {
+    "book-open": "Livro aberto",
+    books: "Livros",
+    bookmark: "Marcador",
+    newspaper: "Jornal",
+    eyeglasses: "Óculos",
+    article: "Artigo",
+    chats: "HQs e quadrinhos",
+    "book-bookmark": "Livro marcado",
+  },
+  Criatividade: {
+    "paint-brush": "Pincel",
+    palette: "Paleta",
+    "pen-nib": "Desenhar",
+    camera: "Fotografia",
+    scissors: "Recorte",
+    "music-notes": "Música",
+    "film-strip": "Filme",
+    lightbulb: "Ideia",
+  },
+  Carreira: {
+    briefcase: "Trabalho e emprego",
+    "magnifying-glass": "Busca",
+    "file-text": "Currículo",
+    "chart-line-up": "Resultados",
+    handshake: "Acordo",
+    "users-three": "Equipe",
+    "presentation-chart": "Reunião",
+    envelope: "E-mail",
+  },
+  Lazer: {
+    "game-controller": "Jogos FACEIT",
+    headphones: "Fones",
+    "soccer-ball": "Futebol",
+    bicycle: "Bicicleta",
+    mountains: "Trilha",
+    airplane: "Viagem",
+    tent: "Acampamento",
+    "puzzle-piece": "Quebra-cabeça",
+  },
+  Tecnologia: {
+    stack: "Infraestrutura",
+    "terminal-window": "Terminal",
+    desktop: "Computador",
+    code: "Programação",
+    "hard-drives": "Servidores",
+    circuitry: "Eletrônica",
+    "wifi-high": "Rede",
+    database: "Banco de dados",
+  },
+  Rotina: {
+    drop: "Água",
+    coffee: "Café",
+    plant: "Planta",
+    "sneaker-move": "Caminhada",
+    barbell: "Academia",
+    basket: "Mercado",
+    moon: "Sono",
+    heart: "Saúde",
+    "list-checks": "Tarefas",
+    folder: "Organizar",
+    sun: "Manhã",
+    house: "Casa",
+  },
+};
+const iconNames = Object.assign({}, ...Object.values(categories));
+const picker = document.querySelector("#picker");
+let iconDraft;
+let onPick;
+let formIcon;
+
+function vector(key, weight = "regular") {
+  return `<svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor">
+    ${activityPaths[key][weight]}</svg>`;
+}
+
+function symbolColor(item) {
+  return item.color || `var(--tint-${item.tone || 0})`;
+}
+
+function activityIcon(item) {
+  const key = item.symbol || "list-checks";
+  const style = item.style || "soft";
+  const weight = style === "soft" ? "duotone" : style;
+  return `<span class="activity-icon ${style}" style="--symbol-color:${symbolColor(item)}">
+    ${vector(key, weight)}</span>`;
+}
+
+function iconField(item) {
+  formIcon = {
+    tone: item.tone,
+    symbol: item.symbol || "list-checks",
+    style: item.style || "soft",
+    color: item.color || "",
+  };
+  return `<button type="button" class="option edit-symbol" data-action="form-icon">
+    ${activityIcon(formIcon)} ${t("Alterar ícone")} ${icon("right")}</button>`;
+}
+
+function chooseDesign(item, callback) {
+  onPick = callback;
+  iconDraft = {
+    tone: item.tone,
+    symbol: item.symbol || "list-checks",
+    style: item.style || "soft",
+    color: item.color || "",
+  };
+  picker.innerHTML = `<div class="sheet">
+    <div class="section-title"><h2 id="picker-title">${t("Escolher ícone")}</h2>
+      <button type="button" class="icon-button" data-dismiss aria-label="${t("Fechar")}">${icon("close")}</button>
+    </div>
+    <div class="icon-preview">
+      <div class="selected-symbol"></div>
+      <div>
+        <button type="button" class="auto-color">${t("Automática")}</button>
+        <label class="custom-color">${t("Cor")}
+          <input type="color" aria-label="${t("Cor personalizada")}" value="${item.color || "#4288bf"}">
+        </label>
+      </div>
+    </div>
+    ${choices("style", { regular: "Outline", fill: "Solid", duotone: "Duotone", soft: "Soft" }, iconDraft.style)}
+    <div class="fields">
+      <input type="search" placeholder="${t("Buscar ícone")}" aria-label="${t("Buscar ícone")}">
+      <select aria-label="${t("Categoria de ícones")}"><option value="">${t("Todas")}</option>
+        ${Object.keys(categories)
+          .map((name) => `<option value="${name}">${t(name)}</option>`)
+          .join("")}
+      </select>
+    </div>
+    <div class="library"></div>
+    <button type="button" class="primary" data-select>${t("Usar ícone")}</button>
+  </div>`;
+  updatePicker();
+  picker.showModal();
+}
+
+function normalizeTerm(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function updatePicker() {
+  const category = picker.querySelector("select").value;
+  const entries = categories[category] || iconNames;
+  const search = normalizeTerm(picker.querySelector('[type="search"]').value);
+  const results = Object.entries(entries).filter(([key, name]) =>
+    normalizeTerm(`${name} ${t(name)} ${key}`).includes(search),
+  );
+  const library = picker.querySelector(".library");
+  library.innerHTML =
+    results
+      .map(
+        ([key, name]) => `<button type="button" title="${t(name)}"
+    data-symbol="${key}" aria-label="${t(name)}" aria-pressed="${key === iconDraft.symbol}">
+    ${activityIcon({ ...iconDraft, symbol: key })}</button>`,
+      )
+      .join("") || `<p>${t("Nenhum ícone encontrado. Tente outra categoria ou busca.")}</p>`;
+  picker.querySelector(".selected-symbol").innerHTML =
+    activityIcon(iconDraft) + t(iconNames[iconDraft.symbol]);
+  picker.querySelector(".auto-color").setAttribute("aria-pressed", !iconDraft.color);
+  for (const button of picker.querySelectorAll("[data-choice]")) {
+    button.setAttribute("aria-pressed", button.value === iconDraft.style);
+  }
+}
+
+picker.addEventListener("input", (event) => {
+  if (event.target.type === "color") {
+    iconDraft.color = event.target.value;
+  }
+  updatePicker();
+});
+
+picker.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (event.target === picker || button?.hasAttribute("data-dismiss")) {
+    picker.close();
+    return;
+  }
+  if (!button) {
+    return;
+  }
+  if (button.hasAttribute("data-select")) {
+    picker.close();
+    onPick(iconDraft);
+    return;
+  }
+  if (button.dataset.symbol) {
+    iconDraft.symbol = button.dataset.symbol;
+  } else if (button.dataset.choice === "style") {
+    iconDraft.style = button.value;
+  } else if (button.classList.contains("auto-color")) {
+    iconDraft.color = "";
+  }
+  updatePicker();
+  if (button.dataset.symbol) {
+    picker.querySelector('[data-symbol="' + iconDraft.symbol + '"]').focus({ preventScroll: true });
+  }
+});
+
+function editFormIcon() {
+  chooseDesign(formIcon, (design) => {
+    formIcon = design;
+    dialog.querySelector(".edit-symbol .activity-icon").outerHTML = activityIcon(design);
+    const current = dialog.querySelector(".record .activity-icon");
+    if (current) {
+      current.outerHTML = activityIcon(design);
+    }
+  });
+}

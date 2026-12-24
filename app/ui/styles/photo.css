@@ -1,0 +1,27 @@
+.photo {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+/* Stay behind the header text, the floating controls and the cards below. */
+main .photo {
+  z-index: -1;
+}
+
+.pond {
+  isolation: isolate;
+}
+
+:is(.lake, .journal-head):has(> .photo) {
+  overflow-x: visible;
+}
+
+.photo img {
+  display: none;
+}
+
+.photo canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

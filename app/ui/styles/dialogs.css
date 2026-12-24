@@ -1,0 +1,138 @@
+.glass,
+dialog {
+  background-color: var(--panel);
+  border: 1px solid var(--shine);
+  box-shadow:
+    inset 0 1px var(--shine),
+    var(--float);
+}
+
+.chart p,
+.metric p,
+.note,
+.sheet p {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog {
+  --frost: color-mix(in srgb, var(--panel) 90%, transparent);
+  position: fixed;
+  width: min(420px, 100% - 32px);
+  border-radius: 28px;
+  color: var(--ink);
+  padding: 0;
+  max-height: calc(100dvh - 40px);
+}
+
+dialog::backdrop {
+  background: #10101052;
+}
+
+.sheet {
+  padding: 18px 26px 26px;
+}
+
+.sheet .section-title {
+  margin-bottom: 15px;
+}
+
+.sheet .section-title + p {
+  margin-bottom: 20px;
+}
+
+.sheet .primary {
+  width: 100%;
+  min-height: 50px;
+}
+
+.sheet .note {
+  margin-top: 16px;
+  font-size: var(--small);
+}
+
+.fields {
+  display: flex;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.fields label:first-child {
+  flex: 1.45;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.stepper input {
+  font-size: 29px;
+  max-width: 115px;
+  margin: 0;
+  text-align: center;
+  appearance: textfield;
+}
+
+.stepper input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.record,
+.stepper + p {
+  text-align: center;
+}
+
+.record {
+  margin-bottom: 26px;
+}
+
+.record h3 {
+  font-size: 22px;
+  margin: 10px 0;
+}
+
+.submit {
+  margin-top: 20px;
+}
+
+.sheet .error:not(:empty) {
+  margin-top: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.reschedule small {
+  margin-left: auto;
+  font: 13px var(--mono);
+  color: var(--quiet);
+}
+
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  body:not(.solid) :is(.glass, dialog) {
+    background-color: var(--frost);
+    -webkit-backdrop-filter: blur(22px) saturate(115%);
+    backdrop-filter: blur(22px) saturate(115%);
+  }
+}
+@media (max-width: 760px) {
+  .sheet {
+    padding: 12px 18px 24px;
+  }
+}
+@media (max-width: 430px) {
+  .fields {
+    flex-direction: column;
+  }
+
+  dialog {
+    margin-bottom: 10px;
+    border-radius: 24px;
+  }
+}

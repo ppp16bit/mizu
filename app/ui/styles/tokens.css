@@ -1,0 +1,131 @@
+/* Families for the letters that the chosen one lacks. Fira Code and Cantarell bring Cyrillic, and
+   Japanese and Chinese use the fonts of each system. */
+:root {
+  --script: "Fira Code";
+}
+
+:root:lang(ja) {
+  --script: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+}
+
+:root:lang(zh) {
+  --script: "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* Their characters fill a square and touch when drawn closer. */
+:root:is(:lang(ja), :lang(zh)) body :not(b, strong) {
+  letter-spacing: 0;
+}
+
+body {
+  --paper: #f5f5f1;
+  --panel: #fff;
+  --ink: #1c1c1a;
+  --quiet: #656561;
+  --line: #e6e6e1;
+  --control: #f1f1ee;
+  --edge: #e9e9e4;
+  --radius: 25px;
+  --gap: 18px;
+  --pad: 24px;
+  --shadow: 0 3px 7px #24241c04, 0 1px 2px #24241c05;
+  --frost: #ffffff96;
+  --shine: #ffffffec;
+  --float: 0 6px 24px #29291e12, 0 1px 4px #1919100d;
+  --ease: 160ms ease-out;
+  --max: 1140px;
+  --gutter: clamp(26px, 5vw, 86px);
+  --big: clamp(38px, 4vw, 56px);
+  --section: 20px;
+  --text: 14px;
+  --small: 13px;
+  --mono: "Source Code Pro", var(--script), monospace;
+}
+
+body[data-theme="ink"] {
+  color-scheme: dark;
+  --paper: #101010;
+  --ink: #f7f7f5;
+  --panel: #1d1d1e;
+  --quiet: #adadaf;
+  --line: #39393b;
+  --edge: #303032;
+  --control: #2c2c2d;
+  --frost: #29292abc;
+  --shine: #ffffff24;
+  --shadow: 0 4px 20px #00000010;
+  --float: 0 8px 30px #00000038, 0 1px 5px #0002;
+}
+
+/* Every family sets the reading text. Numbers stay in a monospaced one, so they line up. */
+[data-typography="fira"] {
+  --mono: "Fira Code", var(--script), monospace;
+}
+
+[data-typography="hybrid"] {
+  --reading: "Source Sans 3";
+  --text: 16px;
+}
+
+[data-typography="cantarell"] {
+  --reading: "Cantarell";
+  --text: 15px;
+}
+
+[data-typography="round"] {
+  --reading: "Mizu Round";
+  --text: 15px;
+}
+
+[data-typography="serif"] {
+  --reading: "Noto Serif";
+  --text: 14.5px;
+}
+
+[data-typography="system"] {
+  --reading: system-ui;
+  --text: 15px;
+}
+body:not([data-typography="mono"], [data-typography="fira"]) {
+  font-family: var(--reading), "Cantarell", var(--script), sans-serif;
+  letter-spacing: -0.01em;
+}
+/* Diário (caderno) */
+[data-concept="caderno"] {
+  --radius: 17px;
+}
+
+@media (max-width: 1060px) {
+  body {
+    --gutter: 30px;
+    --gap: 14px;
+    --pad: 20px;
+  }
+}
+@media (max-width: 900px) {
+  body {
+    --gutter: 22px;
+  }
+}
+@media (max-width: 760px) {
+  body {
+    --gutter: 18px;
+    --pad: 18px;
+    --radius: 21px;
+    --gap: 12px;
+    --small: 13px;
+    --section: 19px;
+  }
+}
+@media (max-width: 390px) {
+  body {
+    --gutter: 14px;
+    --gap: 10px;
+    --pad: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body {
+    --ease: 0s;
+  }
+}

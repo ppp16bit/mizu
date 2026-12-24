@@ -1,0 +1,537 @@
+.task-title span,
+.habit-name,
+h3,
+tbody th,
+.day-habits span {
+  overflow-wrap: anywhere;
+}
+
+.day-habits > div + div > * {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-start;
+  width: 100%;
+  padding-block: 5px;
+}
+
+.day-habits small {
+  margin-left: auto;
+  font-size: var(--small);
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.period {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: -8px 0 16px;
+}
+
+.period h2 {
+  margin-right: auto;
+}
+
+.agenda {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+}
+
+.month-view,
+.day-view {
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+}
+
+.month-view .selected-day {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  font-size: 17px;
+}
+
+.later {
+  color: var(--quiet);
+  margin-right: -12px;
+}
+
+.drop-here {
+  background: color-mix(in srgb, var(--tint-0) 26%, var(--panel));
+  outline: 2px dashed var(--indicator);
+  outline-offset: -3px;
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
+[draggable="true"] {
+  cursor: grab;
+}
+
+.add-here {
+  color: var(--quiet);
+  border-radius: 12px;
+}
+/* Month */
+.month {
+  padding: 14px;
+}
+
+.month .days,
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  gap: 4px;
+}
+
+.weekdays small {
+  padding: 4px 0 8px 11px;
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.cell {
+  position: relative;
+  min-height: 116px;
+  padding: 38px 5px 6px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--control) 45%, transparent);
+}
+
+.cell.faded {
+  background: none;
+}
+
+.cell.faded :is(.day, .chips) {
+  opacity: 0.62;
+}
+
+.cell:has([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--tint-0) 24%, var(--panel));
+}
+
+.cell .day {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border-radius: inherit;
+}
+
+.cell .day span:first-child {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.month .cell .day::before {
+  inset: 5px auto auto 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.cell .day[aria-current="date"]:not([aria-pressed="true"]) {
+  box-shadow: none;
+}
+
+.month .cell .day[aria-current="date"]:not([aria-pressed="true"])::before {
+  content: "";
+  position: absolute;
+  border: 1.5px solid var(--ink);
+}
+
+.cell .dots {
+  display: none;
+}
+
+.chips {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.chip {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  letter-spacing: -0.06em;
+  background: color-mix(in srgb, var(--symbol-color) 36%, var(--panel));
+  pointer-events: auto;
+}
+
+[data-theme="ink"] .chip {
+  background: color-mix(in srgb, var(--symbol-color) 26%, var(--panel));
+}
+
+.chip.done {
+  color: var(--quiet);
+  text-decoration: line-through;
+  background: var(--control);
+}
+
+.more {
+  padding-left: 5px;
+  font-size: 11px;
+  color: var(--quiet);
+}
+/* Week */
+.week-view {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  padding: 8px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--control) 70%, transparent);
+}
+
+.week-day.current {
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink),
+    var(--shadow);
+}
+
+.week-day.drop-here {
+  background: color-mix(in srgb, var(--tint-0) 26%, var(--panel));
+}
+
+.week-day header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.week-day header button {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 2px 6px;
+  border-radius: 12px;
+}
+
+.week-day header small {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.week-day header b {
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 620;
+}
+
+.week-score {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-right: 4px;
+  font: 12px var(--mono);
+  color: var(--quiet);
+}
+
+.week-day ul {
+  display: grid;
+  gap: 7px;
+}
+
+.plan.task {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.plan .checkbox {
+  justify-self: end;
+  margin: -7px -12px -7px 0;
+}
+
+.plan-title {
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding-top: 7px;
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: -0.05em;
+}
+
+.plan-title span {
+  overflow-wrap: anywhere;
+}
+
+.plan-title time {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.plan.done {
+  box-shadow: none;
+}
+
+.plan.done .plan-title span {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+.plan .later {
+  display: none;
+}
+
+.week-day .add-here {
+  width: 100%;
+  margin-top: 6px;
+}
+/* Day */
+.timeline {
+  padding-block: 10px;
+}
+
+.hour {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 44px;
+  align-items: center;
+  min-height: 46px;
+}
+/* The hour label already says it. */
+.hour .exact {
+  display: none;
+}
+
+.hour + .hour {
+  box-shadow: 0 -1px var(--line);
+}
+
+.hour > time {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.hour:has(li) > time {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.hour .task {
+  margin: 5px 0;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--symbol-color) 20%, var(--panel));
+}
+
+[data-theme="ink"] .hour .task {
+  background: color-mix(in srgb, var(--symbol-color) 13%, var(--panel));
+}
+
+.hour .task.done {
+  background: var(--control);
+}
+
+.hour .task-icon {
+  margin: 0;
+}
+
+.loose .note {
+  padding: 4px 0 12px;
+}
+
+@media (hover: hover) {
+  .add-here {
+    opacity: 0;
+  }
+
+  :is(.hour, .week-day):hover .add-here,
+  .add-here:focus-visible {
+    opacity: 1;
+  }
+
+  :is(.add-here, .week-day header button):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+@media (max-width: 1060px) {
+  .month-view,
+  .day-view {
+    grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  }
+
+  .cell {
+    min-height: 62px;
+    padding: 0;
+  }
+
+  .chips {
+    display: none;
+  }
+
+  .weekdays small {
+    padding-left: 0;
+    text-align: center;
+  }
+
+  .cell .day span:first-child,
+  .month .cell .day::before {
+    left: calc(50% - 14px);
+  }
+
+  .cell .dots {
+    display: flex;
+    bottom: 11px;
+  }
+
+  .cell .day[aria-pressed="true"] .dots {
+    color: var(--ink);
+  }
+}
+@media (max-width: 960px) {
+  /* Below the board width, the week reads as a list of days. */
+  .week-view,
+  .month-view,
+  .day-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda > .stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .stack .selected-day {
+    grid-column: 1 / -1;
+  }
+
+  .week-day {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr) 44px;
+    align-items: start;
+    min-height: 0;
+  }
+
+  .week-day header {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+  }
+
+  .week-score {
+    padding-left: 6px;
+  }
+
+  .week-day .add-here {
+    width: 44px;
+    margin: 0;
+    opacity: 1;
+  }
+
+  .week-day:has(li) {
+    grid-template-columns: 62px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .week-day:has(li) ul {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+
+  .plan.task {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    padding: 4px 10px;
+  }
+
+  .plan .checkbox {
+    order: -1;
+    margin: 0 0 0 -8px;
+  }
+
+  .plan-title {
+    grid-column: auto;
+    padding: 6px 10px;
+  }
+
+  .plan .later {
+    display: inline-flex;
+  }
+}
+@media (max-width: 760px) {
+  .day-habits > div + div > * {
+    gap: 8px;
+  }
+
+  .agenda > .stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan.task {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .month {
+    padding: 8px;
+  }
+
+  .cell {
+    min-height: 50px;
+  }
+
+  .cell .day span:first-child,
+  .month .cell .day::before {
+    top: 4px;
+  }
+
+  .cell .dots {
+    bottom: 8px;
+  }
+
+  .period {
+    margin-top: -10px;
+    margin-bottom: 10px;
+    gap: 4px;
+  }
+
+  .period h2 {
+    font-size: clamp(14px, 4.2vw, 17px);
+  }
+
+  .period .secondary {
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .timeline {
+    padding-inline: 12px 4px;
+  }
+
+  .hour {
+    grid-template-columns: 46px minmax(0, 1fr) 40px;
+  }
+
+  .hour .task-icon {
+    display: none;
+  }
+}
