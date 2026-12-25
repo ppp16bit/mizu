@@ -493,5 +493,14 @@ translations.de = {
   "Concluir edição": "Bearbeitung beenden",
   "Tarefa desta imagem": "Aufgabe dieses Bildes",
   "Outra tarefa": "Andere Aufgabe",
-  "Imagens de {name}: {count}": "Bilder von {name}: {count}",
+  "Editar Markdown": "Markdown bearbeiten",
+  "Edição descartada.": "Bearbeitung verworfen.",
+  "Dia atualizado.": "Tag aktualisiert.",
+  "Escreva os itens abaixo de ## {habits} ou ## {tasks}.":
+    "Schreib die Einträge unter ## {habits} oder ## {tasks}.",
+  "Um hábito não sai por aqui. Abra o hábito para arquivar ou apagar.":
+    "Eine Gewohnheit lässt sich hier nicht entfernen. Öffne sie, um sie zu archivieren oder zu löschen.",
+  "A meta e a unidade mudam no próprio hábito.":
+    "Ziel und Einheit änderst du in der Gewohnheit selbst.",
+  "Imagens de {name}": "Bilder von {name}",
 };

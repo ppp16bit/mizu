@@ -489,5 +489,13 @@ translations.ru = {
   "Concluir edição": "Завершить изменение",
   "Tarefa desta imagem": "Задача этого изображения",
   "Outra tarefa": "Другая задача",
-  "Imagens de {name}: {count}": "Изображения «{name}»: {count}",
+  "Editar Markdown": "Изменить Markdown",
+  "Edição descartada.": "Правка отменена.",
+  "Dia atualizado.": "День обновлён.",
+  "Escreva os itens abaixo de ## {habits} ou ## {tasks}.":
+    "Пишите пункты под ## {habits} или ## {tasks}.",
+  "Um hábito não sai por aqui. Abra o hábito para arquivar ou apagar.":
+    "Привычку нельзя убрать здесь. Откройте её, чтобы отправить в архив или удалить.",
+  "A meta e a unidade mudam no próprio hábito.": "Цель и единица меняются в самой привычке.",
+  "Imagens de {name}": "Изображения «{name}»",
 };

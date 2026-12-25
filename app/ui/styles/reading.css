@@ -1,33 +1,46 @@
 /* The Markdown of a day, as a page to read. */
-dialog:has(.reading) {
+dialog:has(.reading, .note-source) {
   width: min(720px, 100% - 32px);
 }
 
-.sheet:has(.reading) {
+.sheet:has(.reading, .note-source) {
   padding: clamp(18px, 5vw, 40px);
 }
 
-.sheet:has(.reading) #dialog-title {
+.sheet:has(.reading, .note-source) #dialog-title {
   font-size: clamp(20px, 3.4vw, 28px);
 }
 
-.sheet:has(.reading) #dialog-title {
+.sheet:has(.reading, .note-source) #dialog-title {
   margin-right: auto;
 }
 
-.sheet:has(.reading) .section-title > .icon-button {
+.sheet:has(.reading, .note-source) .section-title > .icon-button {
   margin-left: 0;
 }
 
-.reading .memo-area {
-  padding: 12px 14px;
-  min-height: max(200px, 50dvh);
+.note-source {
+  width: 100%;
+  min-height: 60dvh;
+  padding: 14px 16px;
+  resize: none;
   border: 1px solid var(--line);
   border-radius: 14px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: 15px/1.7 var(--mono);
 }
 
-.reading .memo-area:focus-visible {
+.note-source:focus-visible {
   border-color: var(--selected);
+}
+
+.note-saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
 }
 
 .reading {
@@ -36,14 +49,6 @@ dialog:has(.reading) {
   font-size: 16px;
   line-height: 1.65;
   overflow-wrap: anywhere;
-}
-
-.reading + .reading {
-  margin-top: 28px;
-}
-
-.empty-memo {
-  color: var(--quiet);
 }
 
 .reading > * {
@@ -74,6 +79,11 @@ dialog:has(.reading) {
   align-items: flex-start;
   gap: 10px;
   padding: 3px 0 3px calc(var(--depth) * 26px);
+}
+
+.reading li > span:last-child {
+  flex: 1;
+  min-width: 0;
 }
 
 .reading li > i {

@@ -484,5 +484,13 @@ translations.ja = {
   "Concluir edição": "編集を終える",
   "Tarefa desta imagem": "この画像のタスク",
   "Outra tarefa": "別のタスク",
-  "Imagens de {name}: {count}": "「{name}」の画像：{count}",
+  "Editar Markdown": "Markdownを編集",
+  "Edição descartada.": "編集を破棄しました。",
+  "Dia atualizado.": "この日を更新しました。",
+  "Escreva os itens abaixo de ## {habits} ou ## {tasks}.":
+    "項目は ## {habits} か ## {tasks} の下に書いてください。",
+  "Um hábito não sai por aqui. Abra o hábito para arquivar ou apagar.":
+    "習慣はここでは外せません。習慣を開いてアーカイブか削除をしてください。",
+  "A meta e a unidade mudam no próprio hábito.": "目標と単位は習慣の画面で変更してください。",
+  "Imagens de {name}": "「{name}」の画像",
 };

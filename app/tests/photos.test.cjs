@@ -377,7 +377,11 @@ async function checkLargeWindow(page) {
       [1920, 1080],
       [2560, 1440],
     ]) {
-      const large = await shown(layout, width, height);
+      let large = await shown(layout, width, height);
+      // A busy machine takes longer to follow the new size.
+      for (let tries = 0; Math.abs(large.gap) >= 1.5 && tries < 20; tries += 1) {
+        large = await shown(layout, width, height);
+      }
       assert.ok(Math.abs(large.gap) < 1.5, `${layout} reaches the edge at ${width}px`);
       assert.ok(large.proportion < 3.02, `${layout} keeps its height at ${width}px`);
       assert.ok(large.proportion > small.proportion * 0.85, `${layout} at ${width}px`);

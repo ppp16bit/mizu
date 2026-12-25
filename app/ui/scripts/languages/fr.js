@@ -492,5 +492,14 @@ translations.fr = {
   "Concluir edição": "Terminer la modification",
   "Tarefa desta imagem": "Tâche de cette image",
   "Outra tarefa": "Autre tâche",
-  "Imagens de {name}: {count}": "Images de {name} : {count}",
+  "Editar Markdown": "Modifier le Markdown",
+  "Edição descartada.": "Modification abandonnée.",
+  "Dia atualizado.": "Journée mise à jour.",
+  "Escreva os itens abaixo de ## {habits} ou ## {tasks}.":
+    "Écrivez les éléments sous ## {habits} ou ## {tasks}.",
+  "Um hábito não sai por aqui. Abra o hábito para arquivar ou apagar.":
+    "Une habitude ne se retire pas ici. Ouvrez-la pour l’archiver ou la supprimer.",
+  "A meta e a unidade mudam no próprio hábito.":
+    "L’objectif et l’unité se changent dans l’habitude elle-même.",
+  "Imagens de {name}": "Images de {name}",
 };

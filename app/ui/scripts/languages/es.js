@@ -488,5 +488,14 @@ translations.es = {
   "Concluir edição": "Terminar edición",
   "Tarefa desta imagem": "Tarea de esta imagen",
   "Outra tarefa": "Otra tarea",
-  "Imagens de {name}: {count}": "Imágenes de {name}: {count}",
+  "Editar Markdown": "Editar Markdown",
+  "Edição descartada.": "Edición descartada.",
+  "Dia atualizado.": "Día actualizado.",
+  "Escreva os itens abaixo de ## {habits} ou ## {tasks}.":
+    "Escribe los elementos debajo de ## {habits} o ## {tasks}.",
+  "Um hábito não sai por aqui. Abra o hábito para arquivar ou apagar.":
+    "Un hábito no se quita aquí. Abre el hábito para archivarlo o eliminarlo.",
+  "A meta e a unidade mudam no próprio hábito.":
+    "La meta y la unidad se cambian en el propio hábito.",
+  "Imagens de {name}": "Imágenes de {name}",
 };

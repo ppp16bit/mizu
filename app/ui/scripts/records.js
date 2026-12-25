@@ -5,6 +5,7 @@ const concepts = {
 };
 const screens = { hoje: "Hoje", agenda: "Agenda", progresso: "Progresso", ajustes: "Ajustes" };
 const units = { minutes: "min", pages: "pág.", times: "vezes", once: "" };
+const unitSteps = { once: 1, minutes: 10, pages: 5, times: 1 };
 
 // Days are calendar dates in the time zone of the user.
 function localDay(date = new Date()) {
@@ -133,6 +134,7 @@ async function recoverRecords() {
   dialog.close();
   picker.close();
   dragged = null;
+  undoNote = null;
   if (sorting) {
     cancelSorting();
   }
@@ -158,6 +160,11 @@ function tasksOn(day) {
   return manualDays.has(day)
     ? list
     : list.sort((a, b) => (a.time || "24:00").localeCompare(b.time || "24:00"));
+}
+
+function orderByTime(day) {
+  manualDays.delete(day);
+  save("order_by_time", { day });
 }
 
 function completed(items) {

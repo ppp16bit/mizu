@@ -341,7 +341,7 @@ dialog.addEventListener("submit", (event) => {
       return;
     }
     const unit = fields.get("unit");
-    const step = { once: 1, minutes: 10, pages: 5, times: 1 }[unit];
+    const step = unitSteps[unit];
     const plans = [{ since: today, goal, days, active: true }];
     habits.push({ id: newId(), name, unit, step, plans, logs: {}, ...formIcon });
     saveHabit(habits.at(-1));

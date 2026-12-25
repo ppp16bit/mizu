@@ -485,5 +485,14 @@ translations.en = {
   "Concluir edição": "Finish editing",
   "Tarefa desta imagem": "Task of this picture",
   "Outra tarefa": "Another task",
-  "Imagens de {name}: {count}": "Pictures of {name}: {count}",
+  "Editar Markdown": "Edit Markdown",
+  "Edição descartada.": "Edit discarded.",
+  "Dia atualizado.": "Day updated.",
+  "Escreva os itens abaixo de ## {habits} ou ## {tasks}.":
+    "Write the items below ## {habits} or ## {tasks}.",
+  "Um hábito não sai por aqui. Abra o hábito para arquivar ou apagar.":
+    "A habit cannot be removed here. Open the habit to archive or delete it.",
+  "A meta e a unidade mudam no próprio hábito.":
+    "The goal and the unit change in the habit itself.",
+  "Imagens de {name}": "Pictures of {name}",
 };

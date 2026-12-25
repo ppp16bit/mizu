@@ -471,5 +471,13 @@ translations.zh = {
   "Concluir edição": "完成编辑",
   "Tarefa desta imagem": "这张图片的任务",
   "Outra tarefa": "其他任务",
-  "Imagens de {name}: {count}": "“{name}”的图片：{count}",
+  "Editar Markdown": "编辑 Markdown",
+  "Edição descartada.": "已放弃编辑。",
+  "Dia atualizado.": "已更新这一天。",
+  "Escreva os itens abaixo de ## {habits} ou ## {tasks}.":
+    "请把项目写在 ## {habits} 或 ## {tasks} 下面。",
+  "Um hábito não sai por aqui. Abra o hábito para arquivar ou apagar.":
+    "不能在这里移除习惯。请打开该习惯进行归档或删除。",
+  "A meta e a unidade mudam no próprio hábito.": "目标和单位请在习惯中修改。",
+  "Imagens de {name}": "“{name}”的图片",
 };

@@ -1,9 +1,7 @@
 // The page of a day in Agenda: a text that saves itself, the links found in it and pictures. Tasks
 // and habits stay beside it.
 const memoPause = 500;
-const piledPictures = 3;
-const memoHint =
-  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.";
+const shownThumbs = 3;
 let memoTimer;
 let unsavedDay = "";
 
@@ -44,43 +42,46 @@ function pictureImage(index) {
   return `<img src="${escapeText(pictures.list[index].image)}" alt="">`;
 }
 
-// A task with its pictures piled beside the name, so many take the room of a few.
-function picturedTask(owner, group) {
-  const rest = group.length - piledPictures;
-  const label = t("Imagens de {name}: {count}", {
-    name: escapeText(tasks[owner].name),
-    count: group.length,
-  });
-  return `<span class="pictured">${taskMark(owner)}<button class="pile"
-    data-action="picture-${group[0]}" aria-label="${label}">
-    ${group.slice(0, piledPictures).map(pictureImage).join("")}
-    ${rest > 0 ? `<small>+${rest}</small>` : ""}</button></span>`;
+// Small pictures at the end of a line. The number stands for the ones that do not fit.
+function thumbs(group, label) {
+  const rest = group.length - shownThumbs;
+  const button = (index, position, contents) =>
+    `<button data-action="picture-${index}" aria-label="${label}, ${position} / ${group.length}">${contents}</button>`;
+  const shown = group
+    .slice(0, shownThumbs)
+    .map((index, place) => button(index, place + 1, pictureImage(index)));
+  const more = rest > 0 ? button(group[shownThumbs], shownThumbs + 1, `+${rest}`) : "";
+  return `<span class="thumbs" role="group" aria-label="${label}" title="${label}">${shown.join("")}${more}</span>`;
 }
 
-// The pictures of a task go to the first place that mentions it.
+function taskThumbs(owner, group) {
+  return thumbs(group, t("Imagens de {name}", { name: escapeText(tasks[owner].name) }));
+}
+
+// The pictures of a task go to the right of the first line that mentions it.
 function memoMarkdown() {
   let html = markdown(memos[selectedDay]);
   for (const [owner, group] of pictureGroups()) {
     if (owner >= 0) {
-      html = html.replace(taskMark(owner), () => picturedTask(owner, group));
+      const mark = taskMark(owner);
+      html = html.replace(mark, () => mark + taskThumbs(owner, group));
     }
   }
   return html;
 }
 
-// Pictures without a task, below the tasks with pictures that the text on screen does not mention.
-function pictureGrid() {
+// A line for each task with pictures that the text on screen does not mention, and one for the
+// pictures without a task.
+function pictureLines() {
   const groups = pictureGroups();
   const text = memoFormatted() ? markdown(memos[selectedDay]) : "";
-  const label = t("Imagem de {day}", { day: longDate(selectedDay) });
-  const owners = [...groups]
+  const lines = [...groups]
     .filter(([owner]) => owner >= 0 && !text.includes(taskMark(owner)))
-    .map(([owner, group]) => picturedTask(owner, group));
-  const loose = (groups.get(-1) ?? []).map(
-    (index) => `<button data-action="picture-${index}" aria-label="${label}">
-      ${pictureImage(index)}</button>`,
-  );
-  return (owners.length ? `<div>${owners.join("")}</div>` : "") + loose.join("");
+    .map(([owner, group]) => taskMark(owner) + taskThumbs(owner, group));
+  if (groups.has(-1)) {
+    lines.push(`<span>${t("Imagens")}</span>${thumbs(groups.get(-1), t("Imagens"))}`);
+  }
+  return lines.map((line) => `<div>${line}</div>`).join("");
 }
 
 // The day whose text is open to change. Otherwise what was written appears formatted.
@@ -91,7 +92,7 @@ function memoArea(id) {
   return `<textarea id="${id}" class="memo-area" data-day="${selectedDay}" maxlength="20000"
     aria-autocomplete="list" aria-controls="${id}-tasks"
     aria-label="${t("Anotações")}"
-    placeholder="${t(memoHint)}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
+    placeholder="${t("Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.")}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
     <div class="mentions" id="${id}-tasks" role="listbox" aria-label="${t("Tarefas")}" hidden></div>`;
 }
 
@@ -124,22 +125,36 @@ function showMemo() {
   card.querySelector(".memo-field").innerHTML = memoField();
   card.querySelector(".memo-mode").innerHTML = memoMode();
   card.querySelector(".memo-links").innerHTML = linkList();
-  card.querySelector(".memo-pictures").innerHTML = pictureGrid();
+  card.querySelector(".memo-pictures").innerHTML = pictureLines();
   if (!focused.isConnected && focused.dataset.action) {
     card.querySelector(`[data-action="${focused.dataset.action}"]`)?.focus({ preventScroll: true });
   }
 }
 
-// The pencil and the check share a place, so the second half of a double click would undo the first.
+// Opening a text moves what is under the pointer, so the second half of a double click would press
+// something else and take the caret away.
 const doubleClick = 400;
-let openedAt = -doubleClick;
+let lastPress = { x: 0, y: 0 };
+let opening = { at: -doubleClick, x: 0, y: 0 };
 
-function justOpened() {
-  return performance.now() - openedAt < doubleClick;
+for (const type of ["mousedown", "click"]) {
+  document.addEventListener(
+    type,
+    (event) => {
+      const { clientX: x, clientY: y } = event;
+      const near = Math.hypot(x - opening.x, y - opening.y) < 8;
+      if (near && performance.now() - opening.at < doubleClick) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      lastPress = { x, y };
+    },
+    true,
+  );
 }
 
 function placeCaret(area) {
-  openedAt = performance.now();
+  opening = { at: performance.now(), ...lastPress };
   area.focus();
   area.setSelectionRange(area.value.length, area.value.length);
 }
@@ -174,7 +189,7 @@ function dayView() {
       <div class="memo-field">${memoField()}</div>
       <p class="memo-error" role="alert"></p>
       <div class="memo-links">${linkList()}</div>
-      <div class="memo-pictures">${pictureGrid()}</div>
+      <div class="memo-pictures">${pictureLines()}</div>
       ${note}
     </section>
     <div class="stack">
@@ -195,7 +210,7 @@ function markHabit(habit) {
 }
 
 function memoError(message) {
-  const line = dialog.querySelector(".reading + .error") ?? app.querySelector(".memo-error");
+  const line = dialog.querySelector(".reading ~ .error") ?? app.querySelector(".memo-error");
   if (line) {
     line.textContent = message;
   }
@@ -207,7 +222,7 @@ function showPictures() {
   if (memoFormatted()) {
     showMemo();
   } else if (grid) {
-    grid.innerHTML = pictureGrid();
+    grid.innerHTML = pictureLines();
   }
 }
 
@@ -319,11 +334,11 @@ function storeMemo() {
 }
 
 document.addEventListener("input", ({ target }) => {
+  opening.at = -doubleClick;
   if (!target.matches(".memo-area")) {
     return;
   }
   const { day } = target.dataset;
-  openedAt = -doubleClick;
   if (unsavedDay !== day) {
     storeMemo();
   }
@@ -368,13 +383,9 @@ app.addEventListener("focusout", ({ target }) => {
   }
 });
 
-document.addEventListener("click", ({ target }) => {
+app.addEventListener("click", ({ target }) => {
   if (target.closest(".memo-text") && !target.closest("button") && getSelection().isCollapsed) {
-    if (dialog.open) {
-      readNote(true);
-    } else {
-      writeMemo();
-    }
+    writeMemo();
   }
 });
 

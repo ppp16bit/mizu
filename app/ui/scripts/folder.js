@@ -60,17 +60,23 @@ function itemCode({ id }) {
   return `^${id.slice(0, 8)}`;
 }
 
-function dayText(day, text = memos[day]) {
+function habitWords(habit, day) {
+  return habit.unit === "once" ? habit.name : `${habit.name}: ${amount(habit, day)}`;
+}
+
+function taskWords({ time, name }) {
+  return `${time} ${name}`.trim();
+}
+
+function dayText(day) {
+  const text = memos[day];
   const line = (done, text, item) => `- [${done ? "x" : " "}] ${text} ${itemCode(item)}`;
   const section = (title, lines) =>
     `## ${title}\n\n${lines.length ? lines.join("\n") : t("Nada neste dia.")}\n`;
-  const habitLines = habitsOn(day).map((habit) => {
-    const progress = habit.unit === "once" ? "" : `: ${amount(habit, day)}`;
-    return line(finished(habit, day), habit.name + progress, habit);
-  });
-  const taskLines = tasksOn(day).map((task) =>
-    line(task.done, `${task.time} ${task.name}`.trim(), task),
+  const habitLines = habitsOn(day).map((habit) =>
+    line(finished(habit, day), habitWords(habit, day), habit),
   );
+  const taskLines = tasksOn(day).map((task) => line(task.done, taskWords(task), task));
   return [
     `# ${longDate(day)}\n`,
     section(t("Hábitos"), habitLines),
@@ -179,13 +185,17 @@ function findItem(words, named, all) {
   return found[0];
 }
 
-function requestLog(habit, day, value) {
+function checkLog(habit, day, value) {
   if (day > today || !planOn(habit, day)?.active) {
     throw new Error(t("Este hábito não aceita registro nesse dia."));
   }
   if (value > 9999) {
     throw new Error(t("Informe um número inteiro entre 0 e 9.999."));
   }
+}
+
+function requestLog(habit, day, value) {
+  checkLog(habit, day, value);
   const before = habit.logs[day] || 0;
   return { stored: setLog(habit, day, value), undo: () => setLog(habit, day, before) };
 }
@@ -203,12 +213,16 @@ function requestDone(words, day) {
   return { stored: mark(true), undo: () => mark(before) };
 }
 
-function requestTask(name, day, time) {
+function checkName(name) {
   if ([...name].length > 70) {
     throw new Error(t("O nome passa de 70 caracteres."));
   }
+}
+
+function requestTask(name, day, time, done = false) {
+  checkName(name);
   const icon = { symbol: "list-checks", tone: tasks.length % 4 };
-  const task = { id: newId(), name, day, time, done: false, series: null, ...icon };
+  const task = { id: newId(), name, day, time, done, series: null, ...icon };
   tasks.push(task);
   const undo = () => {
     tasks = tasks.filter((other) => other !== task);

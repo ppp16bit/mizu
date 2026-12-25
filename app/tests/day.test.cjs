@@ -236,9 +236,9 @@ async function checkReading(page, store) {
         "Ver [a receita](https://b.org/x) e https://example.com/a. <img src=x onerror=alert(1)>",
     );
   await press(page, "read-note");
-  const text = page.locator("dialog .sheet");
+  const text = page.locator("dialog .reading");
   assert.equal(await page.innerText("#dialog-title"), "Quarta-feira, 17 de junho");
-  assert.deepEqual(await text.locator(".reading :is(h2, h3)").allInnerTexts(), [
+  assert.deepEqual(await text.locator("h2, h3").allInnerTexts(), [
     ...["Hábitos", "Tarefas", "Anotações"],
     "Ideias",
   ]);
@@ -287,31 +287,121 @@ async function checkWriting(page, store) {
   await memo.press("Escape");
   assert.equal(await text.innerText(), "Dia bom\nhttps://b.org!");
   assert.equal(await focused(), "write-memo");
+}
 
+// The pencil opens the source of the day, and what changes there changes the records.
+async function checkSource(page, store) {
+  await page.locator("#memo").fill("Só para ler");
+  await page.locator("#memo").press("Escape");
   await press(page, "read-note");
-  await press(page, "edit-note");
-  const field = page.locator("#note-memo");
-  assert.equal(await field.evaluate((element) => element === document.activeElement), true);
-  // Only what can be written is on screen, and a press beside it keeps the caret.
-  assert.equal(await page.locator("dialog .reading li").count(), 0);
-  await page.locator("dialog .reading h2").click();
-  await field.press("End");
-  await page.keyboard.type("?");
-  assert.equal(await field.inputValue(), "Dia **bom**\nhttps://b.org!?");
-  await field.fill("## Novo");
-  await page.locator("dialog [data-action=read-note]").click();
-  assert.equal(await page.locator(".reading h3").last().innerText(), "Novo");
-  // A double click on the pencil does not close what it opened, and the text itself opens too.
-  await page.locator("dialog [data-action=edit-note]").dblclick();
-  await page.keyboard.type("!");
-  assert.equal(await field.inputValue(), "## Novo!");
-  await page.locator("dialog [data-action=read-note]").click();
-  await page.locator("dialog .memo-text h3").click();
-  await field.fill("*Fim*");
-  await page.keyboard.press("Escape");
+  assert.match(await page.innerText("dialog .reading"), /Anotações\s+Só para ler/);
+  const source = page.locator(".note-source");
+  const edit = () => page.locator("dialog [data-action=edit-note]").dblclick();
+  const finish = () => page.locator("dialog [data-action=save-note]").click();
+  const task = (id) => store.records.tasks.find((item) => item.id === id);
+  const habit = (id) => store.records.habits.find((item) => item.id === id);
+  await edit();
+  const before = [
+    ...["## Hábitos", ""],
+    "- [ ] Estudar Infraestrutura de TI: 30 / 60 min",
+    ...["- [x] Ler HQs: 20 / 20 pág.", "- [ ] Desenhar no Krita: 10 / 30 min"],
+    ...["- [x] Buscar emprego", "", "## Tarefas", ""],
+    ...["- [x] 09:00 Revisar o currículo", "- [ ] 14:00 Reunião de projeto"],
+    ...["- [ ] 18:30 Passar no mercado", "- [ ] Organizar referências"],
+  ].join("\n");
+  assert.equal(await source.inputValue(), before);
+  assert.equal(await source.evaluate((element) => element === document.activeElement), true);
+
+  const untouched = structuredClone(store.records);
+  const change = async (from, to) => {
+    assert.ok((await source.inputValue()).includes(from));
+    await source.fill((await source.inputValue()).replace(from, to));
+  };
+  // A mistake changes nothing and points at its line.
+  for (const [from, to, message] of [
+    ["18:30", "25:00", /hora inválida.*25:00 Passar/],
+    ["20 / 20", "20 / 25", /meta e a unidade/],
+    ["20 / 20 pág.", "muito", /número inteiro/],
+    ["- [x] Buscar emprego\n", "", /hábito não sai por aqui.*Buscar emprego/],
+    ["## Tarefas", "## Outra", /abaixo de ## Hábitos ou ## Tarefas/],
+    ["Organizar", "x".repeat(70), /70 caracteres/],
+  ]) {
+    await source.fill(before);
+    await change("30 / 60", "45 / 60");
+    await change(from, to);
+    await finish();
+    assert.match(await page.innerText("dialog .error"), message);
+  }
   await saved(page);
-  assert.equal(store.records.memos[today], "*Fim*");
-  assert.equal(await text.locator("em").innerText(), "Fim");
+  assert.deepEqual(store.records, untouched);
+
+  await source.fill(before);
+  await change("[ ] Estudar Infraestrutura de TI: 30", "[ ] Estudar Infraestrutura de TI: 45");
+  await change("[x] Ler HQs", "[ ] Ler HQs");
+  await change("[ ] Desenhar no Krita", "[x] Desenhar");
+  await change("[ ] 14:00 Reunião de projeto", "[x] 15:00 Reunião geral");
+  await change("- [ ] 18:30 Passar no mercado\n", "");
+  await source.press("End");
+  await page.keyboard.type("\n8:15 Pagar a conta\n- [x] Regar");
+  await change("- [x] Buscar emprego", "- [x] Buscar emprego\n- [ ] Caminhar: 5 / 20 min");
+  await finish();
+  await saved(page);
+  assert.deepEqual(
+    ["study", "comics", "draw", "jobs"].map((id) => habit(id).logs[today]),
+    [45, 0, 30, 1],
+  );
+  assert.equal(habit("draw").name, "Desenhar");
+  const walk = store.records.habits.at(-1);
+  assert.deepEqual([walk.name, walk.unit, walk.plans[0].goal], ["Caminhar", "minutes", 20]);
+  assert.equal(walk.logs[today], 5);
+  assert.deepEqual([task("meeting").time, task("meeting").done], ["15:00", true]);
+  assert.equal(task("meeting").name, "Reunião geral");
+  assert.equal(task("market"), undefined);
+  const added = store.records.tasks.slice(-2).map(({ name, time, done }) => [name, time, done]);
+  assert.deepEqual(added, [
+    ["Pagar a conta", "08:15", false],
+    ["Regar", "", true],
+  ]);
+  assert.deepEqual(store.records.manualDays, []);
+  assert.match(await page.innerText("dialog .reading"), /08:15 Pagar a conta/);
+
+  await page.locator("dialog [data-action=undo-note]").click();
+  await saved(page);
+  await edit();
+  assert.equal(await source.inputValue(), before);
+  assert.equal(store.records.habits.length, untouched.habits.length);
+  assert.equal(store.records.tasks.length, untouched.tasks.length);
+
+  // Moving a line arranges the day by hand, and undoing goes back to the clock.
+  await change("- [x] 09:00 Revisar o currículo\n", "");
+  await source.press("Control+End");
+  await page.keyboard.type("\n- [x] 09:00 Revisar o currículo");
+  await finish();
+  await saved(page);
+  assert.deepEqual(store.records.manualDays, [today]);
+  await press(page, "close");
+  assert.match(await page.innerText(".tasks li:last-child, .task:last-child"), /Revisar/);
+  await press(page, "undo");
+  await saved(page);
+  assert.deepEqual(store.records.manualDays, []);
+
+  // Closing without the check keeps the records and offers the text back.
+  await press(page, "read-note");
+  await edit();
+  await source.fill(`${before}\n- [ ] Rascunho`);
+  await page.keyboard.press("Escape");
+  await page.getByText("Edição descartada.").waitFor();
+  assert.equal(store.records.tasks.length, untouched.tasks.length);
+  await press(page, "undo");
+  assert.match(await source.inputValue(), /Rascunho$/);
+
+  // What could not be stored does not offer an undo.
+  store.failing = "save_task";
+  await finish();
+  await page.locator("dialog .sheet").waitFor({ state: "hidden" });
+  await page.getByText("Não foi possível salvar a última alteração.").waitFor();
+  assert.doesNotMatch(await page.innerText("#app"), /Rascunho/);
+  assert.equal(await page.locator("#toast").isVisible(), false);
 }
 
 // "@" links the text to a task of the day, and a picture can belong to one.
@@ -349,64 +439,71 @@ async function checkMentions(page, store) {
 
   await page.locator("[data-picture]").setInputFiles(await squarePicture(page));
   await thumbs(page).first().waitFor();
-  assert.equal(await page.locator(".pile").count(), 0);
+  assert.equal(await page.locator(".memo-pictures").innerText(), "Imagens");
   await press(page, "picture-0");
   await page.locator('.pick-task [value="references"]').check();
   await press(page, "close");
   // The text does not mention this task, so it comes below.
-  assert.equal(await page.innerText(".memo-pictures .pictured"), "Organizar referências");
+  assert.equal(await page.innerText(".memo-pictures"), "Organizar referências");
   await saved(page);
   assert.equal(store.pictures[0].task, "references");
   await reload(page);
   await press(page, "day");
-  await page.locator(".memo-pictures .pile").waitFor();
+  await page.locator(".memo-pictures .thumbs").waitFor();
   await press(page, "picture-0");
   await page.locator('.pick-task [value=""]').check();
   await press(page, "close");
   await saved(page);
-  assert.equal(await page.locator(".pile").count(), 0);
+  assert.equal(await page.innerText(".memo-pictures"), "Imagens");
   assert.equal(store.pictures[0].task, null);
 }
 
-// Many pictures of a task become one small pile beside the first mention of it.
-async function checkPile(page, store) {
+// Many pictures of a task become a few small ones at the right of the line that mentions it.
+async function checkThumbs(page, store) {
   const link = "[[#^meeting|Reunião de projeto]]";
   await page.locator("#memo").fill(`Slides para ${link}\n\nDepois de ${link}`);
   await page.locator("#memo").press("Escape");
   const picture = await squarePicture(page);
   await page.locator("[data-picture]").setInputFiles(Array(5).fill(picture));
-  await thumbs(page).nth(4).waitFor();
+  await page.locator(".memo-pictures", { hasText: "+2" }).waitFor();
   await page.evaluate(() => {
     pictures.list.forEach((item, index) => (item.task = index < 4 ? "meeting" : null));
     showPictures();
   });
-  const pile = page.locator(".pile");
+  const line = page.locator(".memo-text p").first();
+  const buttons = line.locator(".thumbs button");
   assert.equal(await page.locator(".memo-text .mention").count(), 2);
-  assert.equal(await pile.count(), 1);
-  assert.equal(await page.locator(".memo-text p").first().locator(".pile img").count(), 3);
-  assert.equal(await pile.innerText(), "+1");
-  assert.equal(await pile.getAttribute("aria-label"), "Imagens de Reunião de projeto: 4");
+  assert.equal(await page.locator(".memo-text .thumbs").count(), 1);
+  assert.deepEqual(await buttons.allInnerTexts(), ["", "", "", "+1"]);
+  assert.equal(
+    await buttons.nth(1).getAttribute("aria-label"),
+    "Imagens de Reunião de projeto, 2 / 4",
+  );
   assert.equal(await thumbs(page).count(), 1);
-  const { height } = await pile.boundingBox();
-  assert.ok(height <= 32, `The pile is ${height} high`);
+  // They end where the text ends, on the line of the mention.
+  const [text, last, mention] = await Promise.all(
+    [line, buttons.last(), line.locator(".mention")].map((part) => part.boundingBox()),
+  );
+  assert.ok(Math.abs(text.x + text.width - last.x - last.width) < 2);
+  assert.ok(Math.abs(mention.y + mention.height / 2 - last.y - last.height / 2) < 5);
 
-  // It opens all of them, and closing goes back to it.
-  await pile.focus();
+  // Each opens itself with the others at hand, and closing goes back to it.
+  await buttons.nth(1).focus();
   await page.keyboard.press("Enter");
   const strip = page.locator(".picture-strip button");
   assert.equal(await strip.count(), 4);
+  assert.equal(await strip.nth(1).getAttribute("aria-current"), "true");
   await strip.nth(2).click();
-  assert.equal(await strip.nth(2).getAttribute("aria-current"), "true");
   await page.locator('.pick-task [value=""]').check();
   await saved(page);
   assert.equal(store.pictures[2].task, null);
   await press(page, "close");
-  assert.equal(await pile.locator("small").count(), 0);
+  assert.equal(await buttons.count(), 3);
   assert.equal(await thumbs(page).count(), 2);
 
-  // While the text is open its marks are only text, so the pile waits below.
+  // While the text is open its marks are only text, so the pictures wait below.
   await press(page, "write-memo");
-  assert.equal(await page.locator(".memo-pictures .pile").count(), 1);
+  assert.equal(await page.locator(".memo-pictures .thumbs").count(), 2);
 }
 
 async function checkMidnight(page) {
@@ -426,7 +523,8 @@ describe("page of a day", { concurrency: 3 }, () => {
   it("reads as Markdown", () => withDay(checkReading));
   it("formats the text and edits it", () => withDay(checkWriting));
   it("links texts and pictures to tasks", () => withDay(checkMentions));
-  it("piles the pictures of a task", () => withDay(checkPile));
+  it("puts pictures beside the text", () => withDay(checkThumbs));
+  it("edits the day as Markdown", () => withDay(checkSource));
   it("goes into the copies", () => withDay(checkCopy));
   it("stays in its day while it is written", () => withDay(checkMidnight));
 });
