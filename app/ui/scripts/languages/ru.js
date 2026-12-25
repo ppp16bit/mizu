@@ -417,4 +417,43 @@ translations.ru = {
   Imagem: "Картинка",
   "Luz e formas": "Свет и формы",
   Extras: "Ещё",
+  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
+    "Ваши дни в открытых текстовых файлах, для Obsidian и агентов.",
+  "Sem acesso ao armazenamento. A escolha vale só até fechar.":
+    "Нет доступа к хранилищу. Выбор действует только до закрытия.",
+  "Nada neste dia.": "В этот день ничего нет.",
+  "Escrito pelo Mizu. Para mudar algo, use {file}.":
+    "Написано Mizu. Чтобы что-то изменить, используйте {file}.",
+  "Esta pasta é do Mizu, um organizador de hábitos e tarefas.":
+    "Это папка Mizu, органайзера привычек и задач.",
+  "um arquivo por dia, só para leitura. O Mizu substitui o que for escrito ali.":
+    "один файл на день, только для чтения. Mizu заменяет всё, что там написано.",
+  "o lugar dos pedidos, um por linha.": "место для запросов, по одному на строку.",
+  Pedidos: "Запросы",
+  "Nome do hábito": "Название привычки",
+  "O primeiro cria uma tarefa. Sem data, ela fica em hoje. A hora é opcional.":
+    "Первый создаёт задачу. Без даты она попадает на сегодня. Время необязательно.",
+  "O segundo soma ao registro do hábito. Uma data antes do sinal escolhe outro dia.":
+    "Второй прибавляет к записи привычки. Дата перед знаком выбирает другой день.",
+  "O terceiro conclui uma tarefa ou um hábito, pelo nome no dia ou pelo código do arquivo.":
+    "Третий завершает задачу или привычку по названию в этот день или по коду из файла.",
+  "Com o app aberto, o Mizu aplica os pedidos segundos depois da última mudança e marca a linha com [x]. Se algo estiver errado, marca com [!] e explica logo abaixo. Para tentar de novo, corrija a linha e volte para [ ].":
+    "Когда приложение открыто, Mizu выполняет запросы через несколько секунд после последнего изменения и отмечает строку [x]. Если что-то не так, ставит [!] и объясняет причину ниже. Чтобы повторить, исправьте строку и верните [ ].",
+  "Por aqui não dá para apagar nem editar registros.": "Удалять и изменять записи здесь нельзя.",
+  "Escreva um pedido por linha. Os formatos estão em {file}.":
+    "Пишите по одному запросу на строку. Форматы описаны в {file}.",
+  "Mais de um item com esse nome. Use o código.":
+    "Это название есть у нескольких элементов. Используйте код.",
+  "Nada encontrado com esse nome ou código.": "По этому названию или коду ничего не найдено.",
+  "Este hábito não aceita registro nesse dia.": "Эта привычка не принимает записи в этот день.",
+  "O nome passa de 70 caracteres.": "Название длиннее 70 символов.",
+  "Data ou hora inválida.": "Неверная дата или время.",
+  "Pedido não reconhecido. Veja os formatos em {file}.":
+    "Запрос не распознан. Форматы описаны в {file}.",
+  "Não foi possível salvar.": "Не удалось сохранить.",
+  "Pedidos aplicados: {count}.": "Выполнено запросов: {count}.",
+  "Não foi possível usar a pasta. O Mizu continua tentando.":
+    "Не удалось использовать папку. Mizu продолжает попытки.",
+  "Pasta em Markdown": "Папка Markdown",
+  "Obsidian e agents": "Obsidian и агенты",
 };

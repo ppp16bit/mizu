@@ -1,6 +1,7 @@
+mod folder;
 mod store;
 
-use std::{error::Error, sync::Mutex};
+use std::{collections::BTreeMap, error::Error, path::PathBuf, sync::Mutex};
 
 use store::{Habit, Records, Series, Store, Task};
 use tauri::{AppHandle, Manager, State};
@@ -90,6 +91,16 @@ fn save_series(
     })
 }
 
+/// The place in the documents of the user for copies and notes.
+fn documents(app: &AppHandle) -> Result<PathBuf, String> {
+    let paths = app.path();
+    paths
+        .document_dir()
+        .or_else(|_| paths.app_data_dir())
+        .map(|folder| folder.join("Mizu"))
+        .map_err(|error| error.to_string())
+}
+
 /// Writes a copy of the records to the documents of the user and returns where it is.
 #[tauri::command]
 fn write_copy(app: AppHandle, day: String, contents: String) -> Result<String, String> {
@@ -99,12 +110,7 @@ fn write_copy(app: AppHandle, day: String, contents: String) -> Result<String, S
     {
         return Err("invalid day".into());
     }
-    let paths = app.path();
-    let folder = paths
-        .document_dir()
-        .or_else(|_| paths.app_data_dir())
-        .map_err(|error| error.to_string())?;
-    store::write_copy(&folder.join("Mizu"), &day, &contents)
+    store::write_copy(&documents(&app)?, &day, &contents)
         .map(|path| path.display().to_string())
         .map_err(|error| error.to_string())
 }
@@ -112,6 +118,38 @@ fn write_copy(app: AppHandle, day: String, contents: String) -> Result<String, S
 #[tauri::command]
 fn restore(shared: State<Shared>, records: Records) -> Result<(), String> {
     change(&shared, |store| store.restore(&records))
+}
+
+/// Where the notes are and the days that already have one.
+#[derive(serde::Serialize)]
+struct Notes {
+    path: String,
+    days: Vec<String>,
+}
+
+#[tauri::command]
+fn open_folder(app: AppHandle, guide: String, inbox: String) -> Result<Notes, String> {
+    let path = documents(&app)?;
+    let days = folder::open(&path, &guide, &inbox).map_err(|error| error.to_string())?;
+    Ok(Notes {
+        path: path.display().to_string(),
+        days,
+    })
+}
+
+#[tauri::command]
+fn write_days(app: AppHandle, days: BTreeMap<String, String>) -> Result<(), String> {
+    folder::write_days(&documents(&app)?, &days).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn read_inbox(app: AppHandle) -> Result<String, String> {
+    folder::read_inbox(&documents(&app)?).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn mark_inbox(app: AppHandle, before: String, after: String) -> Result<bool, String> {
+    folder::mark_inbox(&documents(&app)?, &before, &after).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -144,6 +182,10 @@ pub fn run() {
             save_series,
             write_copy,
             restore,
+            open_folder,
+            write_days,
+            read_inbox,
+            mark_inbox,
             order_habits,
             order_tasks,
             order_by_time

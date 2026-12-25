@@ -412,4 +412,43 @@ translations.ja = {
   Imagem: "画像",
   "Luz e formas": "光と形",
   Extras: "その他",
+  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
+    "毎日の内容を読めるテキストファイルにします。Obsidianやエージェント向けです。",
+  "Sem acesso ao armazenamento. A escolha vale só até fechar.":
+    "ストレージにアクセスできません。この選択は閉じるまで有効です。",
+  "Nada neste dia.": "この日は何もありません。",
+  "Escrito pelo Mizu. Para mudar algo, use {file}.":
+    "Mizuが作成しました。変更するには{file}を使ってください。",
+  "Esta pasta é do Mizu, um organizador de hábitos e tarefas.":
+    "これは習慣とタスクを整理するMizuのフォルダーです。",
+  "um arquivo por dia, só para leitura. O Mizu substitui o que for escrito ali.":
+    "1日1ファイル、読み取り専用です。書き込んだ内容はMizuが置き換えます。",
+  "o lugar dos pedidos, um por linha.": "依頼を1行に1つずつ書く場所です。",
+  Pedidos: "依頼",
+  "Nome do hábito": "習慣の名前",
+  "O primeiro cria uma tarefa. Sem data, ela fica em hoje. A hora é opcional.":
+    "1つ目はタスクを作成します。日付がなければ今日になります。時刻は省略できます。",
+  "O segundo soma ao registro do hábito. Uma data antes do sinal escolhe outro dia.":
+    "2つ目は習慣の記録に加算します。記号の前に日付を書くと別の日になります。",
+  "O terceiro conclui uma tarefa ou um hábito, pelo nome no dia ou pelo código do arquivo.":
+    "3つ目はタスクまたは習慣を完了にします。その日の名前か、ファイル内のコードで指定します。",
+  "Com o app aberto, o Mizu aplica os pedidos segundos depois da última mudança e marca a linha com [x]. Se algo estiver errado, marca com [!] e explica logo abaixo. Para tentar de novo, corrija a linha e volte para [ ].":
+    "アプリが開いている間、Mizuは最後の変更から数秒後に依頼を実行し、行に[x]を付けます。問題があれば[!]を付け、すぐ下に理由を書きます。やり直すには行を直して[ ]に戻してください。",
+  "Por aqui não dá para apagar nem editar registros.": "ここから記録の削除や編集はできません。",
+  "Escreva um pedido por linha. Os formatos estão em {file}.":
+    "依頼を1行に1つ書いてください。書式は{file}にあります。",
+  "Mais de um item com esse nome. Use o código.":
+    "同じ名前の項目が複数あります。コードを使ってください。",
+  "Nada encontrado com esse nome ou código.": "この名前またはコードは見つかりません。",
+  "Este hábito não aceita registro nesse dia.": "この習慣はその日に記録できません。",
+  "O nome passa de 70 caracteres.": "名前が70文字を超えています。",
+  "Data ou hora inválida.": "日付または時刻が正しくありません。",
+  "Pedido não reconhecido. Veja os formatos em {file}.":
+    "依頼を認識できません。書式は{file}を見てください。",
+  "Não foi possível salvar.": "保存できませんでした。",
+  "Pedidos aplicados: {count}.": "実行した依頼: {count}",
+  "Não foi possível usar a pasta. O Mizu continua tentando.":
+    "フォルダーを使えません。Mizuは再試行を続けます。",
+  "Pasta em Markdown": "Markdownフォルダー",
+  "Obsidian e agents": "Obsidianとエージェント",
 };

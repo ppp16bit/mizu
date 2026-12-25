@@ -111,6 +111,19 @@ async function leftovers(page, code) {
     }, screen);
     await read(`changed ${screen}`);
   }
+  // The folder of notes writes to people too.
+  const written = await page.evaluate(() => {
+    const refused = ["+5 x", "ok x", "+x", "2026-13-01 x", "x".repeat(71)].map((text) => {
+      try {
+        applyRequest(text);
+      } catch (error) {
+        return error.message;
+      }
+    });
+    return [folderGuide(), dayNote(today), ...refused].join("\n");
+  });
+  const own = names.reduce((rest, name) => rest.replaceAll(name, ""), written);
+  assert.doesNotMatch(own, code === "en" ? /[ãõçáéíóúâêô]/i : /[ãõ]/);
   await page.evaluate(() => habitLibrary());
   await read("habit library");
   for (const action of ["habit-2", "habit-0", "erase-0"]) {

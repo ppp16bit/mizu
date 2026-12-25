@@ -46,6 +46,23 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [] }
       return `/home/ana/Documentos/Mizu/mizu-${day}.json`;
     },
     restore: (args) => Object.assign(records, args.records),
+    open_folder: ({ guide, inbox }) => {
+      state.guide = guide;
+      state.inbox ||= inbox;
+      return { path: "/home/ana/Documentos/Mizu", days: Object.keys(state.notes) };
+    },
+    write_days: ({ days }) => {
+      state.written.push(Object.keys(days));
+      Object.assign(state.notes, days);
+    },
+    read_inbox: () => state.inbox,
+    mark_inbox: ({ before, after }) => {
+      const unchanged = state.inbox === before;
+      if (unchanged) {
+        state.inbox = after;
+      }
+      return unchanged;
+    },
     order_habits: ({ ids }) => sort(records.habits, ids),
     order_tasks: ({ ids, day }) => {
       sort(records.tasks, ids);
@@ -56,6 +73,7 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [] }
     },
   };
   const state = { records, failing: "", frameless: true, copies: [] };
+  Object.assign(state, { notes: {}, written: [], inbox: "", guide: "" });
   state.invoke = (command, args) => {
     if (command === state.failing) {
       throw new Error("disk full");

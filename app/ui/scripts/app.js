@@ -233,6 +233,7 @@ const commands = {
   },
   "habit-library": habitLibrary,
   copy: requestCopy,
+  folder: toggleFolder,
   restore: restoreCopy,
   "sort-time": () => {
     manualDays.delete(activeDay());
@@ -296,6 +297,7 @@ function refreshDay() {
   }
   today = day;
   showAllEarlier = false;
+  notesChanged = true;
   extendSeries();
   render();
 }
@@ -318,6 +320,9 @@ async function start() {
   window.addEventListener("hashchange", () => navigate());
   document.addEventListener("visibilitychange", refreshDay);
   setInterval(refreshDay, 30000);
+  if (folderOn) {
+    tendFolder();
+  }
 }
 
 start();

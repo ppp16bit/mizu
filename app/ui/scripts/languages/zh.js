@@ -406,4 +406,38 @@ translations.zh = {
   Imagem: "图片",
   "Luz e formas": "光与形状",
   Extras: "其他",
+  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
+    "将每天的内容保存为可直接阅读的文本文件，供 Obsidian 和智能体使用。",
+  "Sem acesso ao armazenamento. A escolha vale só até fechar.":
+    "无法访问存储。此选择仅在关闭前有效。",
+  "Nada neste dia.": "这一天没有内容。",
+  "Escrito pelo Mizu. Para mudar algo, use {file}.": "由 Mizu 写入。如需更改，请使用 {file}。",
+  "Esta pasta é do Mizu, um organizador de hábitos e tarefas.":
+    "这是习惯与任务管理应用 Mizu 的文件夹。",
+  "um arquivo por dia, só para leitura. O Mizu substitui o que for escrito ali.":
+    "每天一个文件，仅供阅读。Mizu 会替换写在那里的内容。",
+  "o lugar dos pedidos, um por linha.": "填写请求的地方，每行一个。",
+  Pedidos: "请求",
+  "Nome do hábito": "习惯名称",
+  "O primeiro cria uma tarefa. Sem data, ela fica em hoje. A hora é opcional.":
+    "第一种创建任务。没有日期则归入今天。时间可省略。",
+  "O segundo soma ao registro do hábito. Uma data antes do sinal escolhe outro dia.":
+    "第二种累加到习惯记录。在符号前写日期可选择其他日子。",
+  "O terceiro conclui uma tarefa ou um hábito, pelo nome no dia ou pelo código do arquivo.":
+    "第三种完成任务或习惯，使用当天的名称或文件中的代码。",
+  "Com o app aberto, o Mizu aplica os pedidos segundos depois da última mudança e marca a linha com [x]. Se algo estiver errado, marca com [!] e explica logo abaixo. Para tentar de novo, corrija a linha e volte para [ ].":
+    "应用打开时，Mizu 会在最后一次更改几秒后执行请求，并用 [x] 标记该行。如果有问题，会标记 [!] 并在下方说明。要重试，请修正该行并改回 [ ]。",
+  "Por aqui não dá para apagar nem editar registros.": "无法在此删除或编辑记录。",
+  "Escreva um pedido por linha. Os formatos estão em {file}.": "每行写一个请求。格式见 {file}。",
+  "Mais de um item com esse nome. Use o código.": "有多个同名项目。请使用代码。",
+  "Nada encontrado com esse nome ou código.": "找不到此名称或代码。",
+  "Este hábito não aceita registro nesse dia.": "该习惯在那一天不接受记录。",
+  "O nome passa de 70 caracteres.": "名称超过 70 个字符。",
+  "Data ou hora inválida.": "日期或时间无效。",
+  "Pedido não reconhecido. Veja os formatos em {file}.": "无法识别请求。格式见 {file}。",
+  "Não foi possível salvar.": "无法保存。",
+  "Pedidos aplicados: {count}.": "已执行的请求：{count}。",
+  "Não foi possível usar a pasta. O Mizu continua tentando.": "无法使用文件夹。Mizu 会继续尝试。",
+  "Pasta em Markdown": "Markdown 文件夹",
+  "Obsidian e agents": "Obsidian 与智能体",
 };

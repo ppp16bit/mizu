@@ -221,6 +221,7 @@ function chooseLanguage(choice) {
   } catch {
     storageWarning = t("Sem acesso ao armazenamento. O idioma escolhido vale só até fechar.");
   }
+  notesChanged = true;
   applyLanguage();
   render();
 }
@@ -289,6 +290,12 @@ function copySettings() {
   ]);
 }
 
+function folderSettings() {
+  const toggle = `<button role="switch" aria-checked="${folderOn}" data-action="folder"
+    aria-label="${t("Pasta em Markdown")}"><span></span></button>`;
+  return settingList([[vector("notebook"), "Pasta em Markdown", folderDetail(), toggle]]);
+}
+
 function generalSettings() {
   const manage = `<button class="pill" data-action="habit-library">${t("Gerenciar")}</button>`;
   return settingList([
@@ -352,6 +359,10 @@ function settings() {
       <section class="panel">
         ${heading(t("Cópia dos registros"))}
         ${copySettings()}
+      </section>
+      <section class="panel">
+        ${heading(t("Obsidian e agents"))}
+        ${folderSettings()}
       </section>
     </div>`;
 }

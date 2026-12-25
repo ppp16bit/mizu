@@ -417,4 +417,44 @@ translations.fr = {
   Imagem: "Image",
   "Luz e formas": "Lumière et formes",
   Extras: "Extras",
+  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
+    "Vos journées en fichiers texte lisibles, pour Obsidian et vos agents.",
+  "Sem acesso ao armazenamento. A escolha vale só até fechar.":
+    "Pas d’accès au stockage. Le choix ne dure que jusqu’à la fermeture.",
+  "Nada neste dia.": "Rien ce jour-là.",
+  "Escrito pelo Mizu. Para mudar algo, use {file}.":
+    "Écrit par Mizu. Pour changer quelque chose, utilisez {file}.",
+  "Esta pasta é do Mizu, um organizador de hábitos e tarefas.":
+    "Ce dossier appartient à Mizu, un organiseur d’habitudes et de tâches.",
+  "um arquivo por dia, só para leitura. O Mizu substitui o que for escrito ali.":
+    "un fichier par jour, en lecture seule. Mizu remplace ce qui y est écrit.",
+  "o lugar dos pedidos, um por linha.": "l’endroit des demandes, une par ligne.",
+  Pedidos: "Demandes",
+  "Nome do hábito": "Nom de l’habitude",
+  "O primeiro cria uma tarefa. Sem data, ela fica em hoje. A hora é opcional.":
+    "La première crée une tâche. Sans date, elle va à aujourd’hui. L’heure est facultative.",
+  "O segundo soma ao registro do hábito. Uma data antes do sinal escolhe outro dia.":
+    "La deuxième ajoute au suivi de l’habitude. Une date avant le signe choisit un autre jour.",
+  "O terceiro conclui uma tarefa ou um hábito, pelo nome no dia ou pelo código do arquivo.":
+    "La troisième termine une tâche ou une habitude, par son nom ce jour-là ou par le code du fichier.",
+  "Com o app aberto, o Mizu aplica os pedidos segundos depois da última mudança e marca a linha com [x]. Se algo estiver errado, marca com [!] e explica logo abaixo. Para tentar de novo, corrija a linha e volte para [ ].":
+    "Quand l’app est ouverte, Mizu applique les demandes quelques secondes après la dernière modification et marque la ligne avec [x]. En cas d’erreur, il la marque avec [!] et l’explique juste en dessous. Pour réessayer, corrigez la ligne et remettez [ ].",
+  "Por aqui não dá para apagar nem editar registros.":
+    "On ne peut ni supprimer ni modifier des entrées d’ici.",
+  "Escreva um pedido por linha. Os formatos estão em {file}.":
+    "Écrivez une demande par ligne. Les formats sont dans {file}.",
+  "Mais de um item com esse nome. Use o código.":
+    "Plusieurs éléments portent ce nom. Utilisez le code.",
+  "Nada encontrado com esse nome ou código.": "Rien trouvé avec ce nom ou ce code.",
+  "Este hábito não aceita registro nesse dia.": "Cette habitude n’accepte pas d’entrée ce jour-là.",
+  "O nome passa de 70 caracteres.": "Le nom dépasse 70 caractères.",
+  "Data ou hora inválida.": "Date ou heure non valide.",
+  "Pedido não reconhecido. Veja os formatos em {file}.":
+    "Demande non reconnue. Voir les formats dans {file}.",
+  "Não foi possível salvar.": "Impossible d’enregistrer.",
+  "Pedidos aplicados: {count}.": "Demandes appliquées : {count}.",
+  "Não foi possível usar a pasta. O Mizu continua tentando.":
+    "Impossible d’utiliser le dossier. Mizu continue d’essayer.",
+  "Pasta em Markdown": "Dossier Markdown",
+  "Obsidian e agents": "Obsidian et agents",
 };

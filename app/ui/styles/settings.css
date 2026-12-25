@@ -107,6 +107,11 @@
   gap: 8px;
 }
 
+.setting-control [role="switch"] {
+  width: auto;
+  min-height: 44px;
+}
+
 .pill,
 label.pill.file-select {
   flex: none;
@@ -239,6 +244,10 @@ label.pill.file-select {
 
   .setting-control {
     flex-basis: 100%;
+  }
+
+  .setting-control:has([role="switch"]) {
+    flex-basis: auto;
   }
 
   .setting-control > :is(.menu-button, .accents) {

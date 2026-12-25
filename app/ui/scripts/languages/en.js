@@ -412,4 +412,43 @@ translations.en = {
   Imagem: "Picture",
   "Luz e formas": "Light and shapes",
   Extras: "Extras",
+  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
+    "Your days in plain text files, for Obsidian and agents.",
+  "Sem acesso ao armazenamento. A escolha vale só até fechar.":
+    "No access to storage. The choice only lasts until you close.",
+  "Nada neste dia.": "Nothing on this day.",
+  "Escrito pelo Mizu. Para mudar algo, use {file}.":
+    "Written by Mizu. To change something, use {file}.",
+  "Esta pasta é do Mizu, um organizador de hábitos e tarefas.":
+    "This folder belongs to Mizu, an organizer for habits and tasks.",
+  "um arquivo por dia, só para leitura. O Mizu substitui o que for escrito ali.":
+    "one file per day, read only. Mizu replaces anything written there.",
+  "o lugar dos pedidos, um por linha.": "the place for requests, one per line.",
+  Pedidos: "Requests",
+  "Nome do hábito": "Habit name",
+  "O primeiro cria uma tarefa. Sem data, ela fica em hoje. A hora é opcional.":
+    "The first creates a task. Without a date, it goes to today. The time is optional.",
+  "O segundo soma ao registro do hábito. Uma data antes do sinal escolhe outro dia.":
+    "The second adds to the record of a habit. A date before the sign picks another day.",
+  "O terceiro conclui uma tarefa ou um hábito, pelo nome no dia ou pelo código do arquivo.":
+    "The third completes a task or a habit, by its name on that day or by the code in the file.",
+  "Com o app aberto, o Mizu aplica os pedidos segundos depois da última mudança e marca a linha com [x]. Se algo estiver errado, marca com [!] e explica logo abaixo. Para tentar de novo, corrija a linha e volte para [ ].":
+    "While the app is open, Mizu applies requests seconds after the last change and marks the line with [x]. If something is wrong, it marks it with [!] and explains just below. To try again, fix the line and change it back to [ ].",
+  "Por aqui não dá para apagar nem editar registros.":
+    "Records cannot be deleted or edited from here.",
+  "Escreva um pedido por linha. Os formatos estão em {file}.":
+    "Write one request per line. The formats are in {file}.",
+  "Mais de um item com esse nome. Use o código.": "More than one item has this name. Use the code.",
+  "Nada encontrado com esse nome ou código.": "Nothing found with this name or code.",
+  "Este hábito não aceita registro nesse dia.": "This habit does not accept records on that day.",
+  "O nome passa de 70 caracteres.": "The name is longer than 70 characters.",
+  "Data ou hora inválida.": "Invalid date or time.",
+  "Pedido não reconhecido. Veja os formatos em {file}.":
+    "Request not recognized. See the formats in {file}.",
+  "Não foi possível salvar.": "Could not save.",
+  "Pedidos aplicados: {count}.": "Requests applied: {count}.",
+  "Não foi possível usar a pasta. O Mizu continua tentando.":
+    "Could not use the folder. Mizu keeps trying.",
+  "Pasta em Markdown": "Markdown folder",
+  "Obsidian e agents": "Obsidian and agents",
 };

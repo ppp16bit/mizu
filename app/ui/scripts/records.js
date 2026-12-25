@@ -71,6 +71,7 @@ async function loadRecords() {
   tasks = records.tasks;
   series = records.series;
   manualDays = new Set(records.manualDays);
+  notesChanged = true;
 }
 
 function newId() {
@@ -84,25 +85,32 @@ let waiting = 0;
 let failed = false;
 
 // The screen changes first and the writes follow in order. If one fails, the stored records
-// replace what is on screen once the queue is empty, so nothing unsaved looks saved.
+// replace what is on screen once the queue is empty, so nothing unsaved looks saved. Resolves to
+// whether this change was stored.
 function save(command, values) {
   // Copy now, because the record can change again before its turn.
   const args = structuredClone(values);
   recordsWarning = "";
   waiting += 1;
-  writes = writes.then(async () => {
+  notesChanged = true;
+  const write = writes.then(async () => {
+    let stored = true;
     try {
       await invoke(command, args);
     } catch (error) {
       console.error(command, error);
       failed = true;
+      stored = false;
     }
     waiting -= 1;
     if (failed && !waiting) {
       failed = false;
       await recoverRecords();
     }
+    return stored;
   });
+  writes = write;
+  return write;
 }
 
 async function recoverRecords() {
@@ -129,12 +137,12 @@ function saveHabit(habit) {
 }
 
 function saveTask(task) {
-  save("save_task", { task });
+  return save("save_task", { task });
 }
 
 function setLog(habit, day, value) {
   habit.logs[day] = value;
-  save("save_log", { habitId: habit.id, day, value });
+  return save("save_log", { habitId: habit.id, day, value });
 }
 
 function tasksOn(day) {
