@@ -440,8 +440,8 @@ translations.it = {
   "Não foi possível ler a pasta das cópias.": "Impossibile leggere la cartella delle copie.",
   "Outro arquivo…": "Altro file…",
   "Nenhuma cópia em Documentos.": "Nessuna copia in Documenti.",
-  "Escreva sobre o dia. Cole links e imagens aqui.":
-    "Scrivi della giornata. Incolla qui link e immagini.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
+    "Scrivi della giornata. Incolla link e immagini, o digita @ per collegare il testo a un’attività.",
   "Adicionar imagem": "Aggiungi immagine",
   Anotações: "Note",
   "Imagem de {day}": "Immagine di {day}",
@@ -485,4 +485,8 @@ translations.it = {
   "Cópia de {day} · Ao restaurar, muda isto:": "Copia del {day} · Ripristinandola cambia questo:",
   "Abrir hoje": "Apri oggi",
   "Ver em Markdown": "Vedi in Markdown",
+  "Editar anotações": "Modifica note",
+  "Concluir edição": "Termina modifica",
+  "Tarefa desta imagem": "Attività di questa immagine",
+  "Outra tarefa": "Altra attività",
 };

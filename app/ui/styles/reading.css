@@ -11,6 +11,25 @@ dialog:has(.reading) {
   font-size: clamp(20px, 3.4vw, 28px);
 }
 
+.sheet:has(.reading) #dialog-title {
+  margin-right: auto;
+}
+
+.sheet:has(.reading) .section-title > .icon-button {
+  margin-left: 0;
+}
+
+.reading .memo-area {
+  padding: 12px 14px;
+  min-height: 200px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.reading .memo-area:focus-visible {
+  border-color: var(--selected);
+}
+
 .reading {
   display: grid;
   gap: 14px;
@@ -129,4 +148,94 @@ dialog:has(.reading) {
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* A task mentioned in the text of a day. */
+.mention {
+  display: inline-flex;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 0;
+  padding: 1px 9px 1px 4px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--symbol-color) 18%, var(--panel));
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  letter-spacing: inherit;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.mention .activity-icon {
+  width: 22px;
+  height: 22px;
+  background: none;
+}
+
+.mention .activity-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mention span:not(.activity-icon) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mention.done span {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+.mentions {
+  max-height: 246px;
+  margin-top: 6px;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+/* Brings the list next to the line being written. */
+.memo-area:has(+ .mentions:not([hidden])) {
+  min-height: 60px;
+}
+
+.mentions [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mentions [aria-selected="true"] {
+  background: color-mix(in srgb, var(--selected) 12%, transparent);
+}
+
+.mentions .activity-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.mentions .activity-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mentions span:not(.activity-icon) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mentions time {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: var(--small);
 }

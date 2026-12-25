@@ -60,7 +60,7 @@ function itemCode({ id }) {
   return `^${id.slice(0, 8)}`;
 }
 
-function dayText(day) {
+function dayText(day, text = memos[day]) {
   const line = (done, text, item) => `- [${done ? "x" : " "}] ${text} ${itemCode(item)}`;
   const section = (title, lines) =>
     `## ${title}\n\n${lines.length ? lines.join("\n") : t("Nada neste dia.")}\n`;
@@ -75,7 +75,7 @@ function dayText(day) {
     `# ${longDate(day)}\n`,
     section(t("Hábitos"), habitLines),
     section(t("Tarefas"), taskLines),
-    ...(memos[day] ? [`## ${t("Anotações")}\n\n${memos[day].trim()}\n`] : []),
+    ...(text ? [`## ${t("Anotações")}\n\n${text.trim()}\n`] : []),
   ].join("\n");
 }
 

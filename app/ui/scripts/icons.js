@@ -8,6 +8,8 @@ const symbols = {
   later:
     '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M8 14h8m-3-3 3 3-3 3"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
+  pencil:
+    '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19Zm10.5-13.5 3.5 3.5"/>',
   minus: '<path d="M5 12h14"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   check: '<path d="m4 12 5 5L20 6" stroke-width="2.5"/>',

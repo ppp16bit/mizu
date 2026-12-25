@@ -7,17 +7,17 @@
   margin: 0;
 }
 
-.memo label.file-select {
-  margin-left: auto;
+.memo .section-title > label.file-select {
+  margin-left: 0;
   border-radius: 12px;
   font-weight: 550;
 }
 
-.memo:has(#memo:focus-visible) {
+.memo:has(.memo-area:focus-visible) {
   outline: 1.5px solid var(--selected);
 }
 
-#memo {
+.memo-area {
   width: 100%;
   min-height: 260px;
   max-height: 70dvh;
@@ -35,7 +35,21 @@
   overflow-wrap: anywhere;
 }
 
-#memo::placeholder {
+.memo-text {
+  align-content: start;
+  min-height: 260px;
+  cursor: text;
+}
+
+.memo-text > :first-child {
+  margin-top: 0;
+}
+
+.memo-mode {
+  margin-left: auto;
+}
+
+.memo-area::placeholder {
   color: var(--quiet);
   opacity: 1;
 }
@@ -91,12 +105,35 @@
   gap: 10px;
 }
 
-.memo-pictures button {
+.memo-pictures button:not(.mention) {
   overflow: hidden;
   aspect-ratio: 4 / 3;
   padding: 0;
   border-radius: 14px;
   background: var(--control);
+}
+
+.memo-pictures figure {
+  align-self: start;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.memo-pictures figure > button {
+  width: 100%;
+  border-radius: 0;
+}
+
+.memo-pictures figcaption {
+  padding: 8px 10px;
+}
+
+.memo-pictures figcaption .mention {
+  padding: 0;
+  background: none;
+  font-size: var(--small);
 }
 
 .memo-pictures img {
@@ -120,7 +157,8 @@
 }
 
 @media (max-width: 760px) {
-  #memo {
+  .memo-area,
+  .memo-text {
     min-height: 180px;
   }
 }

@@ -30,26 +30,92 @@ function pictureGrid() {
     return "";
   }
   const label = t("Imagem de {day}", { day: longDate(selectedDay) });
+  // One that belongs to a task stands apart with the name of it.
   return pictures.list
-    .map(
-      ({ image }, index) => `<button data-action="picture-${index}" aria-label="${label}">
-        <img src="${escapeText(image)}" alt=""></button>`,
-    )
+    .map(({ image, task }, index) => {
+      const owner = tasks.findIndex(({ id }) => id === task);
+      const button = `<button data-action="picture-${index}" aria-label="${label}">
+        <img src="${escapeText(image)}" alt=""></button>`;
+      return owner < 0
+        ? button
+        : `<figure>${button}<figcaption>${taskMark(owner)}</figcaption></figure>`;
+    })
     .join("");
 }
 
+// The day whose text is open to change. Otherwise what was written appears formatted.
+let writingDay = "";
+
+function memoArea(id) {
+  // The parser drops the first line break of a text area, so give it one of its own.
+  return `<textarea id="${id}" class="memo-area" data-day="${selectedDay}" maxlength="20000"
+    aria-autocomplete="list" aria-controls="${id}-tasks"
+    aria-label="${t("Anotações")}"
+    placeholder="${t("Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.")}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
+    <div class="mentions" id="${id}-tasks" role="listbox" aria-label="${t("Tarefas")}" hidden></div>`;
+}
+
+function memoFormatted() {
+  return Boolean(memos[selectedDay]) && writingDay !== selectedDay;
+}
+
+function memoField() {
+  return memoFormatted()
+    ? `<div class="memo-text reading">${markdown(memos[selectedDay])}</div>`
+    : memoArea("memo");
+}
+
+function memoMode() {
+  if (!memos[selectedDay]) {
+    return "";
+  }
+  return memoFormatted()
+    ? actionButton("write-memo", t("Editar anotações"), "pencil")
+    : actionButton("format-memo", t("Concluir edição"), "check");
+}
+
+// Changes only the text, so the pictures and the button being pressed stay in place.
+function showMemo() {
+  const field = app.querySelector(".memo-field");
+  if (field) {
+    field.innerHTML = memoField();
+    app.querySelector(".memo-mode").innerHTML = memoMode();
+    app.querySelector(".memo-links").innerHTML = linkList();
+  }
+}
+
+function placeCaret(area) {
+  area.focus();
+  area.setSelectionRange(area.value.length, area.value.length);
+}
+
+function writeMemo() {
+  writingDay = selectedDay;
+  showMemo();
+  placeCaret(app.querySelector("#memo"));
+}
+
+function formatMemo() {
+  storeMemo();
+  writingDay = "";
+  showMemo();
+  app.querySelector('[data-action="write-memo"]')?.focus();
+}
+
 function dayView() {
+  if (writingDay !== selectedDay) {
+    writingDay = "";
+  }
+
   loadPictures(selectedDay);
   const add = `<label class="file-select">${icon("plus", 18)} ${t("Adicionar imagem")}
     <input type="file" multiple data-picture accept="${pictureTypes}"></label>`;
   const note = `<button class="memo-link" data-action="read-note">
     <b>${t("Ver em Markdown")}</b><span>${folderOn ? `Dias/${selectedDay}.md` : ""}</span>
     ${icon("right", 16)}</button>`;
-  // The parser drops the first line break of a text area, so give it one of its own.
   return `<section class="panel memo">
-      ${heading(t("Anotações"), "", add)}
-      <textarea id="memo" data-day="${selectedDay}" maxlength="20000" aria-label="${t("Anotações")}"
-        placeholder="${t("Escreva sobre o dia. Cole links e imagens aqui.")}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
+      ${heading(t("Anotações"), "", `<span class="memo-mode">${memoMode()}</span>${add}`)}
+      <div class="memo-field">${memoField()}</div>
       <p class="memo-error" role="alert"></p>
       <div class="memo-links">${linkList()}</div>
       <div class="memo-pictures">${pictureGrid()}</div>
@@ -120,7 +186,7 @@ async function addPictures(files) {
   for (const file of files) {
     try {
       const { image } = await readPhoto(file);
-      keepPicture({ id: newId(), day, image });
+      keepPicture({ id: newId(), day, image, task: null });
     } catch (error) {
       console.error("picture", error);
       memoError(t("Não foi possível abrir a imagem. Tente um arquivo JPEG, PNG ou WebP."));
@@ -129,12 +195,31 @@ async function addPictures(files) {
 }
 
 function pictureDialog(index) {
+  const { image, task } = pictures.list[index];
+  const offered = tasks.filter(({ id, day }) => day === pictures.day || id === task);
+  const options = [["", t("Nenhuma")], ...offered.map(({ id, name }) => [id, escapeText(name)])];
+  const chosen = offered.some(({ id }) => id === task) ? task : "";
   openDialog(
     t("Imagem de {day}", { day: longDate(pictures.day) }),
-    `<img class="memo-picture" src="${escapeText(pictures.list[index].image)}" alt="">
+    `<img class="memo-picture" src="${escapeText(image)}" alt="">
+    <div data-picture-task="${index}">${
+      offered.length
+        ? toggles("radio", "task", t("Tarefa desta imagem"), options, (id) => id === chosen)
+        : ""
+    }</div>
     <div class="form-extra"><button class="plain" data-action="unpicture-${index}">${t("Remover imagem")}</button></div>`,
   );
 }
+
+dialog.addEventListener("change", ({ target }) => {
+  const field = target.closest("[data-picture-task]");
+  if (field) {
+    const picture = pictures.list[field.dataset.pictureTask];
+    picture.task = target.value || null;
+    save("link_picture", { id: picture.id, task: picture.task });
+    showPictures();
+  }
+});
 
 function removePicture(index) {
   const [picture] = pictures.list.splice(index, 1);
@@ -165,8 +250,8 @@ function storeMemo() {
   }
 }
 
-app.addEventListener("input", ({ target }) => {
-  if (target.id !== "memo") {
+document.addEventListener("input", ({ target }) => {
+  if (!target.matches(".memo-area")) {
     return;
   }
   const { day } = target.dataset;
@@ -179,9 +264,52 @@ app.addEventListener("input", ({ target }) => {
   } else {
     delete memos[day];
   }
-  app.querySelector(".memo-links").innerHTML = linkList();
+  if (target.id === "memo") {
+    writingDay = day;
+    app.querySelector(".memo-links").innerHTML = linkList();
+    app.querySelector(".memo-mode").innerHTML = memoMode();
+  }
   clearTimeout(memoTimer);
   memoTimer = setTimeout(storeMemo, memoPause);
+});
+
+let pointerHeld = false;
+document.addEventListener("pointerdown", () => (pointerHeld = true), true);
+for (const end of ["pointerup", "pointercancel"]) {
+  document.addEventListener(end, () => (pointerHeld = false), true);
+}
+
+// Leaving the text formats it. A press elsewhere ends first, because the page may change height and
+// take the button from under the pointer. Going to another window keeps the text open.
+app.addEventListener("focusout", ({ target }) => {
+  if (target.id !== "memo" || !document.hasFocus()) {
+    return;
+  }
+  const finish = () =>
+    setTimeout(() => {
+      if (writingDay && document.activeElement.id !== "memo") {
+        writingDay = "";
+        showMemo();
+      }
+    });
+  if (pointerHeld) {
+    document.addEventListener("pointerup", finish, { once: true });
+  } else {
+    finish();
+  }
+});
+
+app.addEventListener("click", ({ target }) => {
+  if (target.closest(".memo-text") && !target.closest("button") && getSelection().isCollapsed) {
+    writeMemo();
+  }
+});
+
+app.addEventListener("keydown", (event) => {
+  if (event.target.id === "memo" && event.key === "Escape") {
+    event.preventDefault();
+    formatMemo();
+  }
 });
 
 app.addEventListener("change", ({ target }) => {

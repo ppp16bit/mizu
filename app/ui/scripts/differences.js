@@ -100,7 +100,8 @@ function differences(before, after) {
   const lines = (pairs) => pairs.map(([{ name }, detail]) => ({ name, detail, count: 1 }));
   const written = ({ memos }) =>
     Object.entries(memos).map(([day, text]) => ({ id: day, name: shortDate(day), text }));
-  const pictured = ({ pictures }) => pictures.map(({ id, day }) => ({ id, name: shortDate(day) }));
+  const pictured = ({ pictures }) =>
+    pictures.map(({ id, day, task }) => ({ id, name: shortDate(day), task }));
   const groups = [
     ["Hábitos", lines(compareItems(old.habits, next.habits, habitChange))],
     ["Tarefas", taskLines(old, next)],
@@ -112,8 +113,15 @@ function differences(before, after) {
         ),
       ),
     ],
-    // A picture never changes.
-    ["Imagens", lines(compareItems(pictured(before), pictured(after), () => ""))],
+    // Only the task of a picture can change.
+    [
+      "Imagens",
+      lines(
+        compareItems(pictured(before), pictured(after), (a, b) =>
+          same(a.task, b.task) ? "" : t("Outra tarefa"),
+        ),
+      ),
+    ],
   ].filter(([, found]) => found.length);
   const ordered =
     sameOrder(old.habits, next.habits) &&

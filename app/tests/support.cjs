@@ -75,6 +75,9 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     load_pictures: ({ day }) =>
       state.pictures.filter((picture) => day === null || picture.day === day),
     save_picture: ({ picture }) => state.pictures.push(picture),
+    link_picture: ({ id, task }) => {
+      state.pictures.find((picture) => picture.id === id).task = task;
+    },
     delete_picture: ({ id }) => remove(state.pictures, [id]),
     open_link: ({ url }) => state.opened.push(url),
     open_folder: ({ guide, inbox }) => {

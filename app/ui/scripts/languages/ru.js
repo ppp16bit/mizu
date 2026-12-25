@@ -440,8 +440,8 @@ translations.ru = {
   "Não foi possível ler a pasta das cópias.": "Не удалось прочитать папку с копиями.",
   "Outro arquivo…": "Другой файл…",
   "Nenhuma cópia em Documentos.": "В «Документах» нет копий.",
-  "Escreva sobre o dia. Cole links e imagens aqui.":
-    "Напишите о дне. Вставляйте сюда ссылки и изображения.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
+    "Напишите о дне. Вставьте ссылки и изображения или введите @, чтобы связать текст с задачей.",
   "Adicionar imagem": "Добавить изображение",
   Anotações: "Заметки",
   "Imagem de {day}": "Изображение: {day}",
@@ -485,4 +485,8 @@ translations.ru = {
   "Cópia de {day} · Ao restaurar, muda isto:": "Копия: {day} · При восстановлении изменится:",
   "Abrir hoje": "Открыть сегодня",
   "Ver em Markdown": "Показать в Markdown",
+  "Editar anotações": "Изменить заметки",
+  "Concluir edição": "Завершить изменение",
+  "Tarefa desta imagem": "Задача этого изображения",
+  "Outra tarefa": "Другая задача",
 };

@@ -442,8 +442,8 @@ translations.fr = {
   "Não foi possível ler a pasta das cópias.": "Impossible de lire le dossier des copies.",
   "Outro arquivo…": "Autre fichier…",
   "Nenhuma cópia em Documentos.": "Aucune copie dans Documents.",
-  "Escreva sobre o dia. Cole links e imagens aqui.":
-    "Écrivez sur la journée. Collez ici liens et images.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
+    "Écrivez sur la journée. Collez des liens et des images, ou tapez @ pour relier le texte à une tâche.",
   "Adicionar imagem": "Ajouter une image",
   Anotações: "Notes",
   "Imagem de {day}": "Image du {day}",
@@ -488,4 +488,8 @@ translations.fr = {
   "Cópia de {day} · Ao restaurar, muda isto:": "Copie du {day} · La restaurer change ceci :",
   "Abrir hoje": "Ouvrir aujourd’hui",
   "Ver em Markdown": "Voir en Markdown",
+  "Editar anotações": "Modifier les notes",
+  "Concluir edição": "Terminer la modification",
+  "Tarefa desta imagem": "Tâche de cette image",
+  "Outra tarefa": "Autre tâche",
 };

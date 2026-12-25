@@ -1,7 +1,7 @@
 // The Markdown of a day, drawn with the type and colors of the app. It covers what people write in
 // notes: titles, lists, boxes, quotes, code, links and emphasis. Anything else stays as text.
 const inlineMark =
-  /`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"]+|\*\*(.+?)\*\*|~~(.+?)~~|([*_])([^\s*_](?:[^*_]*[^\s*_])?)\6/g;
+  /\[\[#(\^[\da-z]{1,8})\|([^\]]*)\]\]|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"]+|\*\*(.+?)\*\*|~~(.+?)~~|([*_])([^\s*_](?:[^*_]*[^\s*_])?)\8/g;
 
 // An address opens like the ones below the text, so it has to be one of them.
 function markdownLink(url, label) {
@@ -15,10 +15,12 @@ function inlineMarkdown(text) {
   let html = "";
   let end = 0;
   for (const match of text.matchAll(inlineMark)) {
-    const [whole, code, label, url, strong, struck, sign, emphasis] = match;
+    const [whole, mentioned, name, code, label, url, strong, struck, sign, emphasis] = match;
     const near = (text[match.index - 1] ?? " ") + (text[match.index + whole.length] ?? " ");
     let drawn;
-    if (code) {
+    if (mentioned) {
+      drawn = mentionMark(mentioned, name);
+    } else if (code) {
       drawn = `<code>${escapeText(code)}</code>`;
     } else if (label) {
       drawn = markdownLink(url, label);
@@ -109,11 +111,26 @@ function markdown(source) {
   return blocks.join("");
 }
 
-// The same words as the file of the day, without what only serves other programs.
-function readNote() {
-  const [title, ...lines] = dayText(selectedDay).split("\n");
+// The same words as the file of the day, without what only serves other programs. Habits and tasks
+// come from their records, so only the text can be edited here.
+function readNote(editing = false) {
+  const [title, ...lines] = dayText(selectedDay, editing ? "" : memos[selectedDay]).split("\n");
+  const field = editing ? `<h2>${t("Anotações")}</h2>${memoArea("note-memo")}` : "";
   openDialog(
     escapeText(title.replace(/^# /, "")),
-    `<div class="reading">${markdown(lines.join("\n"))}</div><p class="error" role="alert"></p>`,
+    `<div class="reading">${markdown(lines.join("\n"))}${field}</div>
+      <p class="error" role="alert"></p>`,
   );
+  const control = editing
+    ? actionButton("read-note", t("Concluir edição"), "check")
+    : actionButton("edit-note", t("Editar anotações"), "pencil");
+  dialog.querySelector("#dialog-title").insertAdjacentHTML("afterend", control);
+  if (editing) {
+    placeCaret(dialog.querySelector("#note-memo"));
+  }
 }
+
+dialog.addEventListener("close", () => {
+  storeMemo();
+  showMemo();
+});

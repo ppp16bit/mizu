@@ -443,8 +443,8 @@ translations.de = {
   "Não foi possível ler a pasta das cópias.": "Der Ordner mit den Kopien ist nicht lesbar.",
   "Outro arquivo…": "Andere Datei…",
   "Nenhuma cópia em Documentos.": "Keine Kopien in Dokumente.",
-  "Escreva sobre o dia. Cole links e imagens aqui.":
-    "Schreib über den Tag. Links und Bilder hier einfügen.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
+    "Schreib über den Tag. Füge Links und Bilder ein oder tippe @, um den Text mit einer Aufgabe zu verknüpfen.",
   "Adicionar imagem": "Bild hinzufügen",
   Anotações: "Notizen",
   "Imagem de {day}": "Bild vom {day}",
@@ -489,4 +489,8 @@ translations.de = {
     "Kopie vom {day} · Beim Wiederherstellen ändert sich:",
   "Abrir hoje": "Heute öffnen",
   "Ver em Markdown": "Als Markdown ansehen",
+  "Editar anotações": "Notizen bearbeiten",
+  "Concluir edição": "Bearbeitung beenden",
+  "Tarefa desta imagem": "Aufgabe dieses Bildes",
+  "Outra tarefa": "Andere Aufgabe",
 };

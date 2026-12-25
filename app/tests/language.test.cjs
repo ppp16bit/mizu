@@ -93,6 +93,7 @@ async function leftovers(page, code) {
     render();
   });
   await open("read-note");
+  await open("edit-note");
   await close();
   await open("later-0");
   await close();
@@ -164,8 +165,8 @@ async function leftovers(page, code) {
     records.tasks.at(-1).symbol = "leaf";
     records.series[0].name += "!";
     records.memos[today] = "";
-    const pictures = [{ id: "a", day: today, image: "" }];
-    const copy = { app: "mizu", version: 4, day: today, beforeRestore: true, records, pictures };
+    const pictures = [{ id: "a", day: today, image: "", task: null }];
+    const copy = { app: "mizu", version: 5, day: today, beforeRestore: true, records, pictures };
     return openCopy(() => JSON.stringify(copy));
   });
   await read("copy");

@@ -425,7 +425,8 @@ translations.zh = {
   "Não foi possível ler a pasta das cópias.": "无法读取副本文件夹。",
   "Outro arquivo…": "其他文件…",
   "Nenhuma cópia em Documentos.": "“文档”中没有副本。",
-  "Escreva sobre o dia. Cole links e imagens aqui.": "写写这一天。可在此粘贴链接和图片。",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
+    "写写这一天。可粘贴链接和图片，或输入 @ 将文字关联到任务。",
   "Adicionar imagem": "添加图片",
   Anotações: "笔记",
   "Imagem de {day}": "{day}的图片",
@@ -466,4 +467,8 @@ translations.zh = {
   "Cópia de {day} · Ao restaurar, muda isto:": "{day}的副本 · 恢复后会有这些变化：",
   "Abrir hoje": "打开今天",
   "Ver em Markdown": "以 Markdown 查看",
+  "Editar anotações": "编辑笔记",
+  "Concluir edição": "完成编辑",
+  "Tarefa desta imagem": "这张图片的任务",
+  "Outra tarefa": "其他任务",
 };

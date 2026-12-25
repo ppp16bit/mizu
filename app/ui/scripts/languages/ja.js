@@ -436,8 +436,8 @@ translations.ja = {
   "Não foi possível ler a pasta das cópias.": "コピーのフォルダーを読み込めません。",
   "Outro arquivo…": "ほかのファイル…",
   "Nenhuma cópia em Documentos.": "書類にコピーはありません。",
-  "Escreva sobre o dia. Cole links e imagens aqui.":
-    "この日のことを書きましょう。リンクや画像も貼り付けられます。",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
+    "その日のことを書きましょう。リンクや画像を貼り付けたり、@を入力してタスクに結び付けたりできます。",
   "Adicionar imagem": "画像を追加",
   Anotações: "メモ",
   "Imagem de {day}": "{day}の画像",
@@ -480,4 +480,8 @@ translations.ja = {
   "Cópia de {day} · Ao restaurar, muda isto:": "{day}のコピー · 復元すると次が変わります：",
   "Abrir hoje": "今日を開く",
   "Ver em Markdown": "Markdownで見る",
+  "Editar anotações": "メモを編集",
+  "Concluir edição": "編集を終える",
+  "Tarefa desta imagem": "この画像のタスク",
+  "Outra tarefa": "別のタスク",
 };

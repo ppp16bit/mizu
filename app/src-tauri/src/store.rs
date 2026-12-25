@@ -14,11 +14,12 @@ use serde::{Deserialize, Serialize};
 use crate::folder;
 
 /// Each file takes the database from the previous version to its own.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
     include_str!("schema/4.sql"),
+    include_str!("schema/5.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -90,6 +91,7 @@ pub struct Picture {
     id: String,
     day: String,
     image: String,
+    task: Option<String>,
 }
 
 pub struct Store {
@@ -201,8 +203,8 @@ fn put_memo(db: &Connection, day: &str, text: &str) -> rusqlite::Result<()> {
 
 fn put_picture(db: &Connection, picture: &Picture) -> rusqlite::Result<()> {
     db.execute(
-        "INSERT INTO pictures (id, day, image) VALUES (?1, ?2, ?3)",
-        [&picture.id, &picture.day, &picture.image],
+        "INSERT INTO pictures (id, day, image, task) VALUES (?1, ?2, ?3, ?4)",
+        params![picture.id, picture.day, picture.image, picture.task],
     )?;
     Ok(())
 }
@@ -336,13 +338,14 @@ impl Store {
     pub fn load_pictures(&self, day: Option<&str>) -> rusqlite::Result<Vec<Picture>> {
         self.db
             .prepare(
-                "SELECT id, day, image FROM pictures WHERE ?1 IS NULL OR day = ?1 ORDER BY rowid",
+                "SELECT id, day, image, task FROM pictures WHERE ?1 IS NULL OR day = ?1 ORDER BY rowid",
             )?
             .query_map([day], |row| {
                 Ok(Picture {
                     id: row.get(0)?,
                     day: row.get(1)?,
                     image: row.get(2)?,
+                    task: row.get(3)?,
                 })
             })?
             .collect()
@@ -357,6 +360,14 @@ impl Store {
 
     pub fn save_picture(&self, picture: &Picture) -> rusqlite::Result<()> {
         put_picture(&self.db, picture)
+    }
+
+    pub fn link_picture(&self, id: &str, task: Option<&str>) -> rusqlite::Result<()> {
+        self.db.execute(
+            "UPDATE pictures SET task = ?2 WHERE id = ?1",
+            params![id, task],
+        )?;
+        Ok(())
     }
 
     pub fn delete_picture(&self, id: &str) -> rusqlite::Result<()> {
@@ -653,6 +664,7 @@ mod tests {
             id: id.into(),
             day: day.into(),
             image: "data:image/webp;base64,AAAA".into(),
+            task: None,
         }
     }
 
@@ -846,6 +858,13 @@ mod tests {
         assert_eq!(store.picture_days().unwrap(), days);
         assert_eq!(store.load_pictures(Some(days[0])).unwrap(), [b, a.clone()]);
         store.delete_picture("b").unwrap();
+        store.link_picture("c", Some("t")).unwrap();
+        let linked = Picture {
+            task: Some("t".into()),
+            ..c.clone()
+        };
+        assert_eq!(store.load_pictures(None).unwrap(), [a.clone(), linked]);
+        store.link_picture("c", None).unwrap();
         assert_eq!(store.load_pictures(None).unwrap(), [a, c]);
     }
 
@@ -860,7 +879,8 @@ mod tests {
         first.save_series(&series("s"), &[], &[occurrence]).unwrap();
         first.order_tasks(&["t".into()], "2026-12-23").unwrap();
         first.save_memo("2026-12-23", "Um dia calmo").unwrap();
-        let pictures = [picture("p", "2026-12-23")];
+        let mut pictures = [picture("p", "2026-12-23")];
+        pictures[0].task = Some("t".into());
         let mut records = first.load().unwrap();
 
         let mut second = store();

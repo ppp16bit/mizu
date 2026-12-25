@@ -112,6 +112,11 @@ fn save_picture(shared: State<Shared>, picture: Picture) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn link_picture(shared: State<Shared>, id: String, task: Option<String>) -> Result<(), String> {
+    change(&shared, |store| store.link_picture(&id, task.as_deref()))
+}
+
+#[tauri::command]
 fn delete_picture(shared: State<Shared>, id: String) -> Result<(), String> {
     change(&shared, |store| store.delete_picture(&id))
 }
@@ -260,6 +265,7 @@ pub fn run() {
             picture_days,
             load_pictures,
             save_picture,
+            link_picture,
             delete_picture,
             open_link,
             write_copy,

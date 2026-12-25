@@ -53,6 +53,8 @@ async function checkText(page, store) {
   );
   assert.equal(await page.locator(".cell .written").count(), 1);
   await press(page, "day");
+  assert.equal(await page.innerText(".memo-text"), "Um dia <b>calmo</b>!");
+  await press(page, "write-memo");
   assert.equal(await memo.inputValue(), "\nUm dia <b>calmo</b>!");
 
   // Anything that redraws the screen leaves the writing where it was.
@@ -183,7 +185,7 @@ async function checkCopy(page, store) {
   await go(page, "#lago/agenda");
   await press(page, "day");
   await thumbs(page).first().waitFor();
-  assert.equal(await page.locator("#memo").inputValue(), "Guardar isto");
+  assert.equal(await page.innerText(".memo-text"), "Guardar isto");
 }
 
 // Habits and tasks are checked right there, on the day it shows.
@@ -234,7 +236,7 @@ async function checkReading(page, store) {
         "Ver [a receita](https://b.org/x) e https://example.com/a. <img src=x onerror=alert(1)>",
     );
   await press(page, "read-note");
-  const text = page.locator(".reading");
+  const text = page.locator("dialog .reading");
   assert.equal(await page.innerText("#dialog-title"), "Quarta-feira, 17 de junho");
   assert.deepEqual(await text.locator("h2, h3").allInnerTexts(), [
     ...["Hábitos", "Tarefas", "Anotações"],
@@ -263,6 +265,98 @@ async function checkReading(page, store) {
   await page.locator("dialog .error").getByText("Não foi possível abrir o link.").waitFor();
 }
 
+// The text is formatted until someone writes in it, on the page or beside its Markdown.
+async function checkWriting(page, store) {
+  const memo = page.locator("#memo");
+  const text = page.locator(".memo-text");
+  const focused = () => page.evaluate(() => document.activeElement.dataset.action);
+  await memo.fill("Dia **bom**\nhttps://b.org");
+  // Leaving with a press still reaches what was pressed.
+  await page.locator(".task", { hasText: "Passar no mercado" }).getByRole("checkbox").click();
+  await text.waitFor();
+  assert.equal(await text.locator("strong").innerText(), "bom");
+  await saved(page);
+  assert.equal(store.records.tasks.find(({ id }) => id === "market").done, true);
+  await text.locator(".text-link").click();
+  await page.waitForFunction(() => writes);
+  assert.deepEqual(store.opened, ["https://b.org"]);
+  assert.equal(await memo.count(), 0);
+
+  await text.locator("strong").click();
+  await memo.pressSequentially("!");
+  await memo.press("Escape");
+  assert.equal(await text.innerText(), "Dia bom\nhttps://b.org!");
+  assert.equal(await focused(), "write-memo");
+
+  await press(page, "read-note");
+  await press(page, "edit-note");
+  const field = page.locator("#note-memo");
+  assert.equal(await field.evaluate((element) => element === document.activeElement), true);
+  assert.equal(await page.locator(".reading li", { hasText: "Ler HQs" }).count(), 1);
+  await field.fill("## Novo");
+  await page.locator("dialog [data-action=read-note]").click();
+  assert.equal(await page.locator(".reading h3").last().innerText(), "Novo");
+  await press(page, "edit-note");
+  await field.fill("*Fim*");
+  await page.keyboard.press("Escape");
+  await saved(page);
+  assert.equal(store.records.memos[today], "*Fim*");
+  assert.equal(await text.locator("em").innerText(), "Fim");
+}
+
+// "@" links the text to a task of the day, and a picture can belong to one.
+async function checkMentions(page, store) {
+  const memo = page.locator("#memo");
+  const options = page.locator(".mentions [role=option]");
+  await memo.focus();
+  await memo.pressSequentially("ana@casa ");
+  assert.equal(await options.count(), 0);
+  await memo.pressSequentially("Levar slides @");
+  assert.equal(await options.count(), 4);
+  await memo.pressSequentially("p");
+  await memo.press("ArrowDown");
+  assert.match(await page.locator('.mentions [aria-selected="true"]').innerText(), /mercado/);
+  await memo.press("Escape");
+  assert.equal(await options.count(), 0);
+  await memo.pressSequentially("roj");
+  await memo.press("Enter");
+  assert.equal(await memo.inputValue(), "ana@casa Levar slides [[#^meeting|Reunião de projeto]] ");
+  await memo.pressSequentially("e @merc");
+  await options.first().click();
+  assert.match(await memo.inputValue(), /e \[\[#\^market\|Passar no mercado\]\] $/);
+
+  await memo.press("Escape");
+  const marks = page.locator(".memo-text .mention");
+  assert.deepEqual(await marks.allInnerTexts(), ["Reunião de projeto", "Passar no mercado"]);
+  // The mark follows the task, and an erased one leaves its name.
+  await marks.first().click();
+  await page.locator("dialog [name=name]").fill("Reunião geral");
+  await page.locator("dialog [type=submit]").click();
+  assert.equal(await marks.first().innerText(), "Reunião geral");
+  await page.evaluate(() => removeTask(tasks.find(({ id }) => id === "market")));
+  assert.equal(await marks.count(), 1);
+  assert.match(await page.innerText(".memo-text"), /e Passar no mercado/);
+
+  await page.locator("[data-picture]").setInputFiles(await squarePicture(page));
+  await thumbs(page).first().waitFor();
+  assert.equal(await page.locator(".memo-pictures figure").count(), 0);
+  await press(page, "picture-0");
+  await page.locator('.pick-task [value="references"]').check();
+  await press(page, "close");
+  assert.equal(await page.innerText(".memo-pictures figcaption"), "Organizar referências");
+  await saved(page);
+  assert.equal(store.pictures[0].task, "references");
+  await reload(page);
+  await press(page, "day");
+  await page.locator(".memo-pictures figcaption").waitFor();
+  await press(page, "picture-0");
+  await page.locator('.pick-task [value=""]').check();
+  await press(page, "close");
+  await saved(page);
+  assert.equal(await page.locator(".memo-pictures figure").count(), 0);
+  assert.equal(store.pictures[0].task, null);
+}
+
 async function checkMidnight(page) {
   await page.locator("#memo").fill("Escrevendo");
   await page.clock.setFixedTime(new Date("2026-06-18T00:01:00-03:00"));
@@ -278,6 +372,8 @@ describe("page of a day", { concurrency: 3 }, () => {
   it("keeps pictures", () => withDay(checkPictures));
   it("checks habits and tasks", () => withDay(checkLines));
   it("reads as Markdown", () => withDay(checkReading));
+  it("formats the text and edits it", () => withDay(checkWriting));
+  it("links texts and pictures to tasks", () => withDay(checkMentions));
   it("goes into the copies", () => withDay(checkCopy));
   it("stays in its day while it is written", () => withDay(checkMidnight));
 });

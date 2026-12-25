@@ -1,5 +1,5 @@
 // A copy holds every record in one open file. Appearance and the picture of Hoje stay on the device.
-const copyVersion = 4;
+const copyVersion = 5;
 
 // What is in the database, once everything on screen has been stored.
 async function storedRecords() {
@@ -155,7 +155,7 @@ async function readCopies(limit) {
       found.push({ name, saved, problem: copy.problem });
     } else if (!isEmpty(copy) && !found.some(repeated)) {
       // Comparing needs no images, and they weigh far more than the rest.
-      const pictures = copy.pictures.map(({ id, day }) => ({ id, day }));
+      const pictures = copy.pictures.map(({ id, day, task }) => ({ id, day, task }));
       found.push({ ...copy, name, saved, pictures });
     }
     if (found.length === limit) {

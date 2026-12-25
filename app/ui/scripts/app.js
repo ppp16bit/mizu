@@ -252,7 +252,10 @@ const commands = {
   "older-copies": showOlderCopies,
   folder: toggleFolder,
   "page-today": () => selectDay(today, "day"),
-  "read-note": readNote,
+  "read-note": () => readNote(),
+  "edit-note": () => readNote(true),
+  "write-memo": writeMemo,
+  "format-memo": formatMemo,
   "same-look": toggleSharedLook,
   restore: restoreCopy,
   "sort-time": () => {
@@ -309,7 +312,7 @@ document.querySelector(".skip").addEventListener("click", (event) => {
 // Follow the calendar when the app stays open past midnight or returns from the background.
 function refreshDay() {
   const day = localDay();
-  const writing = document.activeElement.id === "memo";
+  const writing = document.activeElement.matches(".memo-area");
   if (day === today || sorting || dragged !== null || writing) {
     return;
   }

@@ -436,8 +436,8 @@ translations.en = {
   "Não foi possível ler a pasta das cópias.": "Could not read the folder of copies.",
   "Outro arquivo…": "Another file…",
   "Nenhuma cópia em Documentos.": "No copies in Documents.",
-  "Escreva sobre o dia. Cole links e imagens aqui.":
-    "Write about the day. Paste links and pictures here.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
+    "Write about the day. Paste links and pictures, or type @ to link the text to a task.",
   "Adicionar imagem": "Add picture",
   Anotações: "Notes",
   "Imagem de {day}": "Picture from {day}",
@@ -481,4 +481,8 @@ translations.en = {
   "Cópia de {day} · Ao restaurar, muda isto:": "Copy from {day} · Restoring it changes this:",
   "Abrir hoje": "Open today",
   "Ver em Markdown": "View as Markdown",
+  "Editar anotações": "Edit notes",
+  "Concluir edição": "Finish editing",
+  "Tarefa desta imagem": "Task of this picture",
+  "Outra tarefa": "Another task",
 };
