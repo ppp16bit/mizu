@@ -300,7 +300,11 @@ function pictureDialog(index) {
   );
   openDialog(
     label,
-    `<img class="memo-picture" src="${escapeText(image)}" alt="">
+    `<button class="memo-picture" popovertarget="full-picture" aria-label="${t("Expandir imagem")}"
+      title="${t("Expandir imagem")}">
+      <img src="${escapeText(image)}" alt=""><span>${icon("expand", 18)}</span></button>
+    <button id="full-picture" popover popovertarget="full-picture" popovertargetaction="hide"
+      aria-label="${t("Fechar")}"><img src="${escapeText(image)}" alt="${label}"></button>
     ${group.length > 1 ? `<div class="picture-strip">${strip.join("")}</div>` : ""}
     <div data-picture-task="${index}">${taskChoice(chosen)}</div>
     <div class="form-extra"><button class="plain" data-action="unpicture-${index}">${t("Remover imagem")}</button></div>`,

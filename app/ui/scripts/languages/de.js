@@ -503,4 +503,5 @@ translations.de = {
   "A meta e a unidade mudam no próprio hábito.":
     "Ziel und Einheit änderst du in der Gewohnheit selbst.",
   "Imagens de {name}": "Bilder von {name}",
+  "Expandir imagem": "Bild vergrößern",
 };

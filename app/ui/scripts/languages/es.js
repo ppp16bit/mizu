@@ -498,4 +498,5 @@ translations.es = {
   "A meta e a unidade mudam no próprio hábito.":
     "La meta y la unidad se cambian en el propio hábito.",
   "Imagens de {name}": "Imágenes de {name}",
+  "Expandir imagem": "Ampliar imagen",
 };

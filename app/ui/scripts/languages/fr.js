@@ -502,4 +502,5 @@ translations.fr = {
   "A meta e a unidade mudam no próprio hábito.":
     "L’objectif et l’unité se changent dans l’habitude elle-même.",
   "Imagens de {name}": "Images de {name}",
+  "Expandir imagem": "Agrandir l’image",
 };

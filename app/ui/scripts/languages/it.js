@@ -499,4 +499,5 @@ translations.it = {
   "A meta e a unidade mudam no próprio hábito.":
     "L’obiettivo e l’unità si cambiano nell’abitudine stessa.",
   "Imagens de {name}": "Immagini di {name}",
+  "Expandir imagem": "Ingrandisci immagine",
 };

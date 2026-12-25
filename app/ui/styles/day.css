@@ -186,11 +186,63 @@
 }
 
 .memo-picture {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  margin: 16px auto 0;
+  padding: 0;
+  border-radius: 14px;
+  cursor: zoom-in;
+}
+
+.memo-picture img {
   display: block;
   max-width: 100%;
   max-height: 65dvh;
-  margin: 16px auto 0;
-  border-radius: 14px;
+  border-radius: inherit;
+}
+
+.memo-picture span {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #101010a6;
+  color: #fff;
+}
+
+/* The same picture over the whole window. */
+#full-picture:not(:popover-open) {
+  display: none;
+}
+
+#full-picture:popover-open {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(8px, 2vw, 28px);
+  border: 0;
+  border-radius: 0;
+  background: #101010eb;
+  cursor: zoom-out;
+}
+
+#full-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* The task of a picture. */

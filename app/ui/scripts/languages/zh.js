@@ -480,4 +480,5 @@ translations.zh = {
     "不能在这里移除习惯。请打开该习惯进行归档或删除。",
   "A meta e a unidade mudam no próprio hábito.": "目标和单位请在习惯中修改。",
   "Imagens de {name}": "“{name}”的图片",
+  "Expandir imagem": "放大图片",
 };

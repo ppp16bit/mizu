@@ -498,6 +498,16 @@ async function checkThumbs(page, store) {
   assert.equal(await strip.count(), 4);
   assert.equal(await strip.nth(1).getAttribute("aria-current"), "true");
   await strip.nth(2).click();
+  // It opens over the whole window, and leaving goes back to this one.
+  const full = page.locator("#full-picture");
+  for (const leave of [() => page.keyboard.press("Escape"), () => full.click()]) {
+    await page.getByRole("button", { name: "Expandir imagem" }).click();
+    const { width, height } = await full.boundingBox();
+    assert.deepEqual({ width, height }, page.viewportSize());
+    await leave();
+    await full.waitFor({ state: "hidden" });
+    assert.equal(await page.locator(".task-choice").isVisible(), true);
+  }
   await page.locator('.task-choice [value=""]').check();
   await saved(page);
   assert.equal(store.pictures[2].task, null);

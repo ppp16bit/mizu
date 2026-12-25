@@ -493,4 +493,5 @@ translations.ja = {
     "習慣はここでは外せません。習慣を開いてアーカイブか削除をしてください。",
   "A meta e a unidade mudam no próprio hábito.": "目標と単位は習慣の画面で変更してください。",
   "Imagens de {name}": "「{name}」の画像",
+  "Expandir imagem": "画像を拡大",
 };
