@@ -1,9 +1,11 @@
 use std::{
     collections::BTreeMap,
     error::Error,
+    ffi::OsStr,
     fs::File,
     io::{self, Write},
     path::{Path, PathBuf},
+    time::UNIX_EPOCH,
 };
 
 use rusqlite::{Connection, params};
@@ -419,6 +421,42 @@ pub fn write_copy(folder: &Path, day: &str, contents: &str) -> io::Result<PathBu
     }
 }
 
+#[derive(Debug, Serialize)]
+pub struct SavedCopy {
+    name: String,
+    /// Milliseconds since 1970, as the interface counts them.
+    saved: u64,
+}
+
+/// The copies in the folder, from the newest to the oldest.
+pub fn list_copies(folder: &Path) -> Result<Vec<SavedCopy>, Box<dyn Error>> {
+    let entries = match std::fs::read_dir(folder) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        entries => entries?,
+    };
+    let mut copies = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if let Ok(name) = entry.file_name().into_string()
+            && name.ends_with(".json")
+        {
+            let age = entry.metadata()?.modified()?.duration_since(UNIX_EPOCH)?;
+            let saved = u64::try_from(age.as_millis())?;
+            copies.push(SavedCopy { name, saved });
+        }
+    }
+    copies.sort_by(|a, b| (b.saved, &b.name).cmp(&(a.saved, &a.name)));
+    Ok(copies)
+}
+
+/// Reads one of the listed copies and nothing outside their folder.
+pub fn read_copy(folder: &Path, name: &str) -> io::Result<String> {
+    if !name.ends_with(".json") || Path::new(name).file_name() != Some(OsStr::new(name)) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid name"));
+    }
+    std::fs::read_to_string(folder.join(name))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -666,6 +704,26 @@ mod tests {
         records.tasks[0].name = String::new();
         assert!(first.restore(&records).is_err());
         assert_eq!(first.load().unwrap(), second.load().unwrap());
+    }
+
+    #[test]
+    fn copies_are_listed_and_read() {
+        let folder = folder("listed");
+        assert!(list_copies(&folder.join("missing")).unwrap().is_empty());
+        for (name, seconds) in [("old.json", 10), ("new.json", 20), ("notes.md", 30)] {
+            let file = File::create(folder.join(name)).unwrap();
+            let time = UNIX_EPOCH + std::time::Duration::from_secs(seconds);
+            file.set_modified(time).unwrap();
+        }
+        let copies = list_copies(&folder).unwrap();
+        let names: Vec<_> = copies.iter().map(|copy| copy.name.as_str()).collect();
+        assert_eq!(names, ["new.json", "old.json"]);
+        assert_eq!(copies[0].saved, 20_000);
+        assert_eq!(read_copy(&folder, "new.json").unwrap(), "");
+        for outside in ["../new.json", "/etc/new.json", "notes.md", ""] {
+            assert!(read_copy(&folder, outside).is_err());
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

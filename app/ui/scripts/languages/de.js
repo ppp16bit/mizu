@@ -458,4 +458,7 @@ translations.de = {
     "Der Ordner ist nicht nutzbar. Mizu versucht es weiter.",
   "Pasta em Markdown": "Markdown-Ordner",
   "Obsidian e agents": "Obsidian und Agenten",
+  "Não foi possível ler a pasta das cópias.": "Der Ordner mit den Kopien ist nicht lesbar.",
+  "Outro arquivo…": "Andere Datei…",
+  "Nenhuma cópia em Documentos.": "Keine Kopien in Dokumente.",
 };

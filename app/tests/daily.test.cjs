@@ -332,6 +332,27 @@ async function checkCopies(page, store) {
   assert.equal(store.records.habits.length, 4);
   // What was there before the restore is kept as well.
   assert.equal(JSON.parse(store.copies.at(-1)).records.habits.length, 3);
+
+  // The copies are listed in the app, the newest first, and can be told apart.
+  await press(page, "menu-copies");
+  const rows = page.locator("#menu [role=option]");
+  assert.deepEqual(await rows.locator("small").allInnerTexts(), ["mizu-2", "mizu-1", "mizu-0"]);
+  assert.match(await rows.first().innerText(), /17 de jun\. de 2026, 12:02/);
+  assert.equal(await rows.first().evaluate((row) => row === document.activeElement), true);
+  await page.keyboard.press("Enter");
+  assert.match(await page.locator(".compared").innerText(), /Hábitos: 4[^]*Hábitos: 3/);
+  await press(page, "restore");
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  assert.equal(store.records.habits.length, 3);
+  await press(page, "menu-copies");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByText("Outro arquivo…").click();
+  await chooser;
+  assert.equal(await page.locator("#menu").isVisible(), false);
+  store.failing = "list_copies";
+  await press(page, "menu-copies");
+  await row.getByText("Não foi possível ler a pasta das cópias.").waitFor();
+  assert.equal(await rows.count(), 1);
 }
 
 // Colors, fonts and glass belong to the app. The picture and the Prism belong to each layout.

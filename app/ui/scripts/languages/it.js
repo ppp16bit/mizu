@@ -456,4 +456,7 @@ translations.it = {
     "Impossibile usare la cartella. Mizu continua a provare.",
   "Pasta em Markdown": "Cartella Markdown",
   "Obsidian e agents": "Obsidian e agenti",
+  "Não foi possível ler a pasta das cópias.": "Impossibile leggere la cartella delle copie.",
+  "Outro arquivo…": "Altro file…",
+  "Nenhuma cópia em Documentos.": "Nessuna copia in Documenti.",
 };

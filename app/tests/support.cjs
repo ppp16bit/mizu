@@ -45,6 +45,14 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [] }
       state.copies.push(contents);
       return `/home/ana/Documentos/Mizu/mizu-${day}.json`;
     },
+    list_copies: () =>
+      state.copies
+        .map((_, index) => ({
+          name: `mizu-${index}.json`,
+          saved: Date.UTC(2026, 5, 17, 15, index),
+        }))
+        .reverse(),
+    read_copy: ({ name }) => state.copies[Number(name.match(/\d+/)[0])],
     restore: (args) => Object.assign(records, args.records),
     open_folder: ({ guide, inbox }) => {
       state.guide = guide;

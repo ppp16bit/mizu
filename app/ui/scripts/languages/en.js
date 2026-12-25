@@ -451,4 +451,7 @@ translations.en = {
     "Could not use the folder. Mizu keeps trying.",
   "Pasta em Markdown": "Markdown folder",
   "Obsidian e agents": "Obsidian and agents",
+  "Não foi possível ler a pasta das cópias.": "Could not read the folder of copies.",
+  "Outro arquivo…": "Another file…",
+  "Nenhuma cópia em Documentos.": "No copies in Documents.",
 };

@@ -281,9 +281,8 @@ function appearanceSettings() {
 
 function copySettings() {
   const save = `<button class="pill" data-action="copy">${t("Salvar cópia")}</button>`;
-  const label = t("Escolher cópia");
-  const open = `<label class="pill file-select">${label}
-    <input type="file" data-copy accept=".json,application/json" aria-label="${label}"></label>`;
+  const open = `${copyButton()}
+    <input type="file" data-copy hidden accept=".json,application/json">`;
   return settingList([
     [vector("folder"), "Salvar", t("Hábitos, tarefas e histórico, em Documentos."), save],
     [vector("book-open"), "Restaurar", t("Troca os registros de agora pelos da cópia."), open],

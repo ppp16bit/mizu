@@ -44,7 +44,7 @@
   width: min(452px, 100vw - 16px);
 }
 
-#menu.typography-menu {
+#menu:is(.typography-menu, .copies-menu) {
   width: min(320px, 100vw - 16px);
 }
 

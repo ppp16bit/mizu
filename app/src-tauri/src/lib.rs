@@ -3,7 +3,7 @@ mod store;
 
 use std::{collections::BTreeMap, error::Error, path::PathBuf, sync::Mutex};
 
-use store::{Habit, Records, Series, Store, Task};
+use store::{Habit, Records, SavedCopy, Series, Store, Task};
 use tauri::{AppHandle, Manager, State};
 
 /// Empty until the interface loads the records, so it can report a failure to open them.
@@ -116,6 +116,16 @@ fn write_copy(app: AppHandle, day: String, contents: String) -> Result<String, S
 }
 
 #[tauri::command]
+fn list_copies(app: AppHandle) -> Result<Vec<SavedCopy>, String> {
+    store::list_copies(&documents(&app)?).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn read_copy(app: AppHandle, name: String) -> Result<String, String> {
+    store::read_copy(&documents(&app)?, &name).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn restore(shared: State<Shared>, records: Records) -> Result<(), String> {
     change(&shared, |store| store.restore(&records))
 }
@@ -181,6 +191,8 @@ pub fn run() {
             delete_task,
             save_series,
             write_copy,
+            list_copies,
+            read_copy,
             restore,
             open_folder,
             write_days,

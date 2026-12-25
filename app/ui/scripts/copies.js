@@ -47,11 +47,56 @@ function readCopy(contents) {
   return copy;
 }
 
+// The copies in Documentos, so nobody has to look for a file.
+let copies = [];
+
+async function openCopies() {
+  if (!shownMenu) {
+    try {
+      copies = await invoke("list_copies");
+    } catch (error) {
+      console.error("list_copies", error);
+      copies = [];
+      copyFeedback(t("Não foi possível ler a pasta das cópias."));
+    }
+  }
+  if (app.querySelector('[data-action="menu-copies"]')) {
+    toggleMenu("copies");
+  }
+}
+
+function copyMark(symbol) {
+  return `<span class="menu-mark">${symbol}</span>`;
+}
+
+function copyButton() {
+  const label = t("Escolher cópia");
+  return menuButton("copies", label, `${copyMark(icon("clock", 16))} ${label}`);
+}
+
+function copyMenu() {
+  const options = { dateStyle: "medium", timeStyle: "short" };
+  const rows = copies.map(({ name, saved }, index) => {
+    const time = new Date(saved).toLocaleString(languages[language()].locale, options);
+    const contents = `${copyMark(icon("clock", 16))}
+      <span><b>${time}</b><small>${escapeText(name.replace(/\.json$/, ""))}</small></span>`;
+    return menuRow(`copy-${index}`, false, contents);
+  });
+  const other = `${copyMark(icon("plus", 16))}<span><b>${t("Outro arquivo…")}</b></span>`;
+  return `${rows.join("") || `<h3>${t("Nenhuma cópia em Documentos.")}</h3>`}
+    ${menuRow("copy-file", false, other)}`;
+}
+
+function chooseCopyFile() {
+  closeMenu();
+  app.querySelector("[data-copy]").click();
+}
+
 let chosenCopy;
 
-async function openCopy(file) {
+async function openCopy(read) {
   try {
-    chosenCopy = readCopy(await file.text());
+    chosenCopy = readCopy(await read());
   } catch (error) {
     console.error("copy", error);
     copyFeedback(t("Este arquivo não é uma cópia do Mizu."));
@@ -95,6 +140,6 @@ document.addEventListener("change", (event) => {
   if (event.target.matches("[data-copy]") && event.target.files.length) {
     const [file] = event.target.files;
     event.target.value = "";
-    openCopy(file);
+    openCopy(() => file.text());
   }
 });

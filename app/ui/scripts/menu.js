@@ -6,6 +6,7 @@ const menuContents = {
   typography: typefaceMenu,
   icons: iconMenu,
   language: languageMenu,
+  copies: copyMenu,
 };
 let shownMenu = "";
 
@@ -37,7 +38,8 @@ function toggleMenu(name) {
   menu.showPopover();
   menuTrigger().setAttribute("aria-expanded", true);
   placeMenu();
-  menu.querySelector('[aria-selected="true"]').focus();
+  const chosen = menu.querySelector('[aria-selected="true"]');
+  (chosen ?? menu.querySelector("[role=option]")).focus();
 }
 
 // Shows the choice just made and keeps the focus on it.

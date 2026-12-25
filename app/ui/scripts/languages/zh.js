@@ -440,4 +440,7 @@ translations.zh = {
   "Não foi possível usar a pasta. O Mizu continua tentando.": "无法使用文件夹。Mizu 会继续尝试。",
   "Pasta em Markdown": "Markdown 文件夹",
   "Obsidian e agents": "Obsidian 与智能体",
+  "Não foi possível ler a pasta das cópias.": "无法读取副本文件夹。",
+  "Outro arquivo…": "其他文件…",
+  "Nenhuma cópia em Documentos.": "“文档”中没有副本。",
 };

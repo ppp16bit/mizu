@@ -141,9 +141,8 @@ async function leftovers(page, code) {
   await page.evaluate(() => {
     chosenCopy = undefined;
     const records = { habits, tasks, series, manualDays: [] };
-    return openCopy(
-      new File([JSON.stringify({ app: "mizu", version: 2, day: today, records })], "copy.json"),
-    );
+    const copy = JSON.stringify({ app: "mizu", version: 2, day: today, records });
+    return openCopy(() => copy);
   });
   await read("copy");
   await close();
@@ -160,6 +159,8 @@ async function leftovers(page, code) {
   await open("menu-typography");
   await close();
   await open("menu-icons");
+  await close();
+  await open("menu-copies");
   await close();
   await open("customize");
   await page.locator('[data-choice="background"][value="horizon"]').click();

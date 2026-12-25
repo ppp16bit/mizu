@@ -451,4 +451,7 @@ translations.ja = {
     "フォルダーを使えません。Mizuは再試行を続けます。",
   "Pasta em Markdown": "Markdownフォルダー",
   "Obsidian e agents": "Obsidianとエージェント",
+  "Não foi possível ler a pasta das cópias.": "コピーのフォルダーを読み込めません。",
+  "Outro arquivo…": "ほかのファイル…",
+  "Nenhuma cópia em Documentos.": "書類にコピーはありません。",
 };

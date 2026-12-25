@@ -457,4 +457,7 @@ translations.fr = {
     "Impossible d’utiliser le dossier. Mizu continue d’essayer.",
   "Pasta em Markdown": "Dossier Markdown",
   "Obsidian e agents": "Obsidian et agents",
+  "Não foi possível ler a pasta das cópias.": "Impossible de lire le dossier des copies.",
+  "Outro arquivo…": "Autre fichier…",
+  "Nenhuma cópia em Documentos.": "Aucune copie dans Documents.",
 };

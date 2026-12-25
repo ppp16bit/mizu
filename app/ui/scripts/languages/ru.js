@@ -456,4 +456,7 @@ translations.ru = {
     "Не удалось использовать папку. Mizu продолжает попытки.",
   "Pasta em Markdown": "Папка Markdown",
   "Obsidian e agents": "Obsidian и агенты",
+  "Não foi possível ler a pasta das cópias.": "Не удалось прочитать папку с копиями.",
+  "Outro arquivo…": "Другой файл…",
+  "Nenhuma cópia em Documentos.": "В «Документах» нет копий.",
 };

@@ -159,6 +159,9 @@ function handleItem(action) {
   } else if (action.startsWith("language-")) {
     closeMenu();
     chooseLanguage(action.slice(9));
+  } else if (action.startsWith("copy-")) {
+    closeMenu();
+    openCopy(() => invoke("read_copy", { name: copies[index].name }));
   } else if (action.startsWith("accent-")) {
     saveAppearance({ accent: action.slice(7) });
   } else if (action.startsWith("task-")) {
@@ -233,6 +236,8 @@ const commands = {
   },
   "habit-library": habitLibrary,
   copy: requestCopy,
+  "menu-copies": openCopies,
+  "copy-file": chooseCopyFile,
   folder: toggleFolder,
   restore: restoreCopy,
   "sort-time": () => {
