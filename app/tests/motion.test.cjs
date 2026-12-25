@@ -361,6 +361,30 @@ async function checkParticles(page) {
   // Without the mouse, the drawing loop ends by itself.
   await page.evaluate(() => (breeze.at = performance.now() - patience));
   await page.waitForFunction(() => flakeFrame === 0);
+  // Even at rest they follow the page: what was drawn moves up as much as the page did.
+  const moved = await page.evaluate(async () => {
+    document.body.style.minHeight = "3000px";
+    Object.assign(breeze, { x: -reach, y: -reach });
+    drawFlakes();
+    const { width, height } = sky;
+    const drawn = (y, size) => sky.getContext("2d").getImageData(0, y, width, size).data;
+    const scroll = async (y) => {
+      const done = new Promise((resolve) => addEventListener("scroll", resolve, { once: true }));
+      scrollTo({ top: y, behavior: "instant" });
+      await done;
+    };
+    const same = (before, after) => before.every((value, index) => value === after[index]);
+    const start = drawn(0, height);
+    const below = drawn(250, height - 250);
+    await scroll(250);
+    const followed = same(below, drawn(0, height - 250));
+    const changed = !same(start, drawn(0, height));
+    await scroll(0);
+    const returned = same(start, drawn(0, height));
+    document.body.style.minHeight = "";
+    return { followed, changed, returned, painted: start.some(Boolean) };
+  });
+  assert.deepEqual(moved, { followed: true, changed: true, returned: true, painted: true });
   for (const screen of ["agenda", "progresso", "ajustes"]) {
     await go(page, `#lago/${screen}`);
     assert.equal(await hidden(), true, `${screen} has no particles`);

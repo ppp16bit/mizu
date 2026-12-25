@@ -10,6 +10,7 @@ const breeze = { x: -reach, y: -reach, pushX: 0, pushY: 0, at: 0 };
 let flakes = [];
 let flakeFrame = 0;
 let flakeTime = 0;
+let skyTop = 0;
 
 function scatterFlakes() {
   sky.width = innerWidth;
@@ -23,6 +24,12 @@ function scatterFlakes() {
     depth: Math.random(),
     phase: Math.random() * Math.PI * 2,
   }));
+}
+
+// What leaves one side comes back on the other, just out of sight.
+function wrapFlake(value, size) {
+  const room = size + 40;
+  return ((((value + 20) % room) + room) % room) - 20;
 }
 
 function moveFlake(flake, step, pace) {
@@ -39,9 +46,8 @@ function moveFlake(flake, step, pace) {
   flake.speedY += ((y / distance) * 0.5 + breeze.pushY * 0.05) * force * step;
   flake.speedX += (driftX - flake.speedX) * 0.045 * step;
   flake.speedY += (driftY - flake.speedY) * 0.045 * step;
-  const wrap = (value, size) => ((((value + 20) % (size + 40)) + size + 40) % (size + 40)) - 20;
-  flake.x = wrap(flake.x + flake.speedX * step, sky.width);
-  flake.y = wrap(flake.y + flake.speedY * step, sky.height);
+  flake.x = wrapFlake(flake.x + flake.speedX * step, sky.width);
+  flake.y = wrapFlake(flake.y + flake.speedY * step, sky.height);
 }
 
 // Crisp pixels, mostly faint. They light up near the cursor.
@@ -90,6 +96,19 @@ function particlesHeld() {
 
 function particlesAvailable() {
   return roomy.matches && !calm.matches;
+}
+
+// The canvas stays in the window and its particles move with the page, even while they are at rest.
+function scrollFlakes() {
+  const moved = scrollY - skyTop;
+  skyTop = scrollY;
+  if (sky.hidden || !moved) {
+    return;
+  }
+  for (const flake of flakes) {
+    flake.y = wrapFlake(flake.y - moved, sky.height);
+  }
+  drawFlakes();
 }
 
 // Follows the preference, the window and the open dialogs.
@@ -144,6 +163,7 @@ window.addEventListener("pointermove", (event) => {
     updateParticles();
   }
 });
+window.addEventListener("scroll", scrollFlakes, { passive: true });
 document.documentElement.addEventListener("pointerleave", () => {
   breeze.x = -reach;
   breeze.y = -reach;
