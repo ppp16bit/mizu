@@ -441,7 +441,11 @@ async function checkMentions(page, store) {
   await thumbs(page).first().waitFor();
   assert.equal(await page.locator(".memo-pictures").innerText(), "Imagens");
   await press(page, "picture-0");
-  await page.locator('.pick-task [value="references"]').check();
+  // The tasks follow the order of the day, after the choice of none.
+  assert.deepEqual(await page.locator(".task-choice b").allInnerTexts(), [
+    ...["Nenhuma", "Revisar o currículo", "Reunião geral", "Organizar referências"],
+  ]);
+  await page.locator('.task-choice [value="references"]').check();
   await press(page, "close");
   // The text does not mention this task, so it comes below.
   assert.equal(await page.innerText(".memo-pictures"), "Organizar referências");
@@ -451,7 +455,7 @@ async function checkMentions(page, store) {
   await press(page, "day");
   await page.locator(".memo-pictures .thumbs").waitFor();
   await press(page, "picture-0");
-  await page.locator('.pick-task [value=""]').check();
+  await page.locator('.task-choice [value=""]').check();
   await press(page, "close");
   await saved(page);
   assert.equal(await page.innerText(".memo-pictures"), "Imagens");
@@ -494,7 +498,7 @@ async function checkThumbs(page, store) {
   assert.equal(await strip.count(), 4);
   assert.equal(await strip.nth(1).getAttribute("aria-current"), "true");
   await strip.nth(2).click();
-  await page.locator('.pick-task [value=""]').check();
+  await page.locator('.task-choice [value=""]').check();
   await saved(page);
   assert.equal(store.pictures[2].task, null);
   await press(page, "close");

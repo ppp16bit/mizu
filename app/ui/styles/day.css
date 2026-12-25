@@ -193,7 +193,107 @@
   border-radius: 14px;
 }
 
+/* The task of a picture. */
+.task-choice {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.task-choice legend {
+  padding: 0 0 8px;
+  color: var(--quiet);
+  font-size: var(--small);
+}
+
+.task-choice > div {
+  position: relative;
+  max-height: 232px;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.task-choice label:not([hidden]) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.task-choice input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.task-choice label:has(:checked) {
+  background: color-mix(in srgb, var(--selected) 12%, transparent);
+}
+
+.task-choice label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.task-choice i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--quiet);
+}
+
+.task-choice .activity-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.task-choice .activity-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.task-choice b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.task-choice time {
+  color: var(--quiet);
+  font: var(--small) var(--mono);
+}
+
+.task-choice label > svg {
+  flex: none;
+  color: var(--selected);
+  visibility: hidden;
+}
+
+.task-choice :checked ~ svg {
+  visibility: visible;
+}
+
 @media (hover: hover) {
+  .task-choice label:hover:not(:has(:checked)) {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
   .memo-link:hover {
     background: color-mix(in srgb, var(--ink) 6%, transparent);
   }

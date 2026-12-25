@@ -267,11 +267,29 @@ async function addPictures(files) {
   }
 }
 
+// One line per task, like the list that "@" offers in the text.
+function taskChoice(chosen) {
+  const linked = tasks.find(({ id, day }) => id === chosen && day !== pictures.day);
+  const offered = [...tasksOn(pictures.day), ...(linked ? [linked] : [])];
+  if (!offered.length) {
+    return "";
+  }
+  const row = (value, contents) => `<label><input type="radio" name="task" value="${value}"
+    ${value === chosen ? "checked" : ""}>${contents}${icon("check", 18)}</label>`;
+  const rows = offered.map((task) =>
+    row(
+      task.id,
+      `<i style="--symbol-color:${symbolColor(task)}">${activityIcon(task)}</i>
+        <b>${escapeText(task.name)}</b><time>${task.time}</time>`,
+    ),
+  );
+  return `<fieldset class="task-choice"><legend>${t("Tarefa desta imagem")}</legend>
+    <div>${row("", `<i>${icon("minus", 16)}</i><b>${t("Nenhuma")}</b>`)}${rows.join("")}</div></fieldset>`;
+}
+
 function pictureDialog(index) {
   const { image, task } = pictures.list[index];
-  const offered = tasks.filter(({ id, day }) => day === pictures.day || id === task);
-  const options = [["", t("Nenhuma")], ...offered.map(({ id, name }) => [id, escapeText(name)])];
-  const chosen = offered.some(({ id }) => id === task) ? task : "";
+  const chosen = tasks.some(({ id }) => id === task) ? task : "";
   const label = t("Imagem de {day}", { day: longDate(pictures.day) });
   // The others of the same task, or the others without one.
   const group = [...pictureGroups().values()].find((places) => places.includes(index)) ?? [];
@@ -284,14 +302,14 @@ function pictureDialog(index) {
     label,
     `<img class="memo-picture" src="${escapeText(image)}" alt="">
     ${group.length > 1 ? `<div class="picture-strip">${strip.join("")}</div>` : ""}
-    <div data-picture-task="${index}">${
-      offered.length
-        ? toggles("radio", "task", t("Tarefa desta imagem"), options, (id) => id === chosen)
-        : ""
-    }</div>
+    <div data-picture-task="${index}">${taskChoice(chosen)}</div>
     <div class="form-extra"><button class="plain" data-action="unpicture-${index}">${t("Remover imagem")}</button></div>`,
   );
   dialog.querySelector(".picture-strip [aria-current]")?.scrollIntoView({ inline: "center" });
+  const list = dialog.querySelector(".task-choice > div");
+  if (list) {
+    list.scrollTop = list.querySelector(":checked").parentElement.offsetTop - list.clientHeight / 2;
+  }
 }
 
 dialog.addEventListener("change", ({ target }) => {
