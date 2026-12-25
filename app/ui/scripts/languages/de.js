@@ -354,10 +354,7 @@ translations.de = {
   "Esta cópia é de uma versão mais nova do Mizu.":
     "Diese Kopie stammt aus einer neueren Mizu-Version.",
   "Restaurar cópia": "Kopie wiederherstellen",
-  Agora: "Jetzt",
   "Cópia de {day}": "Kopie vom {day}",
-  "Os registros de agora serão trocados pelos da cópia. Antes, o Mizu salva uma cópia deles em Documentos.":
-    "Die jetzigen Einträge werden durch die der Kopie ersetzt. Vorher speichert Mizu eine Kopie davon unter Dokumente.",
   Restaurar: "Wiederherstellen",
   "Não foi possível restaurar. Nada mudou.":
     "Wiederherstellen nicht möglich. Nichts wurde geändert.",
@@ -455,7 +452,6 @@ translations.de = {
   "Não foi possível ler as imagens deste dia.": "Die Bilder dieses Tages sind nicht lesbar.",
   "Não foi possível abrir o link.": "Der Link ließ sich nicht öffnen.",
   "com anotação": "mit Notizen",
-  "Dias com anotações": "Tage mit Notizen",
   "Ver todos os hábitos": "Alle Gewohnheiten ansehen",
   "Hábitos, tarefas e anotações, em Documentos.":
     "Gewohnheiten, Aufgaben und Notizen, unter Dokumente.",
@@ -464,4 +460,25 @@ translations.de = {
     "Bild, Prism und Effekte bleiben beim Moduswechsel.",
   "Cada modo guarda a própria imagem e o próprio Prism.":
     "Jeder Modus behält sein eigenes Bild und Prism.",
+  "Ainda não há nada para copiar.": "Es gibt noch nichts zu kopieren.",
+  "Já existe uma cópia igual: {time}.": "Es gibt schon eine gleiche Kopie: {time}.",
+  Ontem: "Gestern",
+  "Antes de restaurar": "Vor dem Wiederherstellen",
+  "Igual a agora": "Gleich wie jetzt",
+  "O que muda em relação a agora": "Was sich gegenüber jetzt ändert",
+  "Não foi possível comparar a cópia com os registros de agora.":
+    "Die Kopie konnte nicht mit den aktuellen Einträgen verglichen werden.",
+  "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
+    "Falls es noch keine Kopie der aktuellen Einträge gibt, speichert Mizu vorher eine.",
+  "Esta cópia é igual ao que você tem agora.": "Diese Kopie entspricht dem, was du jetzt hast.",
+  "e mais {count}": "und {count} weitere",
+  "Dias diferentes: {count}": "Abweichende Tage: {count}",
+  "Outros detalhes": "Weitere Details",
+  Feita: "Erledigt",
+  Entra: "Kommt hinzu",
+  Sai: "Entfällt",
+  Repetição: "Wiederholung",
+  "Texto diferente": "Anderer Text",
+  Imagens: "Bilder",
+  "Ordem da lista": "Reihenfolge der Liste",
 };

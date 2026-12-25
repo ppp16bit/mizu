@@ -170,9 +170,10 @@ async function checkCopy(page, store) {
     await page.locator("dialog[open]").waitFor({ state: "detached" });
   };
   await choose(old);
+  await page.locator(".changes").waitFor();
   assert.match(
-    await page.locator(".compared").innerText(),
-    /Dias com anotações: 1[^]*Dias com anotações: 0/,
+    await page.locator(".changes").innerText(),
+    /Anotações\n17 de jun[^\n]*\nSai\s+Imagens\n17 de jun[^\n]*\nSai/,
   );
   await restore();
   assert.deepEqual([store.records.memos, store.pictures], [{}, []]);

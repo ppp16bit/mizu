@@ -353,10 +353,7 @@ translations.es = {
   "Esta cópia é de uma versão mais nova do Mizu.":
     "Esta copia es de una versión más nueva de Mizu.",
   "Restaurar cópia": "Restaurar copia",
-  Agora: "Ahora",
   "Cópia de {day}": "Copia del {day}",
-  "Os registros de agora serão trocados pelos da cópia. Antes, o Mizu salva uma cópia deles em Documentos.":
-    "Los registros actuales se cambiarán por los de la copia. Antes, Mizu guarda una copia de ellos en Documentos.",
   Restaurar: "Restaurar",
   "Não foi possível restaurar. Nada mudou.": "No se pudo restaurar. Nada cambió.",
   "Cópia restaurada.": "Copia restaurada.",
@@ -451,7 +448,6 @@ translations.es = {
   "Não foi possível ler as imagens deste dia.": "No se pudieron leer las imágenes de este día.",
   "Não foi possível abrir o link.": "No se pudo abrir el enlace.",
   "com anotação": "con notas",
-  "Dias com anotações": "Días con notas",
   "Ver todos os hábitos": "Ver todos los hábitos",
   "Hábitos, tarefas e anotações, em Documentos.": "Hábitos, tareas y notas, en Documentos.",
   "Mesmo visual em todos os modos": "Mismo aspecto en todos los modos",
@@ -459,4 +455,25 @@ translations.es = {
     "La imagen, el Prism y los efectos no cambian con el modo.",
   "Cada modo guarda a própria imagem e o próprio Prism.":
     "Cada modo guarda su propia imagen y su propio Prism.",
+  "Ainda não há nada para copiar.": "Todavía no hay nada que copiar.",
+  "Já existe uma cópia igual: {time}.": "Ya existe una copia igual: {time}.",
+  Ontem: "Ayer",
+  "Antes de restaurar": "Antes de restaurar",
+  "Igual a agora": "Igual que ahora",
+  "O que muda em relação a agora": "Qué cambia respecto a ahora",
+  "Não foi possível comparar a cópia com os registros de agora.":
+    "No se pudo comparar la copia con los registros actuales.",
+  "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
+    "Si aún no hay una copia de los registros actuales, Mizu guarda una antes.",
+  "Esta cópia é igual ao que você tem agora.": "Esta copia es igual a lo que tienes ahora.",
+  "e mais {count}": "y {count} más",
+  "Dias diferentes: {count}": "Días diferentes: {count}",
+  "Outros detalhes": "Otros detalles",
+  Feita: "Hecha",
+  Entra: "Se añade",
+  Sai: "Se quita",
+  Repetição: "Repetición",
+  "Texto diferente": "Texto diferente",
+  Imagens: "Imágenes",
+  "Ordem da lista": "Orden de la lista",
 };

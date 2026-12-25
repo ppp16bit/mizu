@@ -146,9 +146,21 @@ async function leftovers(page, code) {
   await close();
   await page.evaluate(() => {
     chosenCopy = undefined;
-    const records = { habits, tasks, series, manualDays: [] };
-    const copy = JSON.stringify({ app: "mizu", version: 2, day: today, records });
-    return openCopy(() => copy);
+    // Something of each kind differs.
+    const records = structuredClone({ habits, tasks, series, manualDays: [today], memos: {} });
+    const [first, second, third] = records.habits;
+    first.logs = {};
+    second.logs[today] = 1;
+    third.step += 1;
+    records.tasks[0].done = !records.tasks[0].done;
+    records.tasks[0].time = "";
+    records.tasks.splice(1, 1);
+    records.tasks.at(-1).symbol = "leaf";
+    records.series[0].name += "!";
+    records.memos[today] = "";
+    const pictures = [{ id: "a", day: today, image: "" }];
+    const copy = { app: "mizu", version: 4, day: today, beforeRestore: true, records, pictures };
+    return openCopy(() => JSON.stringify(copy));
   });
   await read("copy");
   await close();
@@ -166,6 +178,10 @@ async function leftovers(page, code) {
   await close();
   await open("menu-icons");
   await close();
+  await open("copy");
+  await page.evaluate(() => {
+    setLog(habits[0], today, 1);
+  });
   await open("menu-copies");
   await close();
   await open("customize");

@@ -287,19 +287,30 @@ async function checkEarlier() {
   });
 }
 
+const copyFile = (contents) => ({
+  name: "copy.json",
+  mimeType: "application/json",
+  buffer: Buffer.from(contents),
+});
+
+async function restoreShown(page) {
+  await press(page, "restore");
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+}
+
 async function checkCopies(page, store) {
-  const file = (contents) => ({
-    name: "copy.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(contents),
-  });
-  const choose = (contents) => page.locator("[data-copy]").setInputFiles(file(contents));
+  const choose = (contents) => page.locator("[data-copy]").setInputFiles(copyFile(contents));
   const row = page.locator(".setting", { has: page.locator("[data-copy]") });
+  const changes = page.locator(".changes");
   await openSettings(page);
   await press(page, "copy");
   await page.getByText("Salva em /home/ana/Documentos/Mizu/mizu-2026-06-17.json").waitFor();
   const [copy] = store.copies;
   assert.equal(JSON.parse(copy).records.habits.length, 4);
+  // Nothing changed, so there is nothing new to keep.
+  await press(page, "copy");
+  await row.getByText("Já existe uma cópia igual: Hoje, 12:00.").waitFor();
+  assert.equal(store.copies.length, 1);
 
   await choose("{}");
   await row.getByText("Este arquivo não é uma cópia do Mizu.").waitFor();
@@ -307,12 +318,13 @@ async function checkCopies(page, store) {
   broken.records.tasks[0].symbol = '"><img>';
   await choose(JSON.stringify(broken));
   await row.getByText("Este arquivo não é uma cópia do Mizu.").waitFor();
-  // The first copies also held the style and color of each icon.
+  // The first copies also held the style and color of each icon, which changes nothing.
   const first = JSON.parse(copy);
   first.version = 2;
   Object.assign(first.records.habits[0], { style: "fill", color: "#112233" });
   await choose(JSON.stringify(first));
-  await page.locator(".compared").waitFor();
+  await page.getByText("Esta cópia é igual ao que você tem agora.").waitFor();
+  assert.equal(await page.locator("[data-action=restore]").count(), 0);
   await press(page, "close");
   await choose(JSON.stringify({ app: "mizu", version: 99 }));
   await row.getByText("Esta cópia é de uma versão mais nova do Mizu.").waitFor();
@@ -321,38 +333,111 @@ async function checkCopies(page, store) {
   await saved(page);
   assert.equal(store.records.habits.length, 3);
   await choose(copy);
-  assert.match(await page.locator(".compared").innerText(), /Hábitos: 3[^]*Hábitos: 4/);
+  await changes.waitFor();
+  assert.equal(await changes.innerText(), "Hábitos\nEstudar Infraestrutura de TI\nEntra");
   store.failing = "restore";
   await press(page, "restore");
   await page.getByText("Não foi possível restaurar. Nada mudou.").waitFor();
   assert.equal(store.records.habits.length, 3);
   store.failing = "";
-  await press(page, "restore");
-  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  await restoreShown(page);
   assert.equal(store.records.habits.length, 4);
-  // What was there before the restore is kept as well.
-  assert.equal(JSON.parse(store.copies.at(-1)).records.habits.length, 3);
+  // What was there before is kept once, although the first attempt failed.
+  assert.equal(store.copies.length, 2);
+  assert.equal(JSON.parse(store.copies[1]).records.habits.length, 3);
+  assert.equal(JSON.parse(store.copies[1]).beforeRestore, true);
 
-  // The copies are listed in the app, the newest first, and can be told apart.
-  await press(page, "menu-copies");
-  const rows = page.locator("#menu [role=option]");
-  assert.deepEqual(await rows.locator("small").allInnerTexts(), ["mizu-2", "mizu-1", "mizu-0"]);
-  assert.match(await rows.first().innerText(), /17 de jun\. de 2026, 12:02/);
-  assert.equal(await rows.first().evaluate((row) => row === document.activeElement), true);
-  await page.keyboard.press("Enter");
-  assert.match(await page.locator(".compared").innerText(), /Hábitos: 4[^]*Hábitos: 3/);
-  await press(page, "restore");
-  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  // It can also be undone at once.
+  await press(page, "undo");
+  await page.waitForFunction(() => habits.length === 3);
+  await saved(page);
   assert.equal(store.records.habits.length, 3);
-  await press(page, "menu-copies");
+  await choose(copy);
+  await restoreShown(page);
+  store.failing = "restore";
+  await press(page, "undo");
+  await page.getByText("Não foi possível restaurar. Nada mudou.").waitFor();
+  store.failing = "";
+  assert.equal(store.records.habits.length, 4);
+  assert.equal(store.copies.length, 2);
+}
+
+// The list says what each copy would change and leaves out the ones that cannot help.
+async function checkCopyList(page, store) {
+  const row = page.locator(".setting", { has: page.locator("[data-copy]") });
+  const rows = page.locator("#menu [role=option]");
+  const details = () => rows.locator("small").allInnerTexts();
+  const open = async () => {
+    await press(page, "menu-copies");
+    await rows.first().waitFor();
+  };
+  await openSettings(page);
+  const empty = { habits: [], tasks: [], series: [], manualDays: [], memos: {} };
+  const older = JSON.stringify({ app: "mizu", version: 4, day: "2026-06-17", records: empty });
+  await press(page, "copy");
+  await row.getByText("Salva em").waitFor();
+  const [copy] = store.copies;
+  // Another order of the fields is still the same copy.
+  const { records, ...rest } = JSON.parse(copy);
+  store.copies.push(older, JSON.stringify({ records, ...rest }), "{}", older);
+  await open();
+  assert.deepEqual(await details(), ["Este arquivo não é uma cópia do Mizu.", "Igual a agora"]);
+  assert.match(await rows.nth(1).innerText(), /^Hoje, 12:02/);
+  assert.equal(await rows.first().evaluate((row) => row === document.activeElement), true);
+  await page.keyboard.press("Escape");
+
+  // Each kind of change, in the words of the app.
+  await page.evaluate(() => {
+    setLog(habits[0], today, 45);
+    setLog(habits[1], today, 0);
+    setLog(habits[1], shift(today, -1), 0);
+    tasks[0].done = !tasks[0].done;
+    saveTask(tasks[0]);
+    repeatTask(tasks[1], { days: 127, monthDay: 0 }, tasks[1].day);
+    memos[today] = "Novo";
+    save("save_memo", { day: today, text: "Novo" });
+    habits.reverse();
+    save("order_habits", { ids: habits.map(({ id }) => id) });
+  });
+  await saved(page);
+  await open();
+  assert.equal((await details())[1], "Hábitos: 2 · Tarefas: 3 · Anotações: 1 · Ordem da lista");
+  await rows.nth(1).click();
+  const text = await page.locator(".changes").innerText();
+  assert.match(text, /17 de jun\. de 2026: 45 \/ 60 min → 30 \/ 60 min/);
+  assert.match(text, /Ler HQs\nDias diferentes: 2/);
+  assert.match(text, /(Feita → A fazer|A fazer → Feita)/);
+  // The occurrences of a series share one line.
+  assert.match(text, /Sai × 36\d/);
+  assert.match(text, /Anotações\n17 de jun\. de 2026\nSai/);
+  await restoreShown(page);
+
+  await open();
+  assert.match((await details())[0], /^Antes de restaurar · Hábitos: 2/);
+  assert.equal((await details())[2], "Igual a agora");
   const chooser = page.waitForEvent("filechooser");
   await page.getByText("Outro arquivo…").click();
   await chooser;
   assert.equal(await page.locator("#menu").isVisible(), false);
   store.failing = "list_copies";
-  await press(page, "menu-copies");
+  await open();
   await row.getByText("Não foi possível ler a pasta das cópias.").waitFor();
   assert.equal(await rows.count(), 1);
+  await page.keyboard.press("Escape");
+  // Without the list it saves anyway.
+  const before = store.copies.length;
+  await press(page, "copy");
+  await row.getByText("Salva em").waitFor();
+  assert.equal(store.copies.length, before + 1);
+  store.failing = "";
+
+  // An empty app has nothing to keep.
+  await page.locator("[data-copy]").setInputFiles(copyFile(older));
+  await restoreShown(page);
+  const total = store.copies.length;
+  await press(page, "copy");
+  await row.getByText("Ainda não há nada para copiar.").waitFor();
+  assert.equal(store.copies.length, total);
 }
 
 // Colors, fonts and glass belong to the app. The picture and the Prism belong to each layout.
@@ -413,5 +498,6 @@ describe("daily use", { concurrency: 4 }, () => {
   it("keeps a year of occurrences ready", checkExtension);
   it("offers what was left from earlier days", checkEarlier);
   it("saves and restores a copy", () => withStore(checkCopies));
+  it("lists what each copy would change", () => withStore(checkCopyList));
   it("shares one look between the layouts", () => withExamples({}, checkSharedLook));
 });

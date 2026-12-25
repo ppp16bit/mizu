@@ -353,10 +353,7 @@ translations.it = {
   "Esta cópia é de uma versão mais nova do Mizu.":
     "Questa copia è di una versione più recente di Mizu.",
   "Restaurar cópia": "Ripristina copia",
-  Agora: "Adesso",
   "Cópia de {day}": "Copia del {day}",
-  "Os registros de agora serão trocados pelos da cópia. Antes, o Mizu salva uma cópia deles em Documentos.":
-    "I dati attuali saranno sostituiti con quelli della copia. Prima, Mizu ne salva una copia in Documenti.",
   Restaurar: "Ripristina",
   "Não foi possível restaurar. Nada mudou.": "Impossibile ripristinare. Non è cambiato nulla.",
   "Cópia restaurada.": "Copia ripristinata.",
@@ -452,7 +449,6 @@ translations.it = {
   "Não foi possível ler as imagens deste dia.": "Impossibile leggere le immagini di questo giorno.",
   "Não foi possível abrir o link.": "Impossibile aprire il link.",
   "com anotação": "con note",
-  "Dias com anotações": "Giorni con note",
   "Ver todos os hábitos": "Vedi tutte le abitudini",
   "Hábitos, tarefas e anotações, em Documentos.": "Abitudini, attività e note, in Documenti.",
   "Mesmo visual em todos os modos": "Stesso aspetto in tutte le modalità",
@@ -460,4 +456,25 @@ translations.it = {
     "Immagine, Prism ed effetti non cambiano con la modalità.",
   "Cada modo guarda a própria imagem e o próprio Prism.":
     "Ogni modalità conserva la propria immagine e il proprio Prism.",
+  "Ainda não há nada para copiar.": "Non c’è ancora nulla da copiare.",
+  "Já existe uma cópia igual: {time}.": "Esiste già una copia uguale: {time}.",
+  Ontem: "Ieri",
+  "Antes de restaurar": "Prima del ripristino",
+  "Igual a agora": "Uguale a ora",
+  "O que muda em relação a agora": "Cosa cambia rispetto a ora",
+  "Não foi possível comparar a cópia com os registros de agora.":
+    "Impossibile confrontare la copia con i dati attuali.",
+  "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
+    "Se non c’è ancora una copia dei dati attuali, Mizu ne salva una prima.",
+  "Esta cópia é igual ao que você tem agora.": "Questa copia è uguale a ciò che hai ora.",
+  "e mais {count}": "e altri {count}",
+  "Dias diferentes: {count}": "Giorni diversi: {count}",
+  "Outros detalhes": "Altri dettagli",
+  Feita: "Fatta",
+  Entra: "Si aggiunge",
+  Sai: "Si toglie",
+  Repetição: "Ripetizione",
+  "Texto diferente": "Testo diverso",
+  Imagens: "Immagini",
+  "Ordem da lista": "Ordine dell’elenco",
 };

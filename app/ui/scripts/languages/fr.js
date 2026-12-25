@@ -355,10 +355,7 @@ translations.fr = {
   "Esta cópia é de uma versão mais nova do Mizu.":
     "Cette copie vient d’une version plus récente de Mizu.",
   "Restaurar cópia": "Restaurer la copie",
-  Agora: "Maintenant",
   "Cópia de {day}": "Copie du {day}",
-  "Os registros de agora serão trocados pelos da cópia. Antes, o Mizu salva uma cópia deles em Documentos.":
-    "Les données actuelles seront remplacées par celles de la copie. Avant, Mizu en enregistre une copie dans Documents.",
   Restaurar: "Restaurer",
   "Não foi possível restaurar. Nada mudou.": "Restauration impossible. Rien n’a changé.",
   "Cópia restaurada.": "Copie restaurée.",
@@ -454,7 +451,6 @@ translations.fr = {
   "Não foi possível ler as imagens deste dia.": "Impossible de lire les images de cette journée.",
   "Não foi possível abrir o link.": "Impossible d’ouvrir le lien.",
   "com anotação": "avec des notes",
-  "Dias com anotações": "Jours avec des notes",
   "Ver todos os hábitos": "Voir toutes les habitudes",
   "Hábitos, tarefas e anotações, em Documentos.": "Habitudes, tâches et notes, dans Documents.",
   "Mesmo visual em todos os modos": "Même apparence dans tous les modes",
@@ -462,4 +458,26 @@ translations.fr = {
     "L’image, le Prism et les effets ne changent pas avec le mode.",
   "Cada modo guarda a própria imagem e o próprio Prism.":
     "Chaque mode garde sa propre image et son propre Prism.",
+  "Ainda não há nada para copiar.": "Il n’y a encore rien à copier.",
+  "Já existe uma cópia igual: {time}.": "Une copie identique existe déjà : {time}.",
+  Ontem: "Hier",
+  "Antes de restaurar": "Avant la restauration",
+  "Igual a agora": "Identique à maintenant",
+  "O que muda em relação a agora": "Ce qui change par rapport à maintenant",
+  "Não foi possível comparar a cópia com os registros de agora.":
+    "Impossible de comparer la copie avec les données actuelles.",
+  "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
+    "S’il n’existe pas encore de copie des données actuelles, Mizu en enregistre une avant.",
+  "Esta cópia é igual ao que você tem agora.":
+    "Cette copie est identique à ce que vous avez maintenant.",
+  "e mais {count}": "et {count} de plus",
+  "Dias diferentes: {count}": "Jours différents : {count}",
+  "Outros detalhes": "Autres détails",
+  Feita: "Faite",
+  Entra: "Ajouté",
+  Sai: "Retiré",
+  Repetição: "Répétition",
+  "Texto diferente": "Texte différent",
+  Imagens: "Images",
+  "Ordem da lista": "Ordre de la liste",
 };
