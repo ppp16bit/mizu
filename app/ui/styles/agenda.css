@@ -49,6 +49,17 @@ tbody th,
   margin-right: auto;
 }
 
+.period .narrow {
+  display: none;
+}
+
+.read-note {
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--quiet);
+  font-size: var(--small);
+}
+
 .agenda {
   display: grid;
   gap: var(--gap);
@@ -496,5 +507,29 @@ tbody th,
   .period .secondary {
     padding: 0 12px;
     font-size: 12px;
+  }
+
+  .period .wide {
+    display: none;
+  }
+
+  .period .narrow {
+    display: inline;
+  }
+
+  /* Only the icon, with its name for screen readers. */
+  .read-note {
+    flex: none;
+    width: 44px;
+    padding: 0;
+  }
+
+  .read-note span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

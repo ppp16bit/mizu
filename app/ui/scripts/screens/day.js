@@ -181,16 +181,12 @@ function dayView() {
   const add = `<label class="icon-button file-select">${icon("picture")}
     <input type="file" multiple data-picture accept="${pictureTypes}"
       aria-label="${t("Adicionar imagem")}" title="${t("Adicionar imagem")}"></label>`;
-  const note = `<button class="memo-link" data-action="read-note">
-    <b>${t("Ver em Markdown")}</b><span>${folderOn ? `Dias/${selectedDay}.md` : ""}</span>
-    ${icon("right", 16)}</button>`;
   return `<section class="panel memo">
       ${heading(t("Anotações"), "", `<span class="memo-mode">${memoMode()}</span>${add}`)}
       <div class="memo-field">${memoField()}</div>
       <p class="memo-error" role="alert"></p>
       <div class="memo-links">${linkList()}</div>
       <div class="memo-pictures">${pictureLines()}</div>
-      ${note}
     </section>
     <div class="stack">
       ${taskList(selectedDay, true)}

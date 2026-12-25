@@ -235,7 +235,12 @@ async function checkReading(page, store) {
         "- [x] Pão\n  - integral\n1. Leite\n\n> Citação\n\n---\n\n```\n<b>*a*</b>\n```\n" +
         "Ver [a receita](https://b.org/x) e https://example.com/a. <img src=x onerror=alert(1)>",
     );
-  await press(page, "read-note");
+  // It stands for the whole day, so it sits beside the date and only in this view.
+  const open = page.locator(".period [data-action=read-note]");
+  await press(page, "week");
+  assert.equal(await open.count(), 0);
+  await press(page, "day");
+  await open.click();
   const text = page.locator("dialog .reading");
   assert.equal(await page.innerText("#dialog-title"), "Quarta-feira, 17 de junho");
   assert.deepEqual(await text.locator("h2, h3").allInnerTexts(), [

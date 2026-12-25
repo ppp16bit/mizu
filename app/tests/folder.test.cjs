@@ -216,7 +216,7 @@ async function checkOpening(page) {
   await page.locator("[data-action=page-today]").click();
   await page.locator(".selected-day", { hasText: "17 de junho" }).waitFor();
   assert.equal(await page.locator("#memo").count(), 1);
-  await page.getByText("Dias/2026-06-17.md").waitFor();
+  await page.getByTitle("Dias/2026-06-17.md").waitFor();
 }
 
 describe("folder of notes", { concurrency: 4 }, () => {

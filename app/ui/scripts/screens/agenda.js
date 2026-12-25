@@ -147,13 +147,20 @@ function agenda() {
   const back =
     selectedDay === today
       ? ""
-      : `<button class="secondary" data-action="today">${t("Voltar para hoje")}</button>`;
+      : `<button class="secondary" data-action="today" aria-label="${t("Voltar para hoje")}">
+          <span class="wide">${t("Voltar para hoje")}</span><span class="narrow">${t("Hoje")}</span></button>`;
+  const note =
+    agendaMode === "day"
+      ? `<button class="plain read-note" data-action="read-note"
+          title="${folderOn ? `Dias/${selectedDay}.md` : t("Ver em Markdown")}">
+          ${icon("page")}<span>${t("Ver em Markdown")}</span></button>`
+      : "";
   return `<div class="page-title beside-close"><h1>${t("Agenda")}</h1>
       <div class="segmented" role="group" aria-label="${t("Intervalo")}">${modes.join("")}</div>
     </div>
     <div class="period">
       <h2 class="${agendaMode === "day" ? "selected-day" : ""}">${periodLabel()}</h2>
-      ${back}${arrows(`prev-${agendaMode}`, `next-${agendaMode}`, agendaModes[agendaMode])}
+      ${back}${note}${arrows(`prev-${agendaMode}`, `next-${agendaMode}`, agendaModes[agendaMode])}
     </div>
     <div class="agenda ${agendaMode}-view">${views[agendaMode]()}</div>`;
 }
