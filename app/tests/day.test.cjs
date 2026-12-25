@@ -273,6 +273,14 @@ async function checkReading(page, store) {
 // The text is formatted until someone writes in it, on the page or beside its Markdown.
 async function checkWriting(page, store) {
   const memo = page.locator("#memo");
+  // The card ends with the ones beside it, and its empty part is a place to write too.
+  const ends = () =>
+    page.evaluate(() => {
+      const bottom = (name) => app.querySelector(name).getBoundingClientRect().bottom;
+      return [bottom(".memo"), bottom(".stack > :last-child"), bottom("#memo, .memo-text")];
+    });
+  const [card, beside, field] = await ends();
+  assert.ok(Math.abs(card - beside) < 1 && card - field < 40, `${card} ${beside} ${field}`);
   const text = page.locator("#app .memo-text");
   const focused = () => page.evaluate(() => document.activeElement.dataset.action);
   await memo.fill("Dia **bom**\nhttps://b.org");
@@ -287,6 +295,9 @@ async function checkWriting(page, store) {
   assert.deepEqual(store.opened, ["https://b.org"]);
   assert.equal(await memo.count(), 0);
 
+  const { width, height } = await text.boundingBox();
+  await text.click({ position: { x: width / 2, y: height - 10 } });
+  await memo.press("Escape");
   await page.locator("[data-action=write-memo]").dblclick();
   await page.keyboard.type("!");
   await memo.press("Escape");

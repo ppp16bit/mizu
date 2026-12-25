@@ -1,6 +1,19 @@
+/* As tall as the tasks and habits beside it, and all of it is a place to write. */
 .memo {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
   gap: 14px;
+}
+
+.memo-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.memo-field > :is(.memo-area, .memo-text) {
+  flex: 1 0 auto;
 }
 
 .memo .section-title {
@@ -25,7 +38,6 @@
 .memo-area {
   width: 100%;
   min-height: 260px;
-  max-height: 70dvh;
   padding: 0;
   field-sizing: content;
   resize: none;
