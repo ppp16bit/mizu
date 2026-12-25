@@ -75,15 +75,6 @@ function setting(symbol, title, detail, control) {
     <div class="setting-control" role="group" aria-label="${t(title)}">${control}</div></div>`;
 }
 
-function pills(key, options, current) {
-  return Object.entries(options)
-    .map(
-      ([value, label]) => `<button class="pill" data-action="${key}${value}"
-        aria-pressed="${value === current}">${t(label)}</button>`,
-    )
-    .join("");
-}
-
 // A page with one card, in the colors of a theme.
 function themeView(theme) {
   const { paper, panel, ink, accent } = themeTokens(theme);
@@ -162,15 +153,38 @@ function themeDetail(theme) {
   return theme === "ink" ? "Cores do Ink" : "Cores do Paper";
 }
 
-// Each name is written in its own family.
-function typefacePills() {
-  return Object.entries(typefaces)
-    .map(
-      ([key, { name, family }]) => `<button class="pill" data-action="typography-${key}"
-        style="font-family:${family || `'${name}'`}"
-        aria-pressed="${key === appearance.typography}">${t(name)}</button>`,
-    )
-    .join("");
+function typefaceMark(key) {
+  return `<span class="menu-mark letters" ${typefaceStyle(key)}>Ag</span>`;
+}
+
+function typefaceStyle(key) {
+  const { name, family } = typefaces[key];
+  return `style="font-family:${family || `'${name}'`}"`;
+}
+
+function typefaceButton() {
+  const key = appearance.typography;
+  const name = `<span ${typefaceStyle(key)}>${t(typefaces[key].name)}</span>`;
+  return menuButton("typography", t("Fonte"), `${typefaceMark(key)} ${name}`);
+}
+
+// Each family writes its own name and the date of today.
+function typefaceMenu() {
+  const sample = dateText(today, { weekday: "long", day: "numeric", month: "long" });
+  const rows = (complete) =>
+    Object.entries(typefaces)
+      .filter(([, typeface]) => Boolean(typeface.complete) === complete)
+      .map(([key, { name }]) => {
+        const chosen = key === appearance.typography;
+        const contents = `${typefaceMark(key)}
+          <span ${typefaceStyle(key)}><b>${t(name)}</b><small>${sample}</small></span>
+          ${chosen ? icon("check", 18) : ""}`;
+        return menuRow(`typography-${key}`, chosen, contents);
+      })
+      .join("");
+  const group = (title, complete) => `<h3>${title}</h3>
+    <div role="group" aria-label="${title}">${rows(complete)}</div>`;
+  return group(t("Em tudo"), true) + group(t("Só nos textos"), false);
 }
 
 function languageMark(code) {
@@ -223,35 +237,19 @@ function accentOptions() {
     ${options.join("")}</div>`;
 }
 
-function pictureControls() {
-  const { image } = appearance;
-  const label = t(image ? "Trocar" : "Escolher imagem");
+function backgroundControls() {
+  const label = t(appearance.image ? "Trocar imagem" : "Escolher imagem");
   return `<label class="pill file-select">${label}
       <input type="file" data-import aria-label="${label}" accept="${pictureTypes}"></label>
-    ${image ? customizeButton("image") : ""}`;
-}
-
-function customizeButton(source) {
-  return `<button class="pill atmosphere-button" data-action="customize-${source}">${t("Personalizar")}</button>`;
+    <button class="pill" data-action="customize">${t("Personalizar")}</button>`;
 }
 
 function appearanceSettings() {
-  const { image, source, mode, effect, glass, typography } = appearance;
-  const inUse = source === "image" && image;
+  const { image, source, mode, palette, typography } = appearance;
   const theme = shownTheme(appearance);
-  const picture = image ? `<img src="${image}" alt="">` : vector("camera");
-  let detail = t("Fica somente neste dispositivo.");
-  if (image) {
-    detail = inUse
-      ? t("Em {mode}.", { mode: photoModes[mode] })
-      : t("Guardada. O Prism está em uso.");
-  }
+  const pictured = source === "image";
   const { name, complete } = typefaces[typography];
-  const fontDetail = complete
-    ? t("{font} em tudo.", { font: name })
-    : t("{font} nos textos e Source Code Pro nos números.", { font: t(name) });
-  const glasses = { liquid: "Líquido", frosted: "Fosco", opaque: "Opaco" };
-  const rows = [
+  return settingList([
     [
       vector(theme === "ink" ? "moon" : "sun"),
       ...["Tema", t(themeDetail(theme)), themeButton(theme)],
@@ -260,35 +258,42 @@ function appearanceSettings() {
       vector("palette"),
       ...["Cor de destaque", t(accents[appearance.accent]?.name ?? "Automática"), accentOptions()],
     ],
-    [vector("article"), "Fonte", fontDetail, typefacePills()],
-    [picture, "Imagem de fundo", detail, pictureControls()],
-  ];
-  if (!inUse) {
-    const palette = t("Paleta {name}.", { name: t(appearance.palette) });
-    const mark = `<span class="color-sample">${swatches()}</span>`;
-    rows.push([mark, "Prism", palette, customizeButton("prism")]);
-  } else if (mode !== "essence") {
-    const place = t("Aparece em Hoje. Tamanho e força em Personalizar.");
-    const options = pills("effect-", photoEffects, effect);
-    rows.push([vector("paint-brush"), "Efeito da imagem", place, options]);
-  }
-  if (particlesAvailable()) {
-    const reaction = t("Flutuam no fundo de Hoje e reagem ao mouse.");
-    const options = pills("particles-", particleKinds, appearance.particles);
-    rows.push([vector("mountains"), "Partículas", reaction, options]);
-  }
-  const clarity = bendsBackdrop
-    ? t("Transparência dos controles.")
-    : t("Neste sistema, o Líquido não distorce o fundo.");
-  rows.push([vector("drop"), "Vidro", clarity, pills("glass-", glasses, glass)]);
-  return settingList(rows);
+    [
+      vector("article"),
+      "Fonte",
+      complete
+        ? t("{font} em tudo.", { font: name })
+        : t("{font} nos textos e Source Code Pro nos números.", { font: t(name) }),
+      typefaceButton(),
+    ],
+    [vector("puzzle-piece"), "Ícones", t("Estilo e cor de todas as atividades."), iconButton()],
+    [
+      pictured ? `<img src="${image}" alt="">` : `<span class="color-sample">${swatches()}</span>`,
+      "Fundo de Hoje",
+      pictured
+        ? t("Imagem em {mode}.", { mode: photoModes[mode] })
+        : t("Prism na paleta {name}.", { name: t(palette) }),
+      backgroundControls(),
+    ],
+  ]);
+}
+
+function copySettings() {
+  const save = `<button class="pill" data-action="copy">${t("Salvar cópia")}</button>`;
+  const label = t("Escolher cópia");
+  const open = `<label class="pill file-select">${label}
+    <input type="file" data-copy accept=".json,application/json" aria-label="${label}"></label>`;
+  return settingList([
+    [vector("folder"), "Salvar", t("Hábitos, tarefas e histórico, em Documentos."), save],
+    [vector("book-open"), "Restaurar", t("Troca os registros de agora pelos da cópia."), open],
+  ]);
 }
 
 function generalSettings() {
-  const edit = `<button class="pill" data-action="icon-library">${t("Editar")}</button>`;
+  const manage = `<button class="pill" data-action="habit-library">${t("Gerenciar")}</button>`;
   return settingList([
     [vector("chats"), "Idioma", t("Vale para todo o aplicativo."), languageButton()],
-    [vector("list-checks"), "Ícones das atividades", t("Símbolo e cor de cada uma."), edit],
+    [vector("list-checks"), "Hábitos", t("Nome, dias, meta e arquivo."), manage],
   ]);
 }
 
@@ -343,6 +348,10 @@ function settings() {
       <section class="panel">
         ${heading(t("Geral"))}
         ${generalSettings()}
+      </section>
+      <section class="panel">
+        ${heading(t("Cópia dos registros"))}
+        ${copySettings()}
       </section>
     </div>`;
 }

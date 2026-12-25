@@ -1,7 +1,7 @@
 const concepts = {
-  lago: { name: "Panorama", detail: "O dia inteiro em uma só vista.", theme: "paper" },
-  mare: { name: "Ritmo", detail: "Registro rápido e progresso em destaque.", theme: "ink" },
-  caderno: { name: "Diário", detail: "Agenda pautada e histórico da semana.", theme: "paper" },
+  lago: { name: "Panorama", detail: "O dia inteiro em uma só vista." },
+  mare: { name: "Ritmo", detail: "Registro rápido e progresso em destaque." },
+  caderno: { name: "Diário", detail: "Agenda pautada e histórico da semana." },
 };
 const screens = { hoje: "Hoje", agenda: "Agenda", progresso: "Progresso", ajustes: "Ajustes" };
 const units = { minutes: "min", pages: "pág.", times: "vezes", once: "" };
@@ -41,6 +41,17 @@ function longDate(day) {
   return dateText(day, { weekday: "long", day: "numeric", month: "long" });
 }
 
+function weekday(day) {
+  return (new Date(day).getUTCDay() + 6) % 7;
+}
+
+// Sets of weekdays hold one bit per day, from Monday to Sunday.
+const everyDay = 127;
+
+function weekdayBit(day) {
+  return 1 << weekday(day);
+}
+
 function recentDays(count) {
   return Array.from({ length: count }, (_, index) => shift(today, index + 1 - count));
 }
@@ -49,6 +60,7 @@ const { invoke } = window.__TAURI__.core;
 
 let tasks = [];
 let habits = [];
+let series = [];
 
 // Days arranged by hand follow the list order. The others follow the clock.
 let manualDays = new Set();
@@ -57,6 +69,7 @@ async function loadRecords() {
   const records = await invoke("load");
   habits = records.habits;
   tasks = records.tasks;
+  series = records.series;
   manualDays = new Set(records.manualDays);
 }
 
@@ -135,8 +148,61 @@ function completed(items) {
   return items.filter((item) => item.done).length;
 }
 
+// A habit keeps every plan it had, so changing it never rewrites earlier days.
+function planOn(habit, day) {
+  return habit.plans.findLast(({ since }) => since <= day);
+}
+
+function changePlan(habit, change) {
+  const last = habit.plans.at(-1);
+  const plan = { ...last, ...change };
+  if (Object.keys(plan).every((key) => plan[key] === last[key])) {
+    return;
+  }
+  // A new array keeps the old one whole for Undo.
+  habit.plans =
+    last.since >= today
+      ? [...habit.plans.slice(0, -1), plan]
+      : [...habit.plans, { ...plan, since: today }];
+}
+
+function archived(habit) {
+  return !habit.plans.at(-1).active;
+}
+
+function goalOn(habit, day) {
+  return (planOn(habit, day) ?? habit.plans[0]).goal;
+}
+
+// Doing a habit on a day off still counts.
+function isDue(habit, day) {
+  const plan = planOn(habit, day);
+  return Boolean(plan?.active && (plan.days & weekdayBit(day) || habit.logs[day]));
+}
+
+function habitsOn(day) {
+  return habits.filter((habit) => isDue(habit, day));
+}
+
 function finished(habit, day = today) {
-  return habit.logs[day] >= habit.goal;
+  return habit.logs[day] >= goalOn(habit, day);
+}
+
+// Unfinished tasks of earlier days. Only the last occurrence of a series counts, so skipping a
+// daily task never piles up.
+function earlierTasks() {
+  const latest = new Map();
+  for (const task of tasks) {
+    if (task.series && task.day <= today && task.day > (latest.get(task.series) ?? "")) {
+      latest.set(task.series, task.day);
+    }
+  }
+  return tasks
+    .filter(
+      (task) =>
+        !task.done && task.day < today && (!task.series || latest.get(task.series) === task.day),
+    )
+    .sort((a, b) => b.day.localeCompare(a.day));
 }
 
 function unitLabel(habit, value) {
@@ -145,8 +211,9 @@ function unitLabel(habit, value) {
 
 function summary() {
   const list = tasksOn(today);
-  const total = habits.length + list.length;
-  const done = habits.filter((habit) => finished(habit)).length + completed(list);
+  const due = habitsOn(today);
+  const total = due.length + list.length;
+  const done = due.filter((habit) => finished(habit)).length + completed(list);
   return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
 }
 
@@ -155,5 +222,18 @@ function amount(habit, day) {
   if (habit.unit === "once") {
     return finished(habit, day) ? t("Concluído") : t("A fazer");
   }
-  return `${value} / ${habit.goal} ${unitLabel(habit, habit.goal)}`;
+  const goal = goalOn(habit, day);
+  return `${value} / ${goal} ${unitLabel(habit, goal)}`;
+}
+
+// What a day says about a habit, including the days when nothing was expected.
+function dayStatus(habit, day) {
+  if (isDue(habit, day)) {
+    return amount(habit, day);
+  }
+  const plan = planOn(habit, day);
+  if (!plan) {
+    return t("Antes do início");
+  }
+  return plan.active ? t("Fora dos dias escolhidos") : t("Arquivado");
 }

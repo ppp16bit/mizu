@@ -151,23 +151,28 @@ function handleItem(action) {
     }
   } else if (action.startsWith("menu-")) {
     toggleMenu(action.slice(5));
-  } else if (/^(paper|ink)Theme-/.test(action)) {
+  } else if (/^(paperTheme|inkTheme|typography|iconStyle|iconColor)-/.test(action)) {
     const [setting, value] = action.split("-");
     saveAppearance({ [setting]: value });
-    // The list stays open to compare themes on the page around it.
-    fillMenu();
-    placeMenu();
-    menu.querySelector('[aria-selected="true"]').focus();
+    // The list stays open to compare the options on the page around it.
+    refreshMenu(action);
   } else if (action.startsWith("language-")) {
     closeMenu();
     chooseLanguage(action.slice(9));
-  } else if (/^(accent|glass|effect|particles|typography)-/.test(action)) {
-    const [setting, value] = action.split("-");
-    saveAppearance({ [setting]: value });
+  } else if (action.startsWith("accent-")) {
+    saveAppearance({ accent: action.slice(7) });
   } else if (action.startsWith("task-")) {
-    tasks[index].done = !tasks[index].done;
-    saveTask(tasks[index]);
+    const task = tasks[index];
+    const toggle = () => {
+      task.done = !task.done;
+      saveTask(task);
+    };
+    toggle();
     render();
+    if (screenId === "hoje" && task.day < today) {
+      // It leaves the list at once, so offer a way back.
+      showToast(t("Tarefa concluída."), toggle);
+    }
   } else if (action.startsWith("edit-")) {
     taskForm(index);
   } else if (action.startsWith("log-")) {
@@ -175,23 +180,19 @@ function handleItem(action) {
   } else if (action.startsWith("symbol-") || action.startsWith("taskIcon-")) {
     const isHabit = action.startsWith("symbol-");
     const item = isHabit ? habits[index] : tasks[index];
-    chooseDesign(item, (design) => {
-      Object.assign(item, design);
+    chooseSymbol(item, (chosen) => {
       if (isHabit) {
+        Object.assign(item, chosen);
         saveHabit(item);
       } else {
-        saveTask(item);
+        paintTask(item, chosen);
       }
       render();
-      if (dialog.open) {
-        iconLibrary();
-        dialog.querySelector(`[data-action="${action}"]`)?.focus();
-      }
     });
   } else if (action.startsWith("step-")) {
     const habit = habits[index];
     const value = habit.logs[today] || 0;
-    setLog(habit, today, finished(habit) ? 0 : Math.min(habit.goal, value + habit.step));
+    setLog(habit, today, finished(habit) ? 0 : Math.min(goalOn(habit, today), value + habit.step));
     finishEdit(`${habit.name}. ${amount(habit, today)}.`);
   } else if (action.startsWith("day-")) {
     selectDay(action.slice(4), "day");
@@ -203,6 +204,16 @@ function handleItem(action) {
     taskForm();
   } else if (action.startsWith("hour-")) {
     taskForm(undefined, action.slice(5) + ":00");
+  } else if (action.startsWith("remove-")) {
+    removeTask(tasks[index], dialog.querySelector('[name="scope"]:checked')?.value === "next");
+  } else if (action.startsWith("habit-")) {
+    habitForm(index);
+  } else if (action.startsWith("archive-")) {
+    archiveHabit(habits[index]);
+  } else if (action.startsWith("erase-")) {
+    eraseDialog(index);
+  } else if (action.startsWith("purge-")) {
+    eraseHabit(habits[index]);
   } else if (action.startsWith("later-")) {
     rescheduleDialog(index);
   } else if (action.startsWith("move-")) {
@@ -212,9 +223,17 @@ function handleItem(action) {
 
 const commands = {
   new: addItem,
-  "add-habit": habitForm,
+  "add-habit": () => habitForm(),
   "add-task": () => taskForm(),
-  "undo-move": undoMove,
+  undo: undoLast,
+  "bring-earlier": bringEarlier,
+  "all-earlier": () => {
+    showAllEarlier = true;
+    render();
+  },
+  "habit-library": habitLibrary,
+  copy: requestCopy,
+  restore: restoreCopy,
   "sort-time": () => {
     manualDays.delete(activeDay());
     save("order_by_time", { day: activeDay() });
@@ -236,10 +255,10 @@ const commands = {
   week: () => setAgendaMode("week"),
   seven: () => setPeriod(7),
   fourteen: () => setPeriod(14),
-  "customize-image": () => atmosphereDialog(appearance.mode),
-  "customize-prism": () => atmosphereDialog("prism"),
+  thirty: () => setPeriod(30),
+  customize: () => atmosphereDialog(appearance.source === "prism" ? "prism" : appearance.mode),
   "form-icon": editFormIcon,
-  "icon-library": iconLibrary,
+  "icon-color": () => menu.querySelector("input[type=color]").click(),
   system: () => saveAppearance({ theme: "system" }),
   paper: () => saveAppearance({ theme: "paper" }),
   ink: () => saveAppearance({ theme: "ink" }),
@@ -276,6 +295,8 @@ function refreshDay() {
     selectedDay = day;
   }
   today = day;
+  showAllEarlier = false;
+  extendSeries();
   render();
 }
 
@@ -292,6 +313,7 @@ async function start() {
       <button class="primary" data-action="retry">${t("Tentar de novo")}</button></section></main>`;
     return;
   }
+  extendSeries();
   navigate(true);
   window.addEventListener("hashchange", () => navigate());
   document.addEventListener("visibilitychange", refreshDay);

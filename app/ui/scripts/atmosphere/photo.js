@@ -84,99 +84,6 @@ function dissolveSide(context, startX, startY, endX, endY, floor = 0) {
   context.restore();
 }
 
-// Mirror the picture below a water line, with ripples that widen toward the viewer.
-function reflectInWater(output, scale) {
-  const { width, height } = output.canvas;
-  const line = Math.round(height * 0.56);
-  const still = newCanvas(width, height);
-  still.getContext("2d").drawImage(output.canvas, 0, 0);
-  output.clearRect(0, line, width, height - line);
-  const step = Math.max(1, Math.round(scale));
-  for (let y = line; y < height; y += step) {
-    const depth = (y - line) / (height - line);
-    const wave = Math.sin(depth * 46 - depth * depth * 22) + 0.5 * Math.sin(depth * 109 + 1);
-    const shift = wave * (1 + depth * 9) * scale;
-    const from = Math.max(0, line - (y - line) * 1.15 + wave * 2 * scale - step);
-    output.globalAlpha = 0.74 - depth * 0.3 + wave * 0.1;
-    // Slightly wider than the frame, so a shifted row never uncovers its edges.
-    const bleed = 16 * scale;
-    output.drawImage(still, 0, from, width, step, shift - bleed, y, width + bleed * 2, step);
-  }
-  output.globalAlpha = 1;
-  const glint = output.createLinearGradient(0, line - 3 * scale, 0, line + 5 * scale);
-  glint.addColorStop(0, "rgba(255,255,255,0)");
-  glint.addColorStop(0.4, "rgba(255,255,255,.34)");
-  glint.addColorStop(1, "rgba(255,255,255,0)");
-  output.fillStyle = glint;
-  output.fillRect(0, line - 3 * scale, width, 8 * scale);
-}
-
-// Every rib of the glass is a small cylinder that squeezes a wider piece of the picture.
-function lookThroughRibs(output, scale) {
-  const { width, height } = output.canvas;
-  const still = newCanvas(width, height);
-  still.getContext("2d").drawImage(output.canvas, 0, 0);
-  const rib = 30 * scale;
-  const step = Math.max(1, Math.round(scale));
-  output.clearRect(0, 0, width, height);
-  for (let x = 0; x < width; x += step) {
-    const center = (Math.floor(x / rib) + 0.5) * rib;
-    const across = ((x - center) / rib) * 2;
-    const from = center + (across + across ** 3 * 0.9) * rib * 0.75;
-    output.drawImage(
-      still,
-      ...[Math.min(width - step, Math.max(0, from)), 0, step, height],
-      ...[x, 0, step, height],
-    );
-  }
-  for (let x = 0; x < width; x += rib) {
-    const shade = output.createLinearGradient(x, 0, x + rib, 0);
-    shade.addColorStop(0, "rgba(0,0,0,.34)");
-    shade.addColorStop(0.16, "rgba(255,255,255,.2)");
-    shade.addColorStop(0.42, "rgba(255,255,255,.03)");
-    shade.addColorStop(0.8, "rgba(0,0,0,.05)");
-    shade.addColorStop(1, "rgba(0,0,0,.3)");
-    output.fillStyle = shade;
-    output.fillRect(x, 0, rib, height);
-  }
-}
-
-// Repaint the tones as a few washes of a single ink, with the grain of a dry brush.
-function paintWithInk(output, settings, scale) {
-  const { width, height } = output.canvas;
-  const pixels = output.getImageData(0, 0, width, height);
-  const { data } = pixels;
-  const tones = stretchedTones(pixels);
-  const dark = shownTheme(settings) === "ink";
-  const { hues, saturation } = colors(settings);
-  const ink = channels(`hsl(${hues[0]} ${saturation * 0.5}% ${dark ? 84 : 20}%)`);
-  const washes = 5;
-  for (let index = 0; index < tones.length; index++) {
-    const x = Math.floor((index % width) / scale);
-    const y = Math.floor(index / width / scale);
-    // Long horizontal fibers, with a little fine grain.
-    const fiber = Math.sin(y * 1.7 + Math.sin(x * 0.021 + y * 0.6) * 2.4) * 0.5;
-    const grain = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 0.5;
-    const amount = (dark ? tones[index] : 1 - tones[index]) + (fiber + grain) * 0.05;
-    const level = Math.min(1, Math.max(0, amount)) * washes;
-    const base = Math.floor(level);
-    const edge = Math.min(1, Math.max(0, (level - base - 0.3) / 0.4));
-    const wash = (base + edge * edge * (3 - 2 * edge)) / washes;
-    data[index * 4] = ink[0];
-    data[index * 4 + 1] = ink[1];
-    data[index * 4 + 2] = ink[2];
-    data[index * 4 + 3] *= wash ** 1.15;
-  }
-  output.putImageData(pixels, 0, 0);
-  if (settings.effect !== "none") {
-    // Textures read the tones, which here live in the transparency until they meet the page.
-    output.globalCompositeOperation = "destination-over";
-    output.fillStyle = document.body.style.getPropertyValue("--paper");
-    output.fillRect(0, 0, width, height);
-    output.globalCompositeOperation = "source-over";
-  }
-}
-
 // Every mode shares the framing, a depth of field around the focus and the dissolving edges.
 function composePhoto(canvas, image, settings, scale, frame = { clear: 0 }) {
   const { width, height } = canvas;
@@ -227,13 +134,7 @@ function composePhoto(canvas, image, settings, scale, frame = { clear: 0 }) {
     paint(blur * 0.3, 1.35);
   }
   paint(0, blur ? 1 : 0);
-  if (settings.mode === "tide") {
-    reflectInWater(output, scale);
-  } else if (settings.mode === "reed") {
-    lookThroughRibs(output, scale);
-  } else if (settings.mode === "sumi") {
-    paintWithInk(output, settings, scale);
-  }
+  paintPicture(output, settings, scale);
   // Texture first, so it dissolves together with the picture.
   texturePicture(output, settings, scale);
   const clear = frame.clear * scale;
@@ -257,12 +158,17 @@ class AtmospherePhoto extends HTMLElement {
       this.observer.observe(title);
     }
     const repaint = () => {
+      this.decoded = true;
       this.painted = "";
       this.requestPaint();
     };
-    // The ASCII effect draws with this family even when the interface uses another one.
+    // WebKit announces a picture before it can be drawn, and the canvas would stay empty. The ASCII
+    // effect draws with this family even when the interface uses another one.
     this.image.onload = () =>
-      document.fonts.load('700 16px "Source Code Pro"').then(repaint, repaint);
+      Promise.all([this.image.decode(), document.fonts.load('700 16px "Source Code Pro"')]).then(
+        repaint,
+        repaint,
+      );
     this.image.onerror = () => {
       const message = t("Não foi possível ler a imagem. Escolha outra em Ajustes.");
       if (this.preview) {
@@ -306,7 +212,7 @@ class AtmospherePhoto extends HTMLElement {
   }
 
   paint() {
-    if (!this.image.naturalWidth || !this.isConnected) {
+    if (!this.decoded || !this.isConnected) {
       return;
     }
     const frame = photoFrame(this.parentElement);

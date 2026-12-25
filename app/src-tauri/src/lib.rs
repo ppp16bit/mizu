@@ -2,7 +2,7 @@ mod store;
 
 use std::{error::Error, sync::Mutex};
 
-use store::{Habit, Records, Store, Task};
+use store::{Habit, Records, Series, Store, Task};
 use tauri::{AppHandle, Manager, State};
 
 /// Empty until the interface loads the records, so it can report a failure to open them.
@@ -54,6 +54,11 @@ fn save_habit(shared: State<Shared>, habit: Habit) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn delete_habit(shared: State<Shared>, id: String) -> Result<(), String> {
+    change(&shared, |store| store.delete_habit(&id))
+}
+
+#[tauri::command]
 fn save_log(
     shared: State<Shared>,
     habit_id: String,
@@ -66,6 +71,47 @@ fn save_log(
 #[tauri::command]
 fn save_task(shared: State<Shared>, task: Task) -> Result<(), String> {
     change(&shared, |store| store.save_task(&task))
+}
+
+#[tauri::command]
+fn delete_task(shared: State<Shared>, id: String) -> Result<(), String> {
+    change(&shared, |store| store.delete_task(&id))
+}
+
+#[tauri::command]
+fn save_series(
+    shared: State<Shared>,
+    series: Series,
+    removed: Vec<String>,
+    tasks: Vec<Task>,
+) -> Result<(), String> {
+    change(&shared, |store| {
+        store.save_series(&series, &removed, &tasks)
+    })
+}
+
+/// Writes a copy of the records to the documents of the user and returns where it is.
+#[tauri::command]
+fn write_copy(app: AppHandle, day: String, contents: String) -> Result<String, String> {
+    if !day
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || byte == b'-')
+    {
+        return Err("invalid day".into());
+    }
+    let paths = app.path();
+    let folder = paths
+        .document_dir()
+        .or_else(|_| paths.app_data_dir())
+        .map_err(|error| error.to_string())?;
+    store::write_copy(&folder.join("Mizu"), &day, &contents)
+        .map(|path| path.display().to_string())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn restore(shared: State<Shared>, records: Records) -> Result<(), String> {
+    change(&shared, |store| store.restore(&records))
 }
 
 #[tauri::command]
@@ -91,8 +137,13 @@ pub fn run() {
             frameless,
             load,
             save_habit,
+            delete_habit,
             save_log,
             save_task,
+            delete_task,
+            save_series,
+            write_copy,
+            restore,
             order_habits,
             order_tasks,
             order_by_time

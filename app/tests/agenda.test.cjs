@@ -10,7 +10,7 @@ async function checkDragging(page) {
   await meeting.dragTo(column("2026-06-19"));
   assert.match(await column("2026-06-19").innerText(), /Reunião de\s+projeto\s+14:00/);
   assert.match(await page.innerText("#toast"), /Sexta-feira, 19 de junho, 14:00/);
-  await page.locator("[data-action=undo-move]").click();
+  await page.locator("[data-action=undo]").click();
   assert.match(await column("2026-06-17").innerText(), /Reunião/);
   assert.equal(await page.isVisible("#toast"), false);
 
@@ -57,7 +57,7 @@ async function checkRescheduling(page) {
   await page.locator("[data-action=next-day]").click();
   assert.match(await page.innerText(".selected-day"), /18 de junho/);
   assert.equal(await row.count(), 1);
-  await page.locator("[data-action=undo-move]").click();
+  await page.locator("[data-action=undo]").click();
   assert.equal(await row.count(), 0);
 
   // The timeline fills in its own hour for a new task.

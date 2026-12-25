@@ -97,6 +97,7 @@ a {
   outline-offset: 3px;
 }
 
-main:focus {
+/* Focus lands here only to announce the new screen or window. */
+:is(main, #dialog-title):focus {
   outline: none;
 }

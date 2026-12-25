@@ -65,13 +65,13 @@ function historyTable() {
     const letter = dateText(day, { weekday: "narrow" });
     return `<th scope="col"><abbr title="${longDate(day)}">${letter}</abbr></th>`;
   });
-  const rows = habits.map((habit) => {
+  const current = habits.filter((habit) => !archived(habit));
+  const rows = current.map((habit) => {
     const cells = dates.map((day) => {
-      const active = day >= habit.start;
-      const value = active ? amount(habit, day) : t("Antes do início");
-      const name = `${longDate(day)}, ${value}`;
+      const name = `${longDate(day)}, ${dayStatus(habit, day)}`;
+      const mark = isDue(habit, day) ? "·" : "";
       return `<td title="${name}"><span class="sr-only">${name}</span>
-        ${finished(habit, day) ? icon("check", 17) : "·"}</td>`;
+        ${finished(habit, day) ? icon("check", 17) : mark}</td>`;
     });
     return `<tr><th scope="row">${escapeText(habit.name)}</th>${cells.join("")}</tr>`;
   });

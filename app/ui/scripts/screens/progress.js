@@ -1,7 +1,14 @@
 function habitGoal(habit) {
-  return habit.unit === "once"
-    ? t("Meta: 1 vez por dia")
-    : t("Meta: {goal} por dia", { goal: `${habit.goal} ${unitLabel(habit, habit.goal)}` });
+  const { goal, days } = habit.plans.at(-1);
+  const text =
+    habit.unit === "once"
+      ? t("Meta: 1 vez por dia")
+      : t("Meta: {goal} por dia", { goal: `${goal} ${unitLabel(habit, goal)}` });
+  if (days === everyDay) {
+    return text;
+  }
+  const names = weekdayLabels().filter((_, index) => days & (1 << index));
+  return `${text} · ${names.join(", ")}`;
 }
 
 function habitTotal(habit, dates) {
@@ -14,14 +21,15 @@ function habitTotal(habit, dates) {
 
 // Each day is a vessel: empty, partly filled, or full with a check once the goal is met.
 function activityHistory(dates) {
-  const rows = habits.map((habit) => {
-    const eligible = dates.filter((day) => day >= habit.start);
+  const shown = habits.filter((habit) => dates.some((day) => isDue(habit, day)));
+  const rows = shown.map((habit) => {
+    const eligible = dates.filter((day) => isDue(habit, day));
     const cells = dates.map((day) => {
       const active = eligible.includes(day);
       const done = active && finished(habit, day);
       const value = active ? habit.logs[day] || 0 : 0;
-      const fill = Math.min(100, Math.round((value / habit.goal) * 100));
-      const title = `${longDate(day)} · ${active ? amount(habit, day) : t("Antes do início")}`;
+      const fill = Math.min(100, Math.round((value / goalOn(habit, day)) * 100));
+      const title = `${longDate(day)} · ${dayStatus(habit, day)}`;
       return `<span class="heat ${active ? "" : "inactive"} ${done ? "full" : ""}" data-day="${day}"
         style="--level:${fill}%" title="${title}">${done ? icon("check", 14) : ""}
         <span class="sr-only">${title}</span></span>`;
@@ -41,7 +49,7 @@ function activityHistory(dates) {
     return `<small data-day="${day}" class="${day === today ? "current" : ""}">${letter}
       <b>${Number(day.slice(-2))}</b></small>`;
   });
-  if (!habits.length) {
+  if (!shown.length) {
     return `<section class="panel history">${heading(t("Histórico por atividade"))}
       <p class="note">${t("O histórico aparece quando você cria um hábito.")}</p></section>`;
   }
@@ -84,7 +92,7 @@ function progress() {
   let reached = 0;
   let possible = 0;
   const bars = dates.map((day) => {
-    const planned = habits.filter((habit) => day >= habit.start);
+    const planned = habitsOn(day);
     const count = planned.filter((habit) => finished(habit, day)).length;
     reached += count;
     possible += planned.length;
@@ -96,14 +104,15 @@ function progress() {
     </div>`;
   });
   const list = tasks.filter((task) => dates.includes(task.day));
-  const previous = period === 7 ? loggedMinutes(recentDays(14).slice(0, 7)) : null;
-  return `<div class="page-title"><h1>${t("Progresso")}</h1>
-      <div class="segmented">
-        <button data-action="seven" aria-pressed="${period === 7}">${t("{count} dias", { count: 7 })}</button>
-        <button data-action="fourteen" aria-pressed="${period === 14}">${t("{count} dias", { count: 14 })}</button>
-      </div>
+  const previous = loggedMinutes(recentDays(period * 2).slice(0, period));
+  const periods = Object.entries({ seven: 7, fourteen: 14, thirty: 30 }).map(
+    ([action, count]) =>
+      `<button data-action="${action}" aria-pressed="${period === count}">${t("{count} dias", { count })}</button>`,
+  );
+  return `<div class="page-title beside-close"><h1>${t("Progresso")}</h1>
+      <div class="segmented" role="group" aria-label="${t("Intervalo")}">${periods.join("")}</div>
     </div>
-    <div class="split report">
+    <div class="split report ${period === 30 ? "long" : ""}">
       <section class="panel chart">
         ${heading(t("Hábitos concluídos"), `${reached} / ${possible}`)}
         <p>${dateRange(dates[0], today)}</p>
@@ -111,7 +120,7 @@ function progress() {
       </section>
       <section class="panel metric">${icon("clock", 24)}
         <h2>${t("Tempo registrado")}</h2><strong>${duration(loggedMinutes(dates))}</strong>
-        ${previous === null ? "" : `<p>${t("Semana anterior")}: ${duration(previous)}</p>`}
+        <p>${t("Período anterior")}: ${duration(previous)}</p>
       </section>
       <section class="panel metric">${icon("tasks", 24)}
         <h2>${t("Tarefas concluídas")}</h2>

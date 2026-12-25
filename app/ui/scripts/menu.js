@@ -1,7 +1,12 @@
 // One floating list serves every choice that is too long for buttons. It lives outside the screens,
 // so it stays open while a theme repaints them.
 const menu = document.querySelector("#menu");
-const menuContents = { theme: themeMenu, language: languageMenu };
+const menuContents = {
+  theme: themeMenu,
+  typography: typefaceMenu,
+  icons: iconMenu,
+  language: languageMenu,
+};
 let shownMenu = "";
 
 function menuButton(name, label, contents) {
@@ -33,6 +38,13 @@ function toggleMenu(name) {
   menuTrigger().setAttribute("aria-expanded", true);
   placeMenu();
   menu.querySelector('[aria-selected="true"]').focus();
+}
+
+// Shows the choice just made and keeps the focus on it.
+function refreshMenu(action) {
+  fillMenu();
+  placeMenu();
+  menu.querySelector(`[data-action="${action}"]`).focus();
 }
 
 function fillMenu() {
@@ -94,7 +106,9 @@ function neighborOption(options, current, key) {
   // A letter goes to the next name that starts with it.
   const following = [...options.slice(index + 1), ...options.slice(0, index + 1)];
   return following.find((option) =>
-    normalizeTerm(option.querySelector("b").textContent).startsWith(normalizeTerm(key)),
+    normalizeTerm(option.querySelector("b")?.textContent ?? option.title).startsWith(
+      normalizeTerm(key),
+    ),
   );
 }
 
@@ -122,3 +136,7 @@ document.addEventListener("pointerdown", (event) => {
   }
 });
 window.addEventListener("resize", closeMenu);
+
+// The page follows the color window of the system, and the list is redrawn once it closes.
+menu.addEventListener("input", (event) => saveAppearance({ iconColor: event.target.value }));
+menu.addEventListener("change", () => refreshMenu("icon-color"));

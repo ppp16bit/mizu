@@ -132,17 +132,15 @@ async function dropItem() {
 }
 
 function saveOrder(kind, sequence, moved) {
-  let name;
+  const list = kind === "habits" ? habits : tasks;
+  const { name } = list[moved];
+  // What is not on screen keeps its place in the shared list.
+  const slots = [...sequence].sort((a, b) => a - b);
+  const ordered = sequence.map((index) => list[index]);
+  slots.forEach((slot, index) => (list[slot] = ordered[index]));
   if (kind === "habits") {
-    name = habits[moved].name;
-    habits = sequence.map((index) => habits[index]);
     save("order_habits", { ids: habits.map((habit) => habit.id) });
   } else {
-    // Other days keep their places in the shared list.
-    name = tasks[moved].name;
-    const slots = [...sequence].sort((a, b) => a - b);
-    const ordered = sequence.map((index) => tasks[index]);
-    slots.forEach((slot, index) => (tasks[slot] = ordered[index]));
     manualDays.add(today);
     save("order_tasks", { ids: tasks.map((task) => task.id), day: today });
   }

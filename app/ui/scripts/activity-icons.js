@@ -85,51 +85,83 @@ function vector(key, weight = "regular") {
     ${activityPaths[key][weight]}</svg>`;
 }
 
-function symbolColor(item) {
-  return item.color || `var(--tint-${item.tone || 0})`;
+const iconStyles = { regular: "Outline", fill: "Solid", duotone: "Duotone", soft: "Soft" };
+
+// One style and one color for every activity. "auto" gives each one a tint of the atmosphere.
+function symbolColor({ tone = 0 }) {
+  const { iconColor } = appearance;
+  if (iconColor === "auto") {
+    return `var(--tint-${tone})`;
+  }
+  const accent = accents[iconColor];
+  return accent ? `hsl(${accent.hue} 72% 64%)` : iconColor;
 }
 
-function activityIcon(item) {
-  const key = item.symbol || "list-checks";
-  const style = item.style || "soft";
+function activityIcon(item, style = appearance.iconStyle) {
   const weight = style === "soft" ? "duotone" : style;
   return `<span class="activity-icon ${style}" style="--symbol-color:${symbolColor(item)}">
-    ${vector(key, weight)}</span>`;
+    ${vector(item.symbol || "list-checks", weight)}</span>`;
 }
 
-function iconField(item) {
-  formIcon = {
-    tone: item.tone,
-    symbol: item.symbol || "list-checks",
-    style: item.style || "soft",
-    color: item.color || "",
-  };
+function iconButton() {
+  const mark = `<span class="menu-mark">${activityIcon({ symbol: "drop" })}</span>`;
+  return menuButton("icons", t("Ícones"), `${mark} ${iconStyles[appearance.iconStyle]}`);
+}
+
+function iconMenu() {
+  const { iconStyle, iconColor } = appearance;
+  const samples = ["drop", "book-open", "barbell"];
+  const styles = Object.entries(iconStyles).map(([style, name]) => {
+    const icons = samples.map((symbol, tone) => activityIcon({ symbol, tone }, style));
+    const contents = `<span class="icon-samples">${icons.join("")}</span><b>${name}</b>`;
+    return menuOption(`iconStyle-${style}`, style === iconStyle, contents, 'class="icon-tile"');
+  });
+  const color = (action, name, selected, mark) =>
+    menuOption(action, selected, mark, `title="${name}" aria-label="${name}"`);
+  const custom = iconColor.startsWith("#");
+  const colors = [
+    color(
+      "iconColor-auto",
+      t("Automática"),
+      iconColor === "auto",
+      `<i class="color-sample">${swatches()}</i>`,
+    ),
+    ...Object.entries(accents).map(([key, { name, hue }]) =>
+      color(
+        `iconColor-${key}`,
+        t(name),
+        key === iconColor,
+        `<i style="background:hsl(${hue} 72% 64%)"></i>`,
+      ),
+    ),
+    color(
+      "icon-color",
+      t("Cor personalizada"),
+      custom,
+      `<i class="any-color" ${custom ? `style="background:${iconColor}"` : ""}>${icon("plus", 16)}</i>`,
+    ),
+  ];
+  return `<h3>${t("Estilo")}</h3>
+    <div class="icon-styles" role="group" aria-label="${t("Estilo")}">${styles.join("")}</div>
+    <h3>${t("Cor")}</h3>
+    <div class="accents" role="group" aria-label="${t("Cor")}">${colors.join("")}
+      <input type="color" tabindex="-1" aria-hidden="true" value="${custom ? iconColor : "#4288bf"}"></div>`;
+}
+
+function iconField({ tone, symbol = "list-checks" }) {
+  formIcon = { tone, symbol };
   return `<button type="button" class="option edit-symbol" data-action="form-icon">
     ${activityIcon(formIcon)} ${t("Alterar ícone")} ${icon("right")}</button>`;
 }
 
-function chooseDesign(item, callback) {
+function chooseSymbol({ tone, symbol }, callback) {
   onPick = callback;
-  iconDraft = {
-    tone: item.tone,
-    symbol: item.symbol || "list-checks",
-    style: item.style || "soft",
-    color: item.color || "",
-  };
+  iconDraft = { tone, symbol };
   picker.innerHTML = `<div class="sheet">
     <div class="section-title"><h2 id="picker-title">${t("Escolher ícone")}</h2>
       <button type="button" class="icon-button" data-dismiss aria-label="${t("Fechar")}">${icon("close")}</button>
     </div>
-    <div class="icon-preview">
-      <div class="selected-symbol"></div>
-      <div>
-        <button type="button" class="auto-color">${t("Automática")}</button>
-        <label class="custom-color">${t("Cor")}
-          <input type="color" aria-label="${t("Cor personalizada")}" value="${item.color || "#4288bf"}">
-        </label>
-      </div>
-    </div>
-    ${choices("style", { regular: "Outline", fill: "Solid", duotone: "Duotone", soft: "Soft" }, iconDraft.style)}
+    <div class="selected-symbol"></div>
     <div class="fields">
       <input type="search" placeholder="${t("Buscar ícone")}" aria-label="${t("Buscar ícone")}">
       <select aria-label="${t("Categoria de ícones")}"><option value="">${t("Todas")}</option>
@@ -171,18 +203,9 @@ function updatePicker() {
       .join("") || `<p>${t("Nenhum ícone encontrado. Tente outra categoria ou busca.")}</p>`;
   picker.querySelector(".selected-symbol").innerHTML =
     activityIcon(iconDraft) + t(iconNames[iconDraft.symbol]);
-  picker.querySelector(".auto-color").setAttribute("aria-pressed", !iconDraft.color);
-  for (const button of picker.querySelectorAll("[data-choice]")) {
-    button.setAttribute("aria-pressed", button.value === iconDraft.style);
-  }
 }
 
-picker.addEventListener("input", (event) => {
-  if (event.target.type === "color") {
-    iconDraft.color = event.target.value;
-  }
-  updatePicker();
-});
+picker.addEventListener("input", updatePicker);
 
 picker.addEventListener("click", (event) => {
   const button = event.target.closest("button");
@@ -198,26 +221,18 @@ picker.addEventListener("click", (event) => {
     onPick(iconDraft);
     return;
   }
-  if (button.dataset.symbol) {
-    iconDraft.symbol = button.dataset.symbol;
-  } else if (button.dataset.choice === "style") {
-    iconDraft.style = button.value;
-  } else if (button.classList.contains("auto-color")) {
-    iconDraft.color = "";
-  }
+  iconDraft.symbol = button.dataset.symbol;
   updatePicker();
-  if (button.dataset.symbol) {
-    picker.querySelector('[data-symbol="' + iconDraft.symbol + '"]').focus({ preventScroll: true });
-  }
+  picker.querySelector(`[data-symbol="${iconDraft.symbol}"]`).focus({ preventScroll: true });
 });
 
 function editFormIcon() {
-  chooseDesign(formIcon, (design) => {
-    formIcon = design;
-    dialog.querySelector(".edit-symbol .activity-icon").outerHTML = activityIcon(design);
+  chooseSymbol(formIcon, (chosen) => {
+    formIcon = chosen;
+    dialog.querySelector(".edit-symbol .activity-icon").outerHTML = activityIcon(chosen);
     const current = dialog.querySelector(".record .activity-icon");
     if (current) {
-      current.outerHTML = activityIcon(design);
+      current.outerHTML = activityIcon(chosen);
     }
   });
 }

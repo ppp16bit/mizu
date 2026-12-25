@@ -94,19 +94,61 @@ async function leftovers(page, code) {
   await read("new");
   await open("add-habit");
   await close();
+  // An archived habit, one with chosen days, a weekly task and three left from earlier.
+  await page.evaluate(() => {
+    changePlan(habits[1], { days: 1 });
+    changePlan(habits[2], { active: false });
+    repeatTask(tasks[4], { days: 8, monthDay: 0 }, tasks[4].day);
+    for (const task of tasks.slice(1, 4)) {
+      task.day = shift(today, -2);
+    }
+    tasks.push({ ...tasks[1], id: newId() });
+  });
+  for (const screen of ["hoje", "progresso", "agenda"]) {
+    await page.evaluate((screen) => {
+      history.replaceState(null, "", `#caderno/${screen}`);
+      navigate();
+    }, screen);
+    await read(`changed ${screen}`);
+  }
+  await page.evaluate(() => habitLibrary());
+  await read("habit library");
+  for (const action of ["habit-2", "habit-0", "erase-0"]) {
+    await page.evaluate((action) => handleItem(action), action);
+    await read(action);
+  }
+  await page.evaluate(() => handleItem("edit-4"));
+  await page.evaluate(() => {
+    for (const item of dialog.querySelectorAll("[hidden]")) {
+      item.hidden = false;
+    }
+  });
+  await read("repeating task");
+  await close();
+  await page.evaluate(() => {
+    chosenCopy = undefined;
+    const records = { habits, tasks, series, manualDays: [] };
+    return openCopy(
+      new File([JSON.stringify({ app: "mizu", version: 2, day: today, records })], "copy.json"),
+    );
+  });
+  await read("copy");
+  await close();
+  await go(page, "#lago/hoje");
   await open("log-0");
   await open("form-icon");
   await close();
-  await close();
-  await page.evaluate(() => iconLibrary());
-  await read("icon library");
   await close();
   await openSettings(page);
   await open("menu-theme");
   await close();
   await open("menu-language");
   await close();
-  await open("customize-prism");
+  await open("menu-typography");
+  await close();
+  await open("menu-icons");
+  await close();
+  await open("customize");
   await page.locator('[data-choice="background"][value="horizon"]').click();
   await read("no picture");
   return [...found];

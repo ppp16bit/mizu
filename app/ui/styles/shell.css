@@ -39,6 +39,12 @@ nav {
   justify-content: space-between;
   position: relative;
   z-index: 3;
+  /* The title of the page shares this row. */
+  pointer-events: none;
+}
+
+.bar > * {
+  pointer-events: auto;
 }
 
 .tools {
@@ -80,10 +86,14 @@ nav svg {
   overflow-x: clip;
 }
 
-/* Phones only: wider screens keep the add buttons beside each list. */
 .create {
-  display: none;
+  flex: none;
+  width: 48px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
+
 /* Stays in place while the page scrolls, like the dock. */
 .settings-link {
   position: fixed;
@@ -266,16 +276,38 @@ nav svg {
   }
 
   main {
-    padding-bottom: calc(164px + env(safe-area-inset-bottom));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
 
   nav {
     position: fixed;
-    top: auto;
     bottom: calc(14px + env(safe-area-inset-bottom));
-    width: min(390px, 100% - 24px);
-    padding: 5px;
-    justify-content: space-around;
+  }
+
+  nav a {
+    min-height: 46px;
+    padding: 0 14px;
+  }
+
+  .settings-link {
+    top: calc(13px + var(--title-bar, 0px));
+  }
+
+  #toast {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: max-content;
+  }
+}
+/* A narrow window with a mouse keeps the same dock, without the symbols. */
+@media (max-width: 600px) {
+  nav a svg {
+    display: none;
+  }
+}
+/* Fingers get larger targets that fill the width, and so do windows too narrow for a single line. */
+@media (max-width: 760px) and (pointer: coarse), (max-width: 430px) {
+  nav {
+    width: min(410px, 100% - 24px);
     border-radius: 32px;
   }
 
@@ -292,25 +324,5 @@ nav svg {
     display: block;
     width: 20px;
     height: 20px;
-  }
-
-  .create {
-    display: inline-flex;
-    position: fixed;
-    left: 50%;
-    bottom: calc(88px + env(safe-area-inset-bottom));
-    translate: -50%;
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-  }
-
-  .settings-link {
-    top: calc(13px + var(--title-bar, 0px));
-  }
-
-  #toast {
-    bottom: calc(154px + env(safe-area-inset-bottom));
-    width: max-content;
   }
 }

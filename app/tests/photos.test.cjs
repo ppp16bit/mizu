@@ -102,14 +102,14 @@ async function checkModes(page) {
   await page.locator("[value=horizon]").click();
   await page.locator("dialog input[type=file]").setInputFiles(await squarePicture(page));
   const seen = new Set();
-  for (const mode of ["horizon", "tide", "reed", "sumi"]) {
+  for (const mode of ["horizon", "sumi"]) {
     await page.locator(`[value=${mode}]`).click();
     const canvas = await rendered(page, `.stage .${mode}`);
     await painted(page);
     seen.add(await canvas.evaluate((element) => element.toDataURL()));
     assert.equal(await height(), initial);
   }
-  assert.equal(seen.size, 4);
+  assert.equal(seen.size, 2);
   await page.locator("[data-apply]").click();
   await openToday(page);
   await reload(page);
@@ -123,13 +123,88 @@ async function checkModes(page) {
   assert.equal(await page.locator(".photo").count(), 0);
 
   // Pictures saved in a mode that no longer exists continue in Horizon.
-  await page.evaluate((key) => {
-    localStorage.setItem(key, JSON.stringify({ ...appearance, mode: "gallery", zoom: 60 }));
-  }, storageKey);
-  await reload(page);
-  await rendered(page, "#app .horizon");
-  assert.ok(await page.isHidden("#warning"));
-  assert.equal(await page.evaluate(() => appearance.zoom), 100);
+  for (const mode of ["gallery", "tide", "reed", "mizue", "riso"]) {
+    await page.evaluate(
+      ([key, mode]) => {
+        localStorage.setItem(key, JSON.stringify({ ...appearance, mode, zoom: 60 }));
+      },
+      [storageKey, mode],
+    );
+    await reload(page);
+    await rendered(page, "#app .horizon");
+    assert.ok(await page.isHidden("#warning"));
+    assert.equal(await page.evaluate(() => appearance.zoom), 100);
+  }
+}
+
+// Sumi changes the material and keeps the drawing where it was. What it leaves bare is the page.
+async function checkInk(page) {
+  const results = await page.evaluate(() => {
+    const picture = newCanvas(300, 200);
+    const context = picture.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, 300, 200);
+    context.fillStyle = "#1c3f7a";
+    context.fillRect(100, 60, 100, 80);
+    const paint = (theme) => {
+      const output = newCanvas(300, 200);
+      output.getContext("2d").drawImage(picture, 0, 0);
+      const settings = {
+        ...appearance,
+        source: "image",
+        hues: [215, 215, 215, 215],
+        mode: "sumi",
+        theme,
+      };
+      paintTheme(settings);
+      paintPicture(output.getContext("2d"), settings, 1);
+      return output.getContext("2d").getImageData(0, 0, 300, 200).data;
+    };
+    // Average opacity of a small square, inside the figure and outside of it.
+    const opacity = (data, left, top) => {
+      let sum = 0;
+      for (let y = top; y < top + 20; y++) {
+        for (let x = left; x < left + 20; x++) {
+          sum += data[(y * 300 + x) * 4 + 3];
+        }
+      }
+      return sum / 400 / 255;
+    };
+    const found = {};
+    for (const theme of ["paper", "ink"]) {
+      const data = paint(theme);
+      const again = paint(theme);
+      found[theme] = {
+        figure: opacity(data, 140, 90),
+        ground: opacity(data, 20, 20),
+        repeats: data.every((value, index) => value === again[index]),
+      };
+    }
+    return found;
+  });
+  for (const [name, { figure, ground, repeats }] of Object.entries(results)) {
+    const [painted, bare] = name === "paper" ? [figure, ground] : [ground, figure];
+    assert.ok(painted > 0.75, `${name} covers with ${painted}`);
+    assert.ok(bare < 0.5, `${name} leaves ${bare}`);
+    assert.ok(repeats, `${name} paints the same again`);
+  }
+}
+
+// A choice made while the picture is being prepared waits for it instead of losing it.
+async function checkSlowPicture(page) {
+  await openAtmosphere(page);
+  await page.locator("[value=horizon]").click();
+  await page.evaluate(() => {
+    const read = readPhoto;
+    window.readPhoto = async (file) => {
+      await new Promise((done) => setTimeout(done, 600));
+      return read(file);
+    };
+  });
+  await page.locator("dialog input[type=file]").setInputFiles(await squarePicture(page));
+  await page.locator("[value=sumi]").click();
+  await rendered(page, ".stage .sumi");
+  assert.equal(await page.isDisabled("[data-apply]"), false);
 }
 
 async function checkInvalidSettings(page) {
@@ -276,6 +351,8 @@ describe("personal images", { concurrency: 2 }, () => {
   const cases = {
     "edits on a true preview of Hoje": checkEditor,
     "offers distinct modes in a steady window": checkModes,
+    "paints without moving the drawing": checkInk,
+    "keeps a picture chosen just before a mode": checkSlowPicture,
     "falls back when stored settings are invalid": checkInvalidSettings,
     "applies and stores each effect": checkEffects,
     "dissolves the texture with the picture": checkTextureFade,

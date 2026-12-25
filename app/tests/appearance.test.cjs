@@ -85,7 +85,7 @@ async function exerciseAppearance(page) {
     mimeType: "image/jpeg",
     buffer: Buffer.from("invalid"),
   });
-  await page.waitForSelector("dialog input[type=file]:enabled", { state: "attached" });
+  await page.waitForSelector("dialog .parameters:not([inert])");
   assert.match(await page.innerText(".feedback"), /Não foi possível/);
   await file.setInputFiles(await imageFixture(page, "#ff3355"));
   await page.locator(".stage .horizon").waitFor();
@@ -145,20 +145,43 @@ async function exerciseIcons(page) {
   assert.match(await picker.innerText(), /Nenhum ícone/);
   await search.fill("musica");
   await picker.locator("[data-symbol=music-notes]").click();
-  for (const style of ["regular", "soft", "duotone", "fill"]) {
-    await picker.locator(`[value="${style}"]`).click();
-    assert.equal(await picker.locator(`.selected-symbol .${style}`).count(), 1);
-  }
-  await picker.locator("[type=color]").fill("#dd1188");
+  assert.match(await picker.locator(".selected-symbol").innerText(), /Música/);
   await picker.locator("[data-select]").click();
-  assert.match(await open.innerHTML(), /#dd1188/);
-  assert.equal(await open.locator(".fill").count(), 1);
+  assert.notEqual(await open.innerHTML(), before);
+  // The symbol belongs to one activity only.
   assert.equal(await page.locator('[data-action="symbol-1"]').innerHTML(), before);
-  await page.locator('[data-action="taskIcon-0"]').click();
-  await picker.locator("[data-symbol=coffee]").click();
-  await picker.locator("[value=regular]").click();
-  await picker.locator("[data-select]").click();
-  assert.equal(await page.locator('[data-action="taskIcon-0"] .regular').count(), 1);
+
+  // The style and the color belong to all of them.
+  const drawn = () =>
+    page.evaluate(() => {
+      const icons = [...app.querySelectorAll(".activity-icon")];
+      const read = (icon) => [icon.classList[1], icon.style.getPropertyValue("--symbol-color")];
+      return [...new Set(icons.map((icon) => read(icon).join(" ")))];
+    });
+  assert.ok((await drawn()).every((look) => look.startsWith("soft var(--tint-")));
+  await openSettings(page);
+  await page.locator("[data-action=menu-icons]").click();
+  for (const style of ["regular", "duotone", "soft", "fill"]) {
+    await page.locator(`[data-action=iconStyle-${style}]`).click();
+    assert.equal(await page.evaluate(() => document.activeElement.ariaSelected), "true");
+  }
+  await page.locator("[data-action=iconColor-green]").click();
+  await openToday(page);
+  assert.deepEqual(await drawn(), ["fill hsl(145 72% 64%)"]);
+  await openSettings(page);
+  await page.locator("[data-action=menu-icons]").click();
+  await page.locator("#menu input[type=color]").evaluate((input) => {
+    input.value = "#dd1188";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  assert.equal(
+    await page.locator("[data-action=icon-color]").getAttribute("aria-selected"),
+    "true",
+  );
+  await reload(page);
+  await go(page, "#caderno/hoje");
+  assert.deepEqual(await drawn(), ["fill #dd1188"]);
 }
 
 async function exerciseLayout(page) {
@@ -169,7 +192,8 @@ async function exerciseLayout(page) {
   await click("[data-action=prev-day]");
   assert.match(await page.innerText(".selected-day"), /16 de junho/);
   await click(".settings-link");
-  await click("[data-action=typography-hybrid]");
+  await choose(page, "typography", "typography-hybrid");
+  await page.keyboard.press("Escape");
   await reload(page);
   await page.evaluate(() => document.fonts.ready);
   assert.match(
@@ -216,15 +240,19 @@ async function exerciseRecords(page) {
 
   await page.locator('nav a[href$="/progresso"]').click();
   assert.equal(await page.locator(".chart .count").innerText(), "16 / 28");
-  assert.match(await page.locator(".report").innerText(), /Semana anterior: 6h 45min/);
+  assert.match(await page.locator(".report").innerText(), /Período anterior: 6h 45min/);
   await page.locator("[data-action=fourteen]").click();
-  assert.doesNotMatch(await page.locator(".report").innerText(), /Semana anterior/);
+  assert.match(await page.locator(".report").innerText(), /Período anterior: 0min/);
   assert.equal(await page.locator(".history .heat").count(), 14 * 4);
   // A check marks exactly the days counted beside each activity.
   for (const row of await page.locator(".history-row:not(.axis)").all()) {
     const reached = Number(await row.locator(".reached b").innerText());
     assert.equal(await row.locator(".heat.full svg").count(), reached);
   }
+
+  await page.locator("[data-action=thirty]").click();
+  assert.equal(await page.locator(".history .heat").count(), 30 * 4);
+  assert.equal(await page.locator(".history .heat.inactive").count(), 16 * 4);
 
   await page.locator('nav a[href$="/agenda"]').click();
   await page.locator("[data-action=month]").click();
@@ -452,8 +480,10 @@ async function checkMenus(page) {
 async function checkTypefaces(page) {
   await openSettings(page);
   const keys = await page.evaluate(() => Object.keys(typefaces));
+  await page.locator("[data-action=menu-typography]").click();
   for (const key of keys) {
-    await page.locator(`[data-action=typography-${key}]`).click();
+    // The list stays open, so the families can be compared on the page.
+    await page.locator(`#menu [data-action=typography-${key}]`).click();
     const { family, name } = await page.evaluate(async () => {
       await document.fonts.ready;
       return {
@@ -492,13 +522,11 @@ async function checkSettingsHeader(page) {
 
 async function checkBackground(page) {
   await openSettings(page);
-  const effect = page.locator("[data-action=effect-halftone]");
+  const effect = page.locator("[data-choice=effect][value=halftone]");
   const input = page.locator("[data-import]");
-  const customize = page.locator("[data-action=customize-image]");
+  const customize = page.locator("[data-action=customize]");
   const shown = page.locator("[data-choice=background][aria-pressed=true]");
-  assert.equal(await effect.count(), 0);
-  assert.equal(await customize.count(), 0);
-  await page.locator("[data-action=customize-prism]").click();
+  await customize.click();
   assert.equal(await shown.innerText(), "Prism");
   await page.keyboard.press("Escape");
 
@@ -506,11 +534,15 @@ async function checkBackground(page) {
   await input.setInputFiles(broken);
   await page.getByText(/Não foi possível abrir a imagem/).waitFor();
   await input.setInputFiles(await imageFixture(page, "#ff3355"));
+  await page.getByText(/Imagem aplicada/).waitFor();
+  await customize.click();
+  await page.locator("[data-panel=effect]").click();
   await effect.click();
+  await page.locator("[data-apply]").click();
   // Another picture keeps the effect.
   await input.setInputFiles(await imageFixture(page, "#3355ff"));
   await page.getByText(/Imagem aplicada/).waitFor();
-  assert.equal(await effect.getAttribute("aria-pressed"), "true");
+  assert.equal(await page.evaluate(() => appearance.effect), "halftone");
   assert.equal(await page.locator("main .photo").count(), 0);
   // WebKit draws the file input past its box, so widen it here to prove that it stays contained.
   await input.evaluate((element) => (element.style.width = "400px"));
@@ -527,7 +559,8 @@ async function checkBackground(page) {
   await page.locator("[data-apply]").click();
   // A stored picture stays one step away while the Prism is in use.
   await customize.click();
-  assert.equal(await shown.innerText(), "Horizon");
+  assert.equal(await shown.innerText(), "Prism");
+  await page.locator("[data-choice=background][value=horizon]").click();
   await page.locator("[data-apply]").click();
   await openToday(page);
   await page.locator("main .photo").waitFor();

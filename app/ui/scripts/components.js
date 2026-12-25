@@ -39,11 +39,10 @@ function header() {
     .join("");
   return `<header class="bar">
     <div class="dock">
-      <nav class="glass" aria-label="${t("Principal")}">${links}</nav>
+      <nav class="glass" aria-label="${t("Principal")}">${links}
+        <button class="create" data-action="new" aria-label="${t("Novo hábito ou tarefa")}"
+          title="${t("Novo hábito ou tarefa")}">${icon("plus", 20)}</button></nav>
     </div>
-    <button class="create glass" data-action="new" aria-label="${t("Novo hábito ou tarefa")}">
-      ${icon("plus", 22)}
-    </button>
     <div class="tools">
       ${settingsLink()}
     </div>
@@ -81,7 +80,41 @@ function taskList(day, planning = false) {
   return `<section class="panel tasks">
     ${heading(t("Tarefas"), list.length ? `${completed(list)} / ${list.length}` : "", add)}
     ${rows ? `<ul>${rows}</ul>` : empty}
+    ${planning ? "" : earlierList()}
   </section>`;
+}
+
+const earlierLimit = 3;
+let showAllEarlier = false;
+
+function earlierList() {
+  const list = earlierTasks();
+  if (!list.length) {
+    return "";
+  }
+  const shown = showAllEarlier ? list : list.slice(0, earlierLimit);
+  const rows = shown.map((task) => {
+    const index = tasks.indexOf(task);
+    const name = escapeText(task.name);
+    const bring = t("Trazer {name} para hoje", { name });
+    return `<li class="task" style="--symbol-color:${symbolColor(task)}">
+      <button class="checkbox" role="checkbox" aria-checked="false" aria-label="${name}"
+        data-action="task-${index}"><span></span></button>
+      <button class="task-title" data-action="edit-${index}" aria-label="${t("Editar tarefa {name}", { name })}">
+        <span>${name}</span><time>${dateText(task.day, { day: "numeric", month: "short" })}</time></button>
+      <button class="icon-button" data-action="move-${index}-${today}" aria-label="${bring}"
+        title="${bring}">${icon("later")}</button>
+    </li>`;
+  });
+  const more =
+    list.length > shown.length
+      ? `<button class="plain" data-action="all-earlier">${t("Mostrar todas ({count})", { count: list.length })}</button>`
+      : "";
+  return `<div class="earlier">
+    <div class="earlier-title"><h3>${t("Ficou de antes")}</h3>
+      ${list.length > 1 ? `<button class="plain" data-action="bring-earlier">${t("Trazer tudo para hoje")}</button>` : ""}
+    </div>
+    <ul>${rows.join("")}</ul>${more}</div>`;
 }
 
 // One segment per activity, so the trail never suggests more precision than the count.
@@ -97,18 +130,20 @@ function dayTrail(done, total) {
 function habitMeter(habit) {
   if (habit.unit === "once") {
     const week = recentDays(7).map(
-      (day) => `<i class="${finished(habit, day) ? "filled" : ""}"></i>`,
+      (day) =>
+        `<i class="${finished(habit, day) ? "filled" : isDue(habit, day) || day === today ? "" : "off"}"></i>`,
     );
     return `<span class="week" aria-hidden="true" title="${t("Últimos 7 dias")}">${week.join("")}</span>`;
   }
   const value = habit.logs[today] || 0;
-  const steps = Math.ceil(habit.goal / habit.step);
+  const goal = goalOn(habit, today);
+  const steps = Math.ceil(goal / habit.step);
   if (habit.unit === "minutes" || steps > 12) {
-    const percent = Math.min(100, (value / habit.goal) * 100);
+    const percent = Math.min(100, (value / goal) * 100);
     return `<span class="meter" aria-hidden="true"><i style="width:${percent}%"></i></span>`;
   }
   const segments = Array.from({ length: steps }, (_, index) => {
-    const size = Math.min(habit.step, habit.goal - index * habit.step);
+    const size = Math.min(habit.step, goal - index * habit.step);
     const fill = Math.max(0, Math.min(100, ((value - index * habit.step) / size) * 100));
     return `<span class="meter" style="flex-grow:${size}"><i style="width:${fill}%"></i></span>`;
   });
@@ -119,7 +154,7 @@ function habitCard(habit, index) {
   const done = finished(habit);
   const value = habit.logs[today] || 0;
   const name = escapeText(habit.name);
-  const increment = Math.min(habit.step, habit.goal - value);
+  const increment = Math.min(habit.step, goalOn(habit, today) - value);
   const step = habit.unit === "once" ? "" : `${increment} ${unitLabel(habit, increment)}`;
   const quick = habit.unit === "once" || (concept === "mare" && !done);
   const action = quick ? "step" : "log";
@@ -150,13 +185,18 @@ function habitCard(habit, index) {
 }
 
 function habitList() {
-  const count = habits.filter((habit) => finished(habit)).length;
+  const due = habitsOn(today);
+  const count = due.filter((habit) => finished(habit)).length;
+  const cards = due.map((habit) => habitCard(habit, habits.indexOf(habit)));
+  const nothing = habits.some((habit) => !archived(habit))
+    ? t("Nenhum hábito para hoje.")
+    : t("Nenhum hábito ainda.");
   const add = actionButton("add-habit", t("Adicionar hábito"), "plus");
-  const empty = `<div class="panel empty"><p>${t("Nenhum hábito ainda.")}</p>
+  const empty = `<div class="panel empty"><p>${nothing}</p>
     <button class="plain" data-action="add-habit">${icon("plus")} ${t("Criar hábito")}</button></div>`;
   return `<section class="habits">
-    ${heading(t("Hábitos"), habits.length ? `${count} / ${habits.length}` : "", add)}
-    ${habits.length ? `<div class="tiles">${habits.map(habitCard).join("")}</div>` : empty}
+    ${heading(t("Hábitos"), due.length ? `${count} / ${due.length}` : "", add)}
+    ${due.length ? `<div class="tiles">${cards.join("")}</div>` : empty}
   </section>`;
 }
 

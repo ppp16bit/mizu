@@ -28,7 +28,7 @@ tbody th,
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  margin: -8px 0 16px;
+  margin: 0 0 12px;
 }
 
 .period h2 {
@@ -509,8 +509,7 @@ tbody th,
   }
 
   .period {
-    margin-top: -10px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     gap: 4px;
   }
 

@@ -179,6 +179,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   flex: 1;
+  /* Cards share spare height only up to a point beside a long list of tasks. */
+  grid-auto-rows: minmax(min-content, 116px);
 }
 
 .tide-grid .habit-info {
@@ -273,7 +275,7 @@
 
 .journal-grid .tiles {
   flex: 1;
-  grid-template-rows: 1fr 1fr auto;
+  grid-template-rows: repeat(2, minmax(min-content, 200px));
 }
 
 .journal-grid .task + .task {

@@ -7,6 +7,7 @@ const palettes = {
 };
 
 const defaults = {
+  theme: "paper",
   typography: "mono",
   glass: "liquid",
   paperTheme: "atmosphere",
@@ -38,9 +39,36 @@ const defaults = {
   strength: 100,
   accent: "auto",
   particles: "snow",
+  iconStyle: "soft",
+  iconColor: "auto",
   image: "",
   hues: [],
 };
+
+// One look for the whole app. The picture and the Prism belong to each layout.
+const sharedSettings =
+  "theme paperTheme inkTheme accent typography glass particles iconStyle iconColor".split(" ");
+
+function splitAppearance(settings) {
+  const { true: shared, false: own } = Object.groupBy(Object.entries(settings), ([key]) =>
+    sharedSettings.includes(key),
+  );
+  return { shared: Object.fromEntries(shared ?? []), own: Object.fromEntries(own ?? []) };
+}
+
+function storedAppearance(layout) {
+  const own = JSON.parse(localStorage.getItem(`mizu.appearance.${layout}`));
+  let shared = JSON.parse(localStorage.getItem("mizu.appearance"));
+  if (!shared) {
+    // Each layout once had its own look. The one in use last becomes the look of the app.
+    const last = JSON.parse(localStorage.getItem(`mizu.appearance.${savedLayout()}`));
+    shared = last && splitAppearance(last).shared;
+    if (shared) {
+      localStorage.setItem("mizu.appearance", JSON.stringify(shared));
+    }
+  }
+  return (own || shared) && { ...own, ...shared };
+}
 
 const ranges = {
   count: [2, 4],
@@ -74,8 +102,6 @@ const accents = {
 
 const photoModes = {
   horizon: "Horizon",
-  tide: "Tide",
-  reed: "Reed",
   sumi: "Sumi",
   essence: "Essence",
 };
@@ -113,7 +139,7 @@ function rememberLayout(layout) {
 }
 
 function readAppearance(layout) {
-  const initial = { ...defaults, theme: concepts[layout].theme };
+  const initial = { ...defaults };
   if (layout === "caderno") {
     initial.palette = "Musgo";
     initial.distribution = "islands";
@@ -122,18 +148,18 @@ function readAppearance(layout) {
     initial.distribution = "orbit";
   }
   try {
-    const stored = localStorage.getItem(`mizu.appearance.${layout}`);
+    const stored = storedAppearance(layout);
     if (!stored) {
       return initial;
     }
     // Options added after a save start from their initial value.
-    const saved = { ...initial, ...JSON.parse(stored) };
+    const saved = { ...initial, ...stored };
     // Glass was once a switch.
     if (typeof saved.glass === "boolean") {
       saved.glass = saved.glass ? "liquid" : "opaque";
     }
     // These modes were replaced. Their pictures continue in Horizon, which starts at full size.
-    if (["spotlight", "ambient", "gallery"].includes(saved.mode)) {
+    if (["spotlight", "ambient", "gallery", "tide", "reed", "mizue", "riso"].includes(saved.mode)) {
       saved.mode = "horizon";
       saved.zoom = Math.max(saved.zoom, 100);
     }
@@ -148,6 +174,7 @@ function readAppearance(layout) {
       effect: Object.keys(photoEffects),
       particles: Object.keys(particleKinds),
       accent: ["auto", ...Object.keys(accents)],
+      iconStyle: Object.keys(iconStyles),
     };
     for (const [key, allowed] of Object.entries(choices)) {
       if (!allowed.includes(saved[key])) {
@@ -166,6 +193,10 @@ function readAppearance(layout) {
       }
     }
     if (
+      !(
+        ["auto", ...Object.keys(accents)].includes(saved.iconColor) ||
+        /^#[0-9a-f]{6}$/i.test(saved.iconColor)
+      ) ||
       !Array.isArray(saved.hues) ||
       ![0, 4].includes(saved.hues.length) ||
       !saved.hues.every((value) => Number.isInteger(value) && value >= 0 && value < 360) ||
@@ -184,7 +215,9 @@ function readAppearance(layout) {
 function saveAppearance(changes) {
   appearance = { ...appearance, ...changes };
   try {
-    localStorage.setItem(`mizu.appearance.${concept}`, JSON.stringify(appearance));
+    const { shared, own } = splitAppearance(appearance);
+    localStorage.setItem("mizu.appearance", JSON.stringify(shared));
+    localStorage.setItem(`mizu.appearance.${concept}`, JSON.stringify(own));
     storageWarning = "";
   } catch {
     storageWarning = t("Sem espaço ou acesso ao armazenamento. Alterações válidas só nesta aba.");

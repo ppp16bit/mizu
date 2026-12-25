@@ -38,8 +38,49 @@ function formActions(label) {
     <button class="primary submit" type="submit">${label}</button>`;
 }
 
+// A set of small buttons that behaves as radio buttons or check boxes.
+function toggles(type, name, legend, options, isChosen) {
+  const buttons = options.map(
+    ([value, label]) => `<label><input type="${type}" name="${name}" value="${value}"
+      ${isChosen(value) ? "checked" : ""}><span>${label}</span></label>`,
+  );
+  return `<fieldset class="toggles pick-${name}"><legend>${legend}</legend>
+    <div>${buttons.join("")}</div></fieldset>`;
+}
+
+function weekdayToggles(days) {
+  const options = weekdayLabels().map((label, index) => [1 << index, label]);
+  return toggles("checkbox", "days", t("Dias da semana"), options, (bit) => days & bit);
+}
+
+function chosenDays(form) {
+  return new FormData(form).getAll("days").reduce((days, bit) => days | bit, 0);
+}
+
+function repeatFields(task, day) {
+  const item = seriesOf(task);
+  const repeat = item ? (item.days ? "weekly" : "monthly") : "none";
+  const options = [
+    ["none", t("Não repete")],
+    ["weekly", t("Toda semana")],
+    ["monthly", t("Todo mês")],
+  ];
+  return `<div class="repeating" ${item ? "hidden" : ""}>
+    ${toggles("radio", "repeat", t("Repetir"), options, (value) => value === repeat)}
+    <div class="weekly" ${repeat === "weekly" ? "" : "hidden"}>
+      ${weekdayToggles(item?.days || weekdayBit(day))}</div></div>`;
+}
+
 function taskForm(index, time = "") {
   const task = tasks[index];
+  const day = task?.day || activeDay();
+  const scopes = [
+    ["one", t("Só nesta")],
+    ["next", t("Nesta e nas próximas")],
+  ];
+  const scope = seriesOf(task)
+    ? toggles("radio", "scope", t("Mudar"), scopes, (value) => value === "one")
+    : "";
   openDialog(
     task ? t("Editar tarefa") : t("Nova tarefa"),
     `
@@ -48,39 +89,106 @@ function taskForm(index, time = "") {
       ${iconField(task || { tone: tasks.length % 4 })}
       <div class="fields">
         <label>${t("Data")}
-          <input name="date" type="date" required min="1900-01-01" max="9999-12-31"
-            value="${task?.day || activeDay()}">
+          <input name="date" type="date" required min="1900-01-01" max="9998-12-31" value="${day}">
         </label>
         <label>${t("Hora (opcional)")}<input name="time" type="time" value="${task?.time || time}"></label>
       </div>
+      ${scope}
+      ${repeatFields(task, day)}
       ${formActions(task ? t("Salvar alterações") : t("Criar tarefa"))}
+      ${task ? `<div class="form-extra"><button type="button" class="plain" data-action="remove-${index}">${t("Apagar tarefa")}</button></div>` : ""}
     </form>`,
   );
 }
 
-function habitForm() {
+function goalField(unit, goal) {
+  return `<label ${unit === "once" ? "hidden" : ""}>${t("Meta")}<input name="goal" type="number"
+    inputmode="numeric" min="1" max="999" value="${goal}" required ${unit === "once" ? "disabled" : ""}></label>`;
+}
+
+function habitForm(index) {
+  const habit = habits[index];
+  const plan = habit?.plans.at(-1) ?? { days: everyDay, goal: 1 };
+  const unitNames = { once: "Feito ou não", minutes: "Minutos", pages: "Páginas", times: "Vezes" };
+  const options = Object.entries(unitNames).map(
+    ([value, name]) => `<option value="${value}">${t(name)}</option>`,
+  );
+  // Records already use the unit, so it only can be chosen for a new habit.
+  const unit = habit
+    ? `<p>${t("Registro diário")}: ${t(unitNames[habit.unit])}</p>`
+    : `<label>${t("Registro diário")}<select name="unit">${options.join("")}</select></label>`;
+  const day = dateText(today, { day: "numeric", month: "long" });
+  const extra = habit
+    ? `<div class="form-extra">
+        <button type="button" class="plain" data-action="archive-${index}">${archived(habit) ? t("Desarquivar") : t("Arquivar")}</button>
+        <button type="button" class="plain" data-action="erase-${index}">${t("Apagar")}</button></div>`
+    : "";
   openDialog(
-    t("Novo hábito"),
+    habit ? t("Editar hábito") : t("Novo hábito"),
     `
-    <form data-kind="habit">
-      ${titleInput(t("Ex.: Praticar inglês"))}
-      ${iconField({ symbol: "drop", tone: habits.length % 4 })}
-      <div class="fields">
-        <label>${t("Registro diário")}
-          <select name="unit">
-            <option value="once">${t("Feito ou não")}</option>
-            <option value="minutes">${t("Minutos")}</option>
-            <option value="pages">${t("Páginas")}</option>
-            <option value="times">${t("Vezes")}</option>
-          </select>
-        </label>
-        <label hidden>${t("Meta")}<input name="goal" type="number" inputmode="numeric"
-          min="1" max="999" value="1" required disabled></label>
-      </div>
-      <p class="note">${t("A partir de hoje, {day}.", { day: dateText(today, { day: "numeric", month: "long" }) })}</p>
-      ${formActions(t("Criar hábito"))}
+    <form data-kind="habit" data-index="${index ?? ""}">
+      ${titleInput(t("Ex.: Praticar inglês"), habit?.name)}
+      ${iconField(habit || { symbol: "drop", tone: habits.length % 4 })}
+      <div class="fields">${unit}${goalField(habit?.unit ?? "once", plan.goal)}</div>
+      ${weekdayToggles(plan.days)}
+      <p class="note">${habit ? t("Meta e dias novos valem de hoje em diante. O histórico não muda.") : t("A partir de hoje, {day}.", { day })}</p>
+      ${formActions(habit ? t("Salvar alterações") : t("Criar hábito"))}
+      ${extra}
     </form>`,
   );
+}
+
+// Every habit, including the ones off today and the archived.
+function habitLibrary() {
+  const rows = (isArchived) =>
+    habits
+      .map((habit, index) =>
+        archived(habit) === isArchived
+          ? `<button class="option" data-action="habit-${index}">
+              ${activityIcon(habit)} <span>${escapeText(habit.name)}</span> ${icon("right")}</button>`
+          : "",
+      )
+      .join("");
+  const [current, old] = [rows(false), rows(true)];
+  openDialog(
+    t("Hábitos"),
+    `<div class="icon-list">${current || `<p>${t("Nenhum hábito ainda.")}</p>`}
+      ${old ? `<h3>${t("Arquivados")}</h3>${old}` : ""}
+      <button class="option" data-action="add-habit">${icon("plus")} <span>${t("Criar hábito")}</span></button></div>`,
+  );
+}
+
+function archiveHabit(habit) {
+  const { plans } = habit;
+  changePlan(habit, { active: archived(habit) });
+  saveHabit(habit);
+  dialog.close();
+  render();
+  showToast(archived(habit) ? t("Hábito arquivado.") : t("Hábito de volta."), () => {
+    habit.plans = plans;
+    saveHabit(habit);
+  });
+}
+
+function eraseDialog(index) {
+  const habit = habits[index];
+  const count = Object.values(habit.logs).filter(Boolean).length;
+  const keep = archived(habit)
+    ? ""
+    : `<button class="primary" data-action="archive-${index}" autofocus>${t("Arquivar e manter o histórico")}</button>`;
+  openDialog(
+    t("Apagar hábito"),
+    `<p><b>${escapeText(habit.name)}</b></p>
+    <p>${count ? t("Dias com registro: {count}. O histórico também será apagado e não volta.", { count }) : t("Este hábito ainda não tem registros.")}</p>
+    ${count ? keep : ""}
+    <div class="form-extra"><button class="plain" data-action="purge-${index}">${count ? t("Apagar com o histórico") : t("Apagar")}</button></div>`,
+  );
+}
+
+function eraseHabit(habit) {
+  habits = habits.filter((other) => other !== habit);
+  save("delete_habit", { id: habit.id });
+  finishEdit(t("Hábito apagado."));
 }
 
 function logForm(index) {
@@ -89,7 +197,8 @@ function logForm(index) {
   const value = habit.logs[day] || 0;
   const binary = habit.unit === "once";
   const completed = finished(habit, day);
-  const unitsText = unitLabel(habit, habit.goal);
+  const goal = goalOn(habit, day);
+  const goalText = `${goal} ${unitLabel(habit, goal)}`;
   const controls = binary
     ? ""
     : `
@@ -100,7 +209,7 @@ function logForm(index) {
         value="${value}" min="0" max="9999" autofocus>
       ${actionButton("more", t("Aumentar registro"), "plus", "secondary")}
     </div>
-    <p class="note">${t("Meta diária de {goal}", { goal: `${habit.goal} ${unitsText}` })}</p>`;
+    <p class="note">${t("Meta diária de {goal}", { goal: goalText })}</p>`;
   const submit = binary
     ? completed
       ? t("Desfazer conclusão")
@@ -117,6 +226,7 @@ function logForm(index) {
       ${controls}
       ${iconField(habit)}
       ${formActions(submit)}
+      <div class="form-extra"><button type="button" class="plain" data-action="habit-${index}">${t("Editar hábito")}</button></div>
     </form>`,
   );
 }
@@ -127,6 +237,10 @@ dialog.addEventListener("change", (event) => {
     goal.disabled = event.target.value === "once";
     goal.parentElement.hidden = goal.disabled;
     goal.value = event.target.value === "minutes" ? 30 : 1;
+  } else if (event.target.name === "repeat") {
+    dialog.querySelector(".weekly").hidden = event.target.value !== "weekly";
+  } else if (event.target.name === "scope") {
+    dialog.querySelector(".repeating").hidden = event.target.value === "one";
   }
 });
 
@@ -181,60 +295,57 @@ dialog.addEventListener("submit", (event) => {
   }
 
   if (kind === "task") {
-    const day = fields.get("date");
-    const task = {
-      ...formIcon,
-      id: tasks[index]?.id ?? newId(),
-      day,
-      name,
-      time: fields.get("time"),
-      done: tasks[index]?.done ?? false,
-    };
-    if (index === "") {
-      tasks.push(task);
-    } else {
-      tasks[index] = task;
+    const task = tasks[index] ?? { id: newId(), done: false, series: null };
+    const repeat = fields.get("scope") === "one" ? "keep" : fields.get("repeat");
+    const days = repeat === "weekly" ? chosenDays(form) : 0;
+    if (repeat === "weekly" && !days) {
+      form.querySelector(".error").textContent = t("Escolha pelo menos um dia.");
+      return;
     }
-    saveTask(task);
+    const previousDay = task.day;
+    let day = fields.get("date");
+    Object.assign(task, formIcon, { name, day, time: fields.get("time") });
+    const item = seriesOf(task);
+    if (repeat === "weekly" || repeat === "monthly") {
+      const monthDay = repeat === "monthly" ? Number(day.slice(-2)) : 0;
+      repeatTask(task, { days, monthDay }, previousDay ?? day);
+      day = task.day;
+    } else {
+      if (item && repeat === "none") {
+        task.series = null;
+        endSeries(item, pendingFrom(item, previousDay));
+      }
+      if (index === "") {
+        tasks.push(task);
+      }
+      saveTask(task);
+    }
     selectedDay = day;
     const destination = screenId === "hoje" && day === today ? "hoje" : "agenda";
     finishEdit(t("Tarefa salva."), destination);
   }
 
   if (kind === "habit") {
+    const days = chosenDays(form);
+    if (!days) {
+      form.querySelector(".error").textContent = t("Escolha pelo menos um dia.");
+      return;
+    }
+    const goal = Number(fields.get("goal") || 1);
+    const habit = habits[index];
+    if (habit) {
+      Object.assign(habit, formIcon, { name });
+      changePlan(habit, { goal, days });
+      saveHabit(habit);
+      finishEdit(t("Hábito salvo."));
+      return;
+    }
     const unit = fields.get("unit");
     const step = { once: 1, minutes: 10, pages: 5, times: 1 }[unit];
-    const habit = {
-      id: newId(),
-      name,
-      unit,
-      step,
-      start: today,
-      logs: {},
-      ...formIcon,
-      goal: Number(fields.get("goal") || 1),
-    };
-    habits.push(habit);
-    saveHabit(habit);
+    const plans = [{ since: today, goal, days, active: true }];
+    habits.push({ id: newId(), name, unit, step, plans, logs: {}, ...formIcon });
+    saveHabit(habits.at(-1));
     finishEdit(t("Hábito criado."), "hoje");
-    document.querySelector(".habit:last-child").scrollIntoView({ block: "nearest" });
+    document.querySelector(".habit:last-child")?.scrollIntoView({ block: "nearest" });
   }
 });
-
-function iconLibrary() {
-  function rows(items, key) {
-    return items
-      .map(
-        (item, index) => `<button class="option" data-action="${key}-${index}">
-      ${activityIcon(item)} <span>${escapeText(item.name)}</span> ${icon("right")}</button>`,
-      )
-      .join("");
-  }
-  openDialog(
-    t("Ícones das atividades"),
-    `<div class="icon-list">
-    ${habits.length ? `<h3>${t("Hábitos")}</h3>${rows(habits, "symbol")}` : ""}
-    ${tasks.length ? `<h3>${t("Tarefas")}</h3>${rows(tasks, "taskIcon")}` : ""}
-    ${habits.length || tasks.length ? "" : `<p>${t("Crie um hábito ou uma tarefa para escolher ícones.")}</p>`}</div>`,
-  );
-}

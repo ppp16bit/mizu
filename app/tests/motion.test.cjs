@@ -15,9 +15,7 @@ const backdrop = (page, selector) =>
 
 async function checkGlass(page) {
   await go(page);
-  const phone = page.viewportSize().width <= 760;
-  assert.equal(await page.locator(".create").isVisible(), phone);
-  for (const selector of ["nav", ".settings-link", ...(phone ? [".create"] : [])]) {
+  for (const selector of ["nav", ".settings-link"]) {
     const filter = await backdrop(page, selector);
     const id = filter.match(/#(lens-[\w-]+)/)?.[1];
     assert.ok(id, `${selector} should refract its backdrop`);
@@ -39,11 +37,17 @@ async function checkGlass(page) {
   assert.equal(center, 128);
 
   await page.locator(".settings-link").click();
-  await page.locator("[data-action=glass-opaque]").click();
+  const chooseGlass = async (kind) => {
+    await openAtmosphere(page);
+    await page.locator("[data-panel=extras]").click();
+    await page.locator(`[data-choice=glass][value=${kind}]`).click();
+    await page.locator("[data-apply]").click();
+  };
+  await chooseGlass("opaque");
   assert.equal(await backdrop(page, "nav"), "none");
-  await page.locator("[data-action=glass-frosted]").click();
+  await chooseGlass("frosted");
   assert.match(await backdrop(page, "nav"), /^blur/);
-  await page.locator("[data-action=glass-liquid]").click();
+  await chooseGlass("liquid");
   await page.locator('nav a[href$="/hoje"]').click();
 }
 
@@ -51,15 +55,13 @@ async function checkGlass(page) {
 async function checkSettings(page, reduced) {
   await go(page, "#lago/agenda");
   assert.equal(await page.locator('nav a[href$="/ajustes"]').count(), 0);
-  if (page.viewportSize().width <= 760) {
-    const { center, gap } = await page.evaluate(() => {
-      const add = document.querySelector(".create").getBoundingClientRect();
-      const dock = document.querySelector("nav").getBoundingClientRect();
-      return { center: add.x + add.width / 2 - innerWidth / 2, gap: dock.y - add.bottom };
-    });
-    assert.ok(Math.abs(center) < 1);
-    assert.ok(gap > 8 && gap < 30, "The add button rests just above the dock");
-  }
+  // The add button is part of the dock, so it never covers the page.
+  const held = await page.evaluate(() => {
+    const add = document.querySelector(".create").getBoundingClientRect();
+    const dock = document.querySelector("nav").getBoundingClientRect();
+    return add.x > dock.x && add.right < dock.right && add.y > dock.y && add.bottom < dock.bottom;
+  });
+  assert.equal(held, true);
   const follow = () =>
     page.evaluate(async () => {
       document.querySelector(".settings-link").click();
@@ -108,9 +110,7 @@ async function checkModes(page) {
 async function checkIcons(page) {
   for (const screen of ["hoje", "agenda", "progresso", "ajustes"]) {
     await go(page, `#lago/${screen}`);
-    if (await page.locator(".create").isVisible()) {
-      await page.locator(".create").click();
-    }
+    await page.locator(".create").click();
     assert.doesNotMatch(await page.locator("body").innerHTML(), />\s*undefined\s*</);
     await page.keyboard.press("Escape");
   }
@@ -143,9 +143,29 @@ async function checkMotion(page, reduced) {
   assert.equal(days >= 14, !reduced);
 }
 
+// A narrow window on a computer is not a phone.
+async function checkNarrowWindow(page) {
+  await go(page);
+  const read = () =>
+    page.evaluate(() => {
+      const dock = document.querySelector("nav").getBoundingClientRect();
+      const links = [...document.querySelectorAll("nav a")];
+      return {
+        row: links.every((link) => getComputedStyle(link).flexDirection === "row"),
+        inside: dock.x >= 8 && dock.right <= innerWidth - 8,
+      };
+    });
+  for (const width of [440, 600, 760]) {
+    await page.setViewportSize({ width, height: 820 });
+    assert.deepEqual(await read(), { row: true, inside: true }, `${width}px`);
+  }
+  await page.setViewportSize({ width: 360, height: 820 });
+  assert.deepEqual(await read(), { row: false, inside: true });
+}
+
 async function checkIconList(page) {
   await go(page, "#lago/ajustes");
-  await page.locator("[data-action=icon-library]").click();
+  await page.locator("[data-action=habit-library]").click();
   const offsets = await page.locator(".icon-list .activity-icon").evaluateAll((tiles) =>
     tiles.map((tile) => {
       const outer = tile.getBoundingClientRect();
@@ -153,7 +173,7 @@ async function checkIconList(page) {
       return Math.abs(outer.x + outer.width / 2 - inner.x - inner.width / 2);
     }),
   );
-  assert.ok(offsets.length > 5 && offsets.every((offset) => offset < 1));
+  assert.ok(offsets.length > 3 && offsets.every((offset) => offset < 1));
 }
 
 // The sharp and blurred layers share one turning focus, which survives every render.
@@ -310,8 +330,10 @@ async function checkParticles(page) {
   const hidden = () => page.locator("#particles").evaluate((canvas) => canvas.hidden);
   if (page.viewportSize().width <= 760) {
     assert.equal(await hidden(), true);
-    await openSettings(page);
-    assert.equal(await page.locator("[data-action=particles-snow]").count(), 0);
+    await openAtmosphere(page);
+    await page.locator("[data-panel=extras]").click();
+    assert.equal(await page.locator("[data-choice=particles]").count(), 0);
+    assert.equal(await page.locator("[data-choice=glass]").count(), 3);
     return;
   }
   assert.equal(await hidden(), false);
@@ -337,13 +359,19 @@ async function checkParticles(page) {
   }
   await go(page, "#lago/hoje");
   assert.equal(await hidden(), false);
-  await openSettings(page);
-  await page.locator("[data-action=particles-none]").click();
+  await openAtmosphere(page);
+  await page.locator("[data-panel=extras]").click();
+  const preview = page.locator(".stage .particles");
+  assert.equal(await preview.isVisible(), true);
+  await page.locator("[data-choice=particles][value=none]").click();
+  assert.equal(await preview.isVisible(), false);
+  // Every background offers the extras, and the open panel stays when it changes.
+  await page.locator("[data-choice=background][value=horizon]").click();
+  assert.equal(await page.locator("[data-panel=extras]").getAttribute("aria-pressed"), "true");
+  await page.locator("[data-choice=background][value=prism]").click();
+  await page.locator("[data-apply]").click();
   await reload(page);
-  assert.equal(
-    await page.locator("[data-action=particles-none]").getAttribute("aria-pressed"),
-    "true",
-  );
+  assert.equal(await page.evaluate(() => appearance.particles), "none");
   await go(page, "#lago/hoje");
   assert.equal(await hidden(), true);
 }
@@ -372,6 +400,7 @@ describe("glass and motion", { concurrency: 2 }, () => {
     }
   }
 
+  it("keeps the desktop dock in a narrow window", () => withExamples({}, checkNarrowWindow));
   it("keeps an ordinary blur in engines that cannot refract", () =>
     withExamples({ userAgent: "Mozilla/5.0 Gecko/20100101 Firefox/150.0" }, async (page) => {
       assert.match(await backdrop(page, "nav"), /^blur/);

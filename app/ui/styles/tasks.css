@@ -64,6 +64,35 @@
   border-radius: 12px;
 }
 
+.earlier {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.earlier-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.earlier h3 {
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.earlier .plain {
+  margin-right: -12px;
+  padding: 0 12px;
+}
+
+.earlier .icon-button {
+  margin-right: -9px;
+  color: var(--quiet);
+}
+
 @media (max-width: 1100px) {
   .task-icon {
     margin-left: -12px;

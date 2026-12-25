@@ -1,38 +1,45 @@
 let draft;
-let photoPanel = "frame";
+let shownPanel = "";
 
 const pictureTypes =
   "image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/bmp";
 
 const backgrounds = {
   horizon: "A imagem se dissolve no topo de Hoje.",
-  tide: "A imagem refletida na água.",
-  reed: "A imagem atrás de um vidro canelado.",
   sumi: "A imagem pintada com uma só tinta.",
   essence: "Só as cores da imagem, sem mostrar a foto.",
   prism: "Discos de vidro e luz, sem imagem.",
 };
 
-const photoPanels = {
+const panelNames = {
   frame: "Enquadrar",
   focus: "Foco",
   color: "Luz e cor",
   effect: "Efeito",
+  picture: "Imagem",
+  tint: "Cor",
+  prism: "Luz e formas",
+  extras: "Extras",
 };
+
+const glassKinds = { liquid: "Líquido", frosted: "Fosco", opaque: "Opaco" };
+
+// Extras belong to the whole app, so every background offers them.
+function shownPanels() {
+  if (draft.source === "prism") {
+    return ["prism", "extras"];
+  }
+  if (!draft.image) {
+    return ["picture", "extras"];
+  }
+  if (draft.mode === "essence") {
+    return ["tint", "extras"];
+  }
+  return ["frame", "focus", "color", "effect", "extras"];
+}
 
 function shownBackground() {
   return draft.source === "prism" ? "prism" : draft.mode;
-}
-
-function choices(key, options, current) {
-  return `<div class="segmented">
-    ${Object.entries(options)
-      .map(
-        ([value, label]) => `<button type="button"
-      data-choice="${key}" value="${value}" aria-pressed="${value === current}">${label}</button>`,
-      )
-      .join("")}
-  </div>`;
 }
 
 function sliderPosition(value, min, max) {
@@ -145,64 +152,136 @@ function pictureInput(label) {
     <input type="file" accept="${pictureTypes}">${icon("plus")} ${t(label)}</label>`;
 }
 
-function photoControls() {
-  if (!draft.image) {
-    return `<div class="no-picture">
-      ${pictureInput("Escolher imagem")}
-      <p class="note">${t("A imagem fica somente neste dispositivo.")}</p>
-    </div>`;
-  }
-  return `${draft.mode === "essence" ? slider("intensity", "Cor na interface") : pictureControlPanels()}
-    <div class="photo-actions">
+function pictureActions() {
+  return `<div class="photo-actions">
       ${pictureInput("Trocar imagem")}
       <button type="button" class="plain" data-remove>${t("Remover imagem")}</button>
       <button type="button" class="plain" data-restore>${t("Redefinir ajustes")}</button>
     </div>`;
 }
 
-function pictureControlPanels() {
-  const tabs = Object.entries(photoPanels).map(
-    ([value, label]) => `<button type="button" data-panel="${value}">${t(label)}</button>`,
-  );
-  return `<div class="photo-panels">${tabs.join("")}</div>
-    <div class="panel-stack">
-      <div class="ranges" data-ranges="frame">
-        ${slider("zoom", "Zoom")}
-        ${slider("dissolve", "Dissolução")}
-        ${slider("x", "Horizontal")}
-        ${slider("y", "Vertical")}
-      </div>
-      <div class="ranges" data-ranges="focus">
-        ${slider("blur", "Desfoque", " px")}
-        ${slider("extent", "Área nítida")}
-        ${slider("focusX", "Foco horizontal")}
-        ${slider("focusY", "Foco vertical")}
-      </div>
-      <div class="ranges" data-ranges="color">
-        ${slider("brightness", "Luminosidade")}
-        ${slider("saturation", "Saturação")}
-        ${slider("visibility", "Opacidade")}
-        ${slider("intensity", "Cor na interface")}
-      </div>
-      <div data-ranges="effect">
-        <div class="samples">${sampleButtons("effect", photoEffects, draft.effect)}</div>
-        <div class="ranges" ${draft.effect === "none" ? "hidden" : ""}>
-          ${slider("grain", "Tamanho", " px")}
-          ${slider("strength", "Força")}
-        </div>
-      </div>
+function frameControls() {
+  return `<div class="ranges">
+      ${slider("zoom", "Zoom")}
+      ${slider("dissolve", "Dissolução")}
+      ${slider("x", "Horizontal")}
+      ${slider("y", "Vertical")}
     </div>`;
+}
+
+function focusControls() {
+  return `<div class="ranges">
+      ${slider("blur", "Desfoque", " px")}
+      ${slider("extent", "Área nítida")}
+      ${slider("focusX", "Foco horizontal")}
+      ${slider("focusY", "Foco vertical")}
+    </div>`;
+}
+
+function colorControls() {
+  return `<div class="ranges">
+      ${slider("brightness", "Luminosidade")}
+      ${slider("saturation", "Saturação")}
+      ${slider("visibility", "Opacidade")}
+      ${slider("intensity", "Cor na interface")}
+    </div>`;
+}
+
+function effectControls() {
+  return `<div class="samples">${sampleButtons("effect", photoEffects, draft.effect)}</div>
+    <div class="ranges" ${draft.effect === "none" ? "hidden" : ""}>
+      ${slider("grain", "Tamanho", " px")}
+      ${slider("strength", "Força")}
+    </div>`;
+}
+
+function noPicture() {
+  return `<div class="no-picture">
+      ${pictureInput("Escolher imagem")}
+      <p class="note">${t("A imagem fica somente neste dispositivo.")}</p>
+    </div>`;
+}
+
+// The same scattered value for the same seed, so the dots stay in place.
+function scatter(seed) {
+  const value = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+// A few still dots, or a pane of each glass over the colors in use.
+function extraSample(key, value) {
+  if (key === "glass") {
+    return `<span class="pane ${value}"><i></i></span>`;
+  }
+  if (value === "none") {
+    return icon("close", 16);
+  }
+  const dots = Array.from({ length: 34 }, (_, index) => {
+    const [x, y, large, bright] = [0, 1, 2, 3].map((part) => scatter(index * 4 + part));
+    const size = large > 0.7 ? 2 : 1.2;
+    const light = value === "snow" ? 0.6 : bright ** 2;
+    return `<rect x="${x * 120}" y="${y * 54}"
+      width="${size}" height="${size}" opacity="${0.15 + light * 0.85}"/>`;
+  });
+  return `<svg class="flurry" aria-hidden="true" viewBox="0 0 120 54"
+    preserveAspectRatio="xMidYMid slice">${dots.join("")}</svg>`;
+}
+
+function extraChoices(key, title, options, note) {
+  const buttons = Object.entries(options).map(
+    ([value, label]) => `<button type="button" data-choice="${key}" value="${value}"
+      aria-pressed="${value === draft[key]}">
+      <span class="miniature">${extraSample(key, value)}</span>${t(label)}</button>`,
+  );
+  return `<div role="group" aria-label="${title}"><h3>${title}</h3>
+    <div class="samples">${buttons.join("")}</div><p>${note}</p></div>`;
+}
+
+function extraControls() {
+  const particles = particlesAvailable()
+    ? extraChoices(
+        "particles",
+        t("Partículas"),
+        particleKinds,
+        t("Flutuam no fundo de Hoje e reagem ao mouse."),
+      )
+    : "";
+  const clarity = bendsBackdrop
+    ? t("Transparência dos controles.")
+    : t("Neste sistema, o Líquido não distorce o fundo.");
+  return `<div class="extras">${particles}
+    ${extraChoices("glass", t("Vidro"), glassKinds, clarity)}</div>`;
+}
+
+const panelControls = {
+  frame: frameControls,
+  focus: focusControls,
+  color: colorControls,
+  effect: effectControls,
+  picture: noPicture,
+  tint: () => slider("intensity", "Cor na interface"),
+  prism: prismControls,
+  extras: extraControls,
+};
+
+// The panels share one cell, so the window never changes size between them.
+function controlPanels() {
+  const panels = shownPanels();
+  const tabs = panels.map(
+    (name) => `<button type="button" data-panel="${name}">${t(panelNames[name])}</button>`,
+  );
+  const stack = panels.map((name) => `<div data-controls="${name}">${panelControls[name]()}</div>`);
+  return `<div class="photo-panels">${tabs.join("")}</div>
+    <div class="panel-stack">${stack.join("")}</div>
+    ${draft.source === "image" && draft.image ? pictureActions() : ""}`;
 }
 
 // The preview answers to the pointer according to the open panel.
 function previewGesture() {
-  if (draft.source === "prism" || draft.mode === "essence" || !draft.image) {
-    return "";
-  }
-  return { frame: "drag", focus: "focus" }[photoPanel] || "";
+  return { frame: "drag", focus: "focus" }[shownPanel] || "";
 }
 
-function showPhotoPanel() {
+function showPanel() {
   const gesture = previewGesture();
   dialog.querySelector(".atmosphere-preview").dataset.gesture = gesture;
   const hints = {
@@ -214,12 +293,11 @@ function showPhotoPanel() {
     hint = t("Imagem sem cor dominante. Paleta neutra.");
   }
   dialog.querySelector(".mode-note").textContent = `${t(backgrounds[shownBackground()])} ${hint}`;
-  // Hidden panels keep their space, so the window never changes size between them.
-  for (const panel of dialog.querySelectorAll("[data-ranges]")) {
-    panel.inert = panel.dataset.ranges !== photoPanel;
+  for (const panel of dialog.querySelectorAll("[data-controls]")) {
+    panel.inert = panel.dataset.controls !== shownPanel;
   }
   for (const button of dialog.querySelectorAll("[data-panel]")) {
-    button.setAttribute("aria-pressed", button.dataset.panel === photoPanel);
+    button.setAttribute("aria-pressed", button.dataset.panel === shownPanel);
   }
 }
 
@@ -298,7 +376,7 @@ dialog.addEventListener(
 
 function atmosphereDialog(background) {
   draft = { ...appearance };
-  photoPanel = "frame";
+  shownPanel = "";
   chooseBackground(background);
   openDialog(
     t("Atmosfera"),
@@ -313,7 +391,7 @@ function atmosphereDialog(background) {
   dialog.insertAdjacentHTML(
     "afterbegin",
     `<div class="atmosphere-preview"><div class="stage" inert>
-      <div class="bar"></div><main>${dashboard[concept]()}</main></div></div>`,
+      <canvas class="particles" hidden></canvas><div class="bar"></div><main>${dashboard[concept]()}</main></div></div>`,
   );
   for (const element of dialog.querySelectorAll(".stage [id]")) {
     element.removeAttribute("id");
@@ -335,10 +413,17 @@ function chooseBackground(background) {
   }
 }
 
+// Any choice redraws the controls, so all of them wait while a picture is being prepared.
+function waitForPicture(waiting) {
+  for (const controls of dialog.querySelectorAll(".backgrounds, .parameters")) {
+    controls.inert = waiting;
+  }
+}
+
 function previewDraft() {
   const waiting = draft.source === "image" && !draft.image;
-  const loading = dialog.querySelector("input[type=file]")?.disabled;
-  dialog.querySelector("[data-apply]").disabled = waiting || Boolean(loading);
+  const loading = dialog.querySelector(".parameters").inert;
+  dialog.querySelector("[data-apply]").disabled = waiting || loading;
   const settings = waiting ? { ...draft, source: "prism" } : draft;
   paintTheme(settings);
   const header = dialog.querySelector(".stage :is(.lake, .pond, .journal-head)");
@@ -349,6 +434,7 @@ function previewDraft() {
     header.insertAdjacentHTML("afterbegin", scene(settings));
   }
   header.querySelector(".photo")?.update(settings);
+  previewParticles(dialog.querySelector(".particles"), settings);
   fitStage();
 }
 
@@ -378,10 +464,12 @@ function refreshControls() {
     { ...photoModes, prism: "Prism" },
     shownBackground(),
   );
-  dialog.querySelector(".parameters").innerHTML =
-    draft.source === "prism" ? prismControls() : photoControls();
+  if (!shownPanels().includes(shownPanel)) {
+    [shownPanel] = shownPanels();
+  }
+  dialog.querySelector(".parameters").innerHTML = controlPanels();
   dialog.querySelector(".feedback").textContent = "";
-  showPhotoPanel();
+  showPanel();
   previewDraft();
   paintSamples();
 }
@@ -403,8 +491,8 @@ dialog.addEventListener("click", (event) => {
       .querySelector(`[data-choice="${key}"][aria-pressed="true"]`)
       .focus({ preventScroll: true });
   } else if (button.dataset.panel) {
-    photoPanel = button.dataset.panel;
-    showPhotoPanel();
+    shownPanel = button.dataset.panel;
+    showPanel();
   } else if (button.hasAttribute("data-restore")) {
     resetPhoto(draft, [...framingKeys, "effect", "grain", "strength"]);
     refreshControls();
@@ -447,7 +535,7 @@ dialog.addEventListener("change", async (event) => {
   }
   const feedback = dialog.querySelector(".feedback");
   feedback.textContent = t("Preparando imagem…");
-  input.disabled = true;
+  waitForPicture(true);
   dialog.querySelector("[data-apply]").disabled = true;
   try {
     const picture = await readPhoto(input.files[0]);
@@ -455,11 +543,12 @@ dialog.addEventListener("change", async (event) => {
       return;
     }
     draft = withPicture(draft, picture);
+    waitForPicture(false);
     refreshControls();
     dialog.querySelector(".file-select input").focus();
   } catch {
     if (input.isConnected && draft) {
-      input.disabled = false;
+      waitForPicture(false);
       input.value = "";
       feedback.textContent = t(
         "Não foi possível abrir a imagem. Tente um arquivo JPEG, PNG ou WebP.",

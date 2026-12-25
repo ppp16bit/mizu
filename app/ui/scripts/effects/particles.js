@@ -45,10 +45,10 @@ function moveFlake(flake, step, pace) {
 }
 
 // Crisp pixels, mostly faint. They light up near the cursor.
-function drawFlakes() {
-  const context = sky.getContext("2d");
-  const snow = appearance.particles === "snow";
-  context.clearRect(0, 0, sky.width, sky.height);
+function drawFlakes(canvas = sky, kind = appearance.particles) {
+  const context = canvas.getContext("2d");
+  const snow = kind === "snow";
+  context.clearRect(0, 0, canvas.width, canvas.height);
   for (const { x, y, depth, phase } of flakes) {
     const near = Math.max(0, 1 - Math.hypot(x - breeze.x, y - breeze.y) / reach);
     const twinkle = snow ? 1 : 0.6 + Math.sin(flakeTime / 900 + phase) * 0.4;
@@ -106,13 +106,32 @@ function updateParticles() {
   if (!shown) {
     return;
   }
-  const dark = shownTheme(appearance) === "ink";
-  const color = getComputedStyle(document.body).getPropertyValue(dark ? "--ink" : "--accent");
   if (sky.width !== innerWidth || sky.height !== innerHeight || !flakes.length) {
     scatterFlakes();
   }
-  sky.getContext("2d").fillStyle = color;
+  sky.getContext("2d").fillStyle = flakeColor(appearance);
   drawFlakes();
+}
+
+function flakeColor(settings) {
+  return document.body.style.getPropertyValue(
+    shownTheme(settings) === "ink" ? "--ink" : "--accent",
+  );
+}
+
+// A still picture of the same particles behind the miniature of Hoje.
+function previewParticles(canvas, settings) {
+  canvas.hidden = !particlesAvailable() || settings.particles === "none";
+  if (canvas.hidden) {
+    return;
+  }
+  if (!flakes.length) {
+    scatterFlakes();
+  }
+  canvas.width = sky.width;
+  canvas.height = sky.height;
+  canvas.getContext("2d").fillStyle = flakeColor(settings);
+  drawFlakes(canvas, settings.particles);
 }
 
 window.addEventListener("pointermove", (event) => {

@@ -13,7 +13,7 @@ before(async () => {
 after(() => browser.close());
 
 // Stands in for the Rust commands and outlives page reloads. store.rs has its own tests.
-function backend(records = { habits: [], tasks: [], manualDays: [] }) {
+function backend(records = { habits: [], tasks: [], series: [], manualDays: [] }) {
   const upsert = (list, item) => {
     const index = list.findIndex(({ id }) => id === item.id);
     if (index < 0) {
@@ -21,6 +21,9 @@ function backend(records = { habits: [], tasks: [], manualDays: [] }) {
     } else {
       list[index] = { ...item, logs: list[index].logs };
     }
+  };
+  const remove = (list, ids) => {
+    list.splice(0, list.length, ...list.filter(({ id }) => !ids.includes(id)));
   };
   const sort = (list, ids) => list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   const commands = {
@@ -30,7 +33,19 @@ function backend(records = { habits: [], tasks: [], manualDays: [] }) {
     save_log: ({ habitId, day, value }) => {
       records.habits.find(({ id }) => id === habitId).logs[day] = value;
     },
+    delete_habit: ({ id }) => remove(records.habits, [id]),
     save_task: ({ task }) => upsert(records.tasks, task),
+    delete_task: ({ id }) => remove(records.tasks, [id]),
+    save_series: ({ series, removed, tasks }) => {
+      upsert(records.series, series);
+      remove(records.tasks, removed);
+      tasks.forEach((task) => upsert(records.tasks, task));
+    },
+    write_copy: ({ day, contents }) => {
+      state.copies.push(contents);
+      return `/home/ana/Documentos/Mizu/mizu-${day}.json`;
+    },
+    restore: (args) => Object.assign(records, args.records),
     order_habits: ({ ids }) => sort(records.habits, ids),
     order_tasks: ({ ids, day }) => {
       sort(records.tasks, ids);
@@ -40,7 +55,7 @@ function backend(records = { habits: [], tasks: [], manualDays: [] }) {
       records.manualDays = records.manualDays.filter((item) => item !== day);
     },
   };
-  const state = { records, failing: "", frameless: true };
+  const state = { records, failing: "", frameless: true, copies: [] };
   state.invoke = (command, args) => {
     if (command === state.failing) {
       throw new Error("disk full");
@@ -52,15 +67,19 @@ function backend(records = { habits: [], tasks: [], manualDays: [] }) {
 
 // Two weeks of records seen on Wednesday, 17 June 2026.
 function exampleRecords() {
-  const design = { symbol: "drop", style: "soft", color: "", tone: 0 };
+  const icon = { symbol: "drop", tone: 0 };
   const habit = (id, name, unit, goal, step, values) => ({
-    ...design,
-    ...{ id, name, unit, goal, step, start: "2026-06-04" },
+    ...icon,
+    ...{ id, name, unit, step },
+    plans: [{ since: "2026-06-04", goal, days: 127, active: true }],
     logs: Object.fromEntries(
       values.map((value, index) => [`2026-06-${String(index + 4).padStart(2, "0")}`, value]),
     ),
   });
-  const task = (id, name, day, time, done = false) => ({ ...design, id, name, day, time, done });
+  const task = (id, name, day, time, done = false) => ({
+    ...icon,
+    ...{ id, name, day, time, done, series: null },
+  });
   return {
     habits: [
       habit(
@@ -96,6 +115,7 @@ function exampleRecords() {
       task("references", "Organizar referências", "2026-06-17", ""),
       task("portfolio", "Enviar portfólio", "2026-06-18", "10:30"),
     ],
+    series: [],
     manualDays: [],
   };
 }
@@ -187,7 +207,7 @@ async function openSettings(page) {
 
 async function openAtmosphere(page) {
   await openSettings(page);
-  await page.locator(".atmosphere-button").first().click();
+  await page.locator("[data-action=customize]").click();
 }
 
 // The picture is applied in Ajustes and appears in Hoje.

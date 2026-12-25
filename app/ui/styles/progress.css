@@ -196,6 +196,41 @@
   font-weight: 700;
 }
 
+/* A month keeps the shapes and labels one day in five. */
+.long :is(.bars, .heatmap) {
+  gap: 2px;
+}
+
+.long .bars b,
+.long .heat svg {
+  display: none;
+}
+
+.long .column {
+  width: 88%;
+  border-radius: 5px;
+}
+
+.long .heat {
+  border-radius: 5px;
+}
+
+.long :is(.bars small, .axis small) {
+  width: 0;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.long :is(.bars small, .axis small b) {
+  display: flex;
+  justify-content: center;
+}
+
+.long :is(.bars, .axis .heatmap) > :nth-child(5n) small,
+.long .axis small:nth-child(5n) {
+  visibility: visible;
+}
+
 @media (max-width: 760px) {
   .split,
   .report {

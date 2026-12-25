@@ -1,7 +1,7 @@
 const agendaModes = { day: "Dia", week: "Semana", month: "Mês" };
 
 function weekStart(day) {
-  return shift(day, -((new Date(day).getUTCDay() + 6) % 7));
+  return shift(day, -weekday(day));
 }
 
 function periodLabel() {
@@ -33,7 +33,7 @@ function laterButton(task) {
 function dayHabits(day) {
   const rows = habits
     .map((habit, index) => {
-      if (habit.start > day) {
+      if (!isDue(habit, day)) {
         return "";
       }
       const contents = `${activityIcon(habit)}<span>${escapeText(habit.name)}</span>
@@ -106,7 +106,7 @@ function weekView() {
   const columns = Array.from({ length: 7 }, (_, index) => {
     const day = shift(first, index);
     const list = tasksOn(day);
-    const planned = habits.filter((habit) => day >= habit.start);
+    const planned = habitsOn(day);
     const reached = planned.filter((habit) => finished(habit, day)).length;
     const score =
       day > today
@@ -169,7 +169,7 @@ function agenda() {
     selectedDay === today
       ? ""
       : `<button class="secondary" data-action="today">${t("Voltar para hoje")}</button>`;
-  return `<div class="page-title"><h1>${t("Agenda")}</h1>
+  return `<div class="page-title beside-close"><h1>${t("Agenda")}</h1>
       <div class="segmented" role="group" aria-label="${t("Intervalo")}">${modes.join("")}</div>
     </div>
     <div class="period">
@@ -180,12 +180,27 @@ function agenda() {
 }
 
 const toast = document.querySelector("#toast");
-let lastMove;
+let undoChange;
 let toastTimer;
 
 function hideToast() {
   toast.hidden = true;
-  lastMove = null;
+  undoChange = null;
+}
+
+function showToast(message, undo) {
+  toast.querySelector("span").textContent = message;
+  undoChange = undo;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 7000);
+}
+
+function undoLast() {
+  const undo = undoChange;
+  hideToast();
+  undo?.();
+  render();
 }
 
 // Keep the task itself so Undo still works after the list changes order.
@@ -201,26 +216,46 @@ function moveTask(index, change) {
   render();
   const time = task.time ? `, ${task.time}` : "";
   const place = change.day ? longDate(task.day) : task.time || t("sem horário");
-  toast.querySelector("span").textContent = change.day
-    ? `${place}${time}`
-    : t("Agora {place}", { place });
-  lastMove = { task, previous };
-  toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, 7000);
+  showToast(change.day ? `${place}${time}` : t("Agora {place}", { place }), () => {
+    Object.assign(task, previous);
+    saveTask(task);
+  });
   settleTask(index);
 }
 
-function undoMove() {
-  if (!lastMove) {
+function bringEarlier() {
+  const list = earlierTasks();
+  const days = list.map(({ day }) => day);
+  const move = (dayAt) =>
+    list.forEach((task, index) => {
+      task.day = dayAt(index);
+      saveTask(task);
+    });
+  move(() => today);
+  render();
+  showToast(longDate(today), () => move((index) => days[index]));
+}
+
+function removeTask(task, following) {
+  const item = seriesOf(task);
+  dialog.close();
+  if (following && item) {
+    const removed = [...new Set([task, ...pendingFrom(item, task.day)])];
+    endSeries(item, removed);
+    render();
+    showToast(t("Repetição encerrada."), () => {
+      item.active = true;
+      saveSeries(item, [], removed);
+    });
     return;
   }
-  Object.assign(lastMove.task, lastMove.previous);
-  saveTask(lastMove.task);
-  const index = tasks.indexOf(lastMove.task);
-  hideToast();
+  tasks = tasks.filter((other) => other !== task);
+  save("delete_task", { id: task.id });
   render();
-  settleTask(index);
+  showToast(t("Tarefa apagada."), () => {
+    tasks.push(task);
+    saveTask(task);
+  });
 }
 
 function rescheduleDialog(index) {

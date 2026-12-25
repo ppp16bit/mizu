@@ -72,45 +72,12 @@
   background: #10101066;
 }
 
-.icon-preview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  gap: 12px;
-}
-
-.icon-preview > div {
+.selected-symbol {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 16px;
   font-size: 13px;
-}
-
-.auto-color,
-.custom-color {
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.auto-color[aria-pressed="true"] {
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-label.custom-color {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.custom-color input {
-  cursor: pointer;
-  width: 38px;
-  min-height: 38px;
-  padding: 3px;
-  margin: 0;
 }
 
 #picker .fields {
@@ -179,10 +146,6 @@ label.custom-color {
   }
 }
 @media (max-width: 480px) {
-  .icon-preview {
-    flex-wrap: wrap;
-  }
-
   .library {
     grid-template-columns: repeat(auto-fit, minmax(45px, 1fr));
   }

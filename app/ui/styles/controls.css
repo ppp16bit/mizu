@@ -68,6 +68,16 @@
   justify-content: space-between;
 }
 
+/* Screens without a picture put the title in the row of the settings button. */
+.page-title.beside-close {
+  min-height: 48px;
+  margin: -47px 64px 14px 0;
+}
+
+.beside-close h1 {
+  font-size: clamp(32px, 4vw, 38px);
+}
+
 .count {
   color: var(--quiet);
   font-size: 14px;
@@ -230,6 +240,10 @@ button:disabled {
     margin: 22px 0;
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .page-title.beside-close {
+    margin-top: -43px;
   }
 
   .segmented button {

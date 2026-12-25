@@ -108,9 +108,10 @@ function closestGlyph(shapes, wanted) {
 
 // Stretch the tones so a dim or washed-out picture still uses every character.
 function stretchedTones(pixels) {
-  const tones = Float32Array.from({ length: pixels.data.length / 4 }, (_, i) =>
-    brightness(pixels, i),
-  );
+  const tones = new Float32Array(pixels.data.length / 4);
+  for (let index = 0; index < tones.length; index++) {
+    tones[index] = brightness(pixels, index);
+  }
   // A regular sample is enough to find the extremes of a large picture.
   const every = Math.ceil(tones.length / 20000);
   const ordered = tones.filter((_, index) => index % every === 0).sort();

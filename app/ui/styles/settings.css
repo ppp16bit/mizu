@@ -1,13 +1,4 @@
 /* The bar holds only the close button here, so the title shares its row. */
-.page-title.beside-close {
-  min-height: 48px;
-  margin: -47px 64px 14px 0;
-}
-
-.beside-close h1 {
-  font-size: clamp(32px, 4vw, 38px);
-}
-
 .looks {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -157,7 +148,7 @@ label.pill.file-select {
   margin-left: -4px;
 }
 
-.accents [aria-pressed="true"] > i {
+.accents :is([aria-pressed="true"], [aria-selected="true"]) > i {
   outline: 2px solid var(--selected);
   outline-offset: 3px;
 }
@@ -238,10 +229,6 @@ label.pill.file-select {
 }
 
 @media (max-width: 760px) {
-  .page-title.beside-close {
-    margin-top: -43px;
-  }
-
   .sample > svg {
     height: 60px;
   }

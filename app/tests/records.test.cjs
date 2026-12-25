@@ -105,7 +105,7 @@ describe("records", { concurrency: 4 }, () => {
       await page.evaluate(() => moveTask(0, { day: "2026-12-30" }));
       await saved(page);
       assert.ok(store.records.tasks.some(({ day }) => day === "2026-12-30"));
-      await page.locator('[data-action="undo-move"]').click();
+      await page.locator('[data-action="undo"]').click();
       await saved(page);
       assert.ok(store.records.tasks.every(({ day }) => day === "2026-12-23"));
     });
