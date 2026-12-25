@@ -71,7 +71,7 @@ function repeatFields(task, day) {
       ${weekdayToggles(item?.days || weekdayBit(day))}</div></div>`;
 }
 
-function taskForm(index, time = "") {
+function taskForm(index) {
   const task = tasks[index];
   const day = task?.day || activeDay();
   const scopes = [
@@ -91,7 +91,7 @@ function taskForm(index, time = "") {
         <label>${t("Data")}
           <input name="date" type="date" required min="1900-01-01" max="9998-12-31" value="${day}">
         </label>
-        <label>${t("Hora (opcional)")}<input name="time" type="time" value="${task?.time || time}"></label>
+        <label>${t("Hora (opcional)")}<input name="time" type="time" value="${task?.time ?? ""}"></label>
       </div>
       ${scope}
       ${repeatFields(task, day)}

@@ -228,13 +228,22 @@ async function exerciseRecords(page) {
   await search.locator(".log").click();
   assert.equal(await page.locator(".trail .filled").count(), 3);
 
-  // The tablet layout once drew the Ritmo icons over the habit names.
+  // Ritmo shows the same records as vessels, with the icon always clear of the name.
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 820, height: 840 });
   await go(page, "#mare/hoje");
   const icon = await page.locator(".habit .activity-icon").first().boundingBox();
   const title = await page.locator(".habit-name").first().boundingBox();
-  assert.ok(icon.x + icon.width <= title.x);
+  assert.ok(icon.y + icon.height <= title.y);
+  const levels = await page
+    .locator(".water")
+    .evaluateAll((all) => all.map((el) => el.style.height));
+  assert.deepEqual(levels.slice(0, 2), ["50%", "100%"]);
+  assert.equal(await page.locator(".habit .meter").count(), 0);
+  assert.equal(await page.locator(".pond strong").innerText(), "38%");
+  const week = await page.locator(".week-tide b").allInnerTexts();
+  assert.equal(week.length, 7);
+  assert.equal(week.at(-1), "38%");
   await page.setViewportSize(viewport);
   await go(page, "#lago/hoje");
 

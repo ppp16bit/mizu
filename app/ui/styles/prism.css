@@ -23,15 +23,11 @@
 
 @media (min-width: 761px) {
   /* Size the header layer to its composition so the discs end on the content edge. */
-  :is(.lake, .journal-head) .prism {
+  :is(.lake, .pond, .journal-head) .prism {
     width: auto;
     max-width: min(68%, 100% - 260px);
     aspect-ratio: 1.96;
   }
-}
-
-.pond .prism {
-  width: min(64%, 100% - 134px);
 }
 
 .prism-disc,
@@ -91,7 +87,7 @@ main .prism {
   z-index: -1;
 }
 
-:is(.lake, .journal-head):has(> .prism) {
+:is(.lake, .pond, .journal-head):has(> .prism) {
   overflow-x: visible;
 }
 
@@ -222,7 +218,7 @@ main .prism {
   }
 }
 @media (max-width: 760px) {
-  .lake .prism {
+  :is(.lake, .pond) .prism {
     width: min(62%, 100% - 178px);
   }
 

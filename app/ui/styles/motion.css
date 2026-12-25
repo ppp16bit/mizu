@@ -5,7 +5,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .enter :is(.greeting, .journal-head h1, .page-title, .tide-title, .panel) {
+  .enter :is(.greeting, .journal-head h1, .page-title, .panel) {
     animation: rise 520ms cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
     animation-delay: calc(var(--order) * 38ms);
   }

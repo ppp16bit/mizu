@@ -55,13 +55,8 @@ async function checkGlass(page) {
 async function checkSettings(page, reduced) {
   await go(page, "#lago/agenda");
   assert.equal(await page.locator('nav a[href$="/ajustes"]').count(), 0);
-  // The add button is part of the dock, so it never covers the page.
-  const held = await page.evaluate(() => {
-    const add = document.querySelector(".create").getBoundingClientRect();
-    const dock = document.querySelector("nav").getBoundingClientRect();
-    return add.x > dock.x && add.right < dock.right && add.y > dock.y && add.bottom < dock.bottom;
-  });
-  assert.equal(held, true);
+  // With a mouse each list has its own add button, so the dock needs none.
+  assert.equal(await page.locator(".create").isVisible(), false);
   const follow = () =>
     page.evaluate(async () => {
       document.querySelector(".settings-link").click();
@@ -107,10 +102,22 @@ async function checkModes(page) {
   await page.locator(".pond").waitFor();
 }
 
+// On phones the add button is part of the dock, so it never covers the page.
+async function checkTouchDock(page) {
+  const held = await page.evaluate(() => {
+    const add = document.querySelector(".create").getBoundingClientRect();
+    const dock = document.querySelector("nav").getBoundingClientRect();
+    return add.x > dock.x && add.right < dock.right && add.y > dock.y && add.bottom < dock.bottom;
+  });
+  assert.equal(held, true);
+  await page.locator(".create").tap();
+  await page.locator("dialog [data-action=add-task]").waitFor();
+}
+
 async function checkIcons(page) {
   for (const screen of ["hoje", "agenda", "progresso", "ajustes"]) {
     await go(page, `#lago/${screen}`);
-    await page.locator(".create").click();
+    await page.evaluate(() => addItem());
     assert.doesNotMatch(await page.locator("body").innerHTML(), />\s*undefined\s*</);
     await page.keyboard.press("Escape");
   }
@@ -164,8 +171,7 @@ async function checkNarrowWindow(page) {
 }
 
 async function checkIconList(page) {
-  await go(page, "#lago/ajustes");
-  await page.locator("[data-action=habit-library]").click();
+  await page.evaluate(() => habitLibrary());
   const offsets = await page.locator(".icon-list .activity-icon").evaluateAll((tiles) =>
     tiles.map((tile) => {
       const outer = tile.getBoundingClientRect();
@@ -400,6 +406,11 @@ describe("glass and motion", { concurrency: 2 }, () => {
     }
   }
 
+  it("adds from the dock on phones", () =>
+    withExamples(
+      { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true },
+      checkTouchDock,
+    ));
   it("keeps the desktop dock in a narrow window", () => withExamples({}, checkNarrowWindow));
   it("keeps an ordinary blur in engines that cannot refract", () =>
     withExamples({ userAgent: "Mozilla/5.0 Gecko/20100101 Firefox/150.0" }, async (page) => {

@@ -56,7 +56,7 @@ function recordState(root) {
     marks.set(key, {
       control,
       done: control.closest(".done") !== null,
-      fills: card ? [...card.querySelectorAll(".meter i")] : [],
+      fills: card ? [...card.querySelectorAll(".meter i, .water")] : [],
     });
   }
   return { marks, trail: [...root.querySelectorAll(".trail i")] };
@@ -66,7 +66,7 @@ function snapshot() {
   const { marks, trail } = recordState(app);
   const records = new Map();
   for (const [key, { done, fills }] of marks) {
-    records.set(key, { done, widths: fills.map((fill) => fill.style.width) });
+    records.set(key, { done, sizes: fills.map((fill) => fill.style.cssText) });
   }
   return {
     screen: app.dataset.screen,
@@ -124,9 +124,12 @@ function playChanges(before) {
       celebrate(control);
     }
     fills.forEach((fill, index) => {
-      const width = previous.widths[index];
-      if (width && width !== fill.style.width) {
-        fill.animate([{ width }, { width: fill.style.width }], { duration: 520, easing: glide });
+      const size = previous.sizes[index];
+      const next = fill.style.cssText;
+      if (size && size !== next) {
+        const side = fill.matches(".water") ? "height" : "width";
+        const frames = [size, next].map((style) => ({ [side]: style.match(/[\d.]+%/)[0] }));
+        fill.animate(frames, { duration: 520, easing: glide });
       }
     });
   }
@@ -150,7 +153,7 @@ function enterScreen() {
   const main = app.querySelector("main");
   main.classList.add("enter");
   main
-    .querySelectorAll(".greeting, .journal-head h1, .page-title, .tide-title, .panel")
+    .querySelectorAll(".greeting, .journal-head h1, .page-title, .panel")
     .forEach((item, index) => item.style.setProperty("--order", Math.min(index, 9)));
 }
 
@@ -195,7 +198,7 @@ function slideScreen(leaving, position, direction) {
     duration: 260,
     easing: "ease-out",
   });
-  const layers = entering.querySelectorAll(".greeting, .page-title, .tide-title, .panel, .habit");
+  const layers = entering.querySelectorAll(".greeting, .page-title, .panel, .habit");
   [...layers]
     .filter((layer) => layer.getBoundingClientRect().top < innerHeight)
     .forEach((layer, index) => {

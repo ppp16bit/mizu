@@ -326,3 +326,10 @@ nav svg {
     height: 20px;
   }
 }
+
+/* With a mouse or a wide screen, every list already has its own button to add. */
+@media (min-width: 761px), (hover: hover) and (pointer: fine) {
+  .create {
+    display: none;
+  }
+}

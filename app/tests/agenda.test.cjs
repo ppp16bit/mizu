@@ -22,14 +22,6 @@ async function checkDragging(page) {
     await page.locator('.cell[data-drop-day="2026-06-25"]').innerText(),
     /Enviar portfólio/,
   );
-
-  await page.locator("[data-action=day]").click();
-  const hour = (value) => page.locator(`.hour[data-drop-hour="${value}"]`);
-  // Minutes survive a move between hours, and the untimed list clears the time.
-  await page.locator(".hour .task", { hasText: "mercado" }).dragTo(hour("11"));
-  assert.match(await hour("11").innerText(), /Passar no mercado\s+11:30/);
-  await page.locator(".hour .task", { hasText: "mercado" }).dragTo(page.locator(".loose"));
-  assert.match(await page.innerText(".loose"), /Passar no mercado/);
 }
 
 async function checkScrolledDrag(page) {
@@ -60,13 +52,12 @@ async function checkRescheduling(page) {
   await page.locator("[data-action=undo]").click();
   assert.equal(await row.count(), 0);
 
-  // The timeline fills in its own hour for a new task.
-  await page.locator("[data-action=hour-16]").click();
-  assert.equal(await page.inputValue("[name=time]"), "16:00");
+  // A task made on this page belongs to its day.
+  await page.locator("[data-action=add-task]").first().click();
   assert.equal(await page.inputValue("[name=date]"), "2026-06-18");
   await page.locator("[name=name]").fill("Ligar para o dentista");
   await page.locator("dialog [type=submit]").click();
-  assert.match(await page.locator('.hour[data-drop-hour="16"]').innerText(), /dentista/);
+  assert.match(await page.innerText(".tasks"), /dentista/);
 }
 
 async function checkPeriods(page) {

@@ -102,7 +102,7 @@ describe("records", { concurrency: 4 }, () => {
       await saved(page);
       assert.deepEqual(store.records.manualDays, []);
 
-      await page.evaluate(() => moveTask(0, { day: "2026-12-30" }));
+      await page.evaluate(() => moveTask(0, "2026-12-30"));
       await saved(page);
       assert.ok(store.records.tasks.some(({ day }) => day === "2026-12-30"));
       await page.locator('[data-action="undo"]').click();

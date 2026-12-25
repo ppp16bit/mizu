@@ -30,6 +30,11 @@ function render(previous = document.activeElement) {
     enterScreen();
   }
   playChanges(before);
+  if (previous?.id === "memo") {
+    const memo = app.querySelector("#memo");
+    memo?.focus({ preventScroll: true });
+    memo?.setSelectionRange(previous.selectionStart, previous.selectionEnd);
+  }
   if (previous?.dataset.action) {
     // The quick button can change action when the habit reaches its goal.
     const selector = previous.id ? `#${previous.id}` : `[data-action="${previous.dataset.action}"]`;
@@ -205,8 +210,12 @@ function handleItem(action) {
   } else if (action.startsWith("plan-")) {
     selectedDay = action.slice(5);
     taskForm();
-  } else if (action.startsWith("hour-")) {
-    taskForm(undefined, action.slice(5) + ":00");
+  } else if (action.startsWith("link-")) {
+    openLink(index);
+  } else if (action.startsWith("picture-")) {
+    pictureDialog(index);
+  } else if (action.startsWith("unpicture-")) {
+    removePicture(index);
   } else if (action.startsWith("remove-")) {
     removeTask(tasks[index], dialog.querySelector('[name="scope"]:checked')?.value === "next");
   } else if (action.startsWith("habit-")) {
@@ -220,7 +229,7 @@ function handleItem(action) {
   } else if (action.startsWith("later-")) {
     rescheduleDialog(index);
   } else if (action.startsWith("move-")) {
-    moveTask(index, { day: action.split("-").slice(2).join("-") });
+    moveTask(index, action.split("-").slice(2).join("-"));
   }
 }
 
@@ -239,6 +248,7 @@ const commands = {
   "menu-copies": openCopies,
   "copy-file": chooseCopyFile,
   folder: toggleFolder,
+  "same-look": toggleSharedLook,
   restore: restoreCopy,
   "sort-time": () => {
     manualDays.delete(activeDay());
@@ -294,7 +304,8 @@ document.querySelector(".skip").addEventListener("click", (event) => {
 // Follow the calendar when the app stays open past midnight or returns from the background.
 function refreshDay() {
   const day = localDay();
-  if (day === today || sorting || dragged !== null) {
+  const writing = document.activeElement.id === "memo";
+  if (day === today || sorting || dragged !== null || writing) {
     return;
   }
   if (selectedDay === today) {

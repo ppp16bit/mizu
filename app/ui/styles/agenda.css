@@ -153,6 +153,17 @@ tbody th,
   display: none;
 }
 
+/* A day with a text or a picture. */
+.cell .written {
+  position: absolute;
+  top: 16px;
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--selected);
+}
+
 .chips {
   position: relative;
   display: grid;
@@ -306,66 +317,12 @@ tbody th,
   width: 100%;
   margin-top: 6px;
 }
-/* Day */
-.timeline {
-  padding-block: 10px;
-}
-
-.hour {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) 44px;
-  align-items: center;
-  min-height: 46px;
-}
-/* The hour label already says it. */
-.hour .exact {
-  display: none;
-}
-
-.hour + .hour {
-  box-shadow: 0 -1px var(--line);
-}
-
-.hour > time {
-  font-size: 12px;
-  color: var(--quiet);
-}
-
-.hour:has(li) > time {
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.hour .task {
-  margin: 5px 0;
-  padding: 0 12px 0 10px;
-  border: 0;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--symbol-color) 20%, var(--panel));
-}
-
-[data-theme="ink"] .hour .task {
-  background: color-mix(in srgb, var(--symbol-color) 13%, var(--panel));
-}
-
-.hour .task.done {
-  background: var(--control);
-}
-
-.hour .task-icon {
-  margin: 0;
-}
-
-.loose .note {
-  padding: 4px 0 12px;
-}
-
 @media (hover: hover) {
   .add-here {
     opacity: 0;
   }
 
-  :is(.hour, .week-day):hover .add-here,
+  .week-day:hover .add-here,
   .add-here:focus-visible {
     opacity: 1;
   }
@@ -508,6 +465,11 @@ tbody th,
     bottom: 8px;
   }
 
+  .cell .written {
+    top: 6px;
+    right: 4px;
+  }
+
   .period {
     margin-bottom: 8px;
     gap: 4px;
@@ -520,17 +482,5 @@ tbody th,
   .period .secondary {
     padding: 0 12px;
     font-size: 12px;
-  }
-
-  .timeline {
-    padding-inline: 12px 4px;
-  }
-
-  .hour {
-    grid-template-columns: 46px minmax(0, 1fr) 40px;
-  }
-
-  .hour .task-icon {
-    display: none;
   }
 }

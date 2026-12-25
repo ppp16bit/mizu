@@ -14,26 +14,23 @@ function pagePosition(element, page = null) {
   return position;
 }
 
-// The frame is relative to the header. "clear" marks where its text ends.
+// A wider strip would crop heads and feet as the window grows, so it stops at this proportion.
+const widestFrame = 3;
+const textOverlap = 90;
+
+// The frame is relative to the header and reaches the top and right edges of the page, behind the
+// floating controls. "clear" marks where the text of the header ends.
 function photoFrame(header) {
-  const width = header.clientWidth;
-  const height = header.clientHeight;
-  const titles = header.querySelectorAll(":scope > :is(.greeting, h1, span, strong)");
-  const clear = Math.max(...Array.from(titles, (title) => title.offsetLeft + title.offsetWidth));
-  if (header.matches(".pond")) {
-    return { left: 0, top: 0, width, height, clear, card: true };
-  }
-  // Reach the top and right edges of the page, behind the floating controls.
+  const title = header.querySelector(":scope > :is(.greeting, h1)");
+  const textEnd = title.offsetLeft + title.offsetWidth;
   const page = header.closest(".stage");
   const { x, y } = pagePosition(header, page);
-  const left = Math.max(-x, clear - 90);
-  return {
-    left,
-    top: -y,
-    width: (page || document.documentElement).clientWidth - x - left,
-    height: y + height + 56,
-    clear: clear - left,
-  };
+  const right = (page || document.documentElement).clientWidth - x;
+  const height = y + header.clientHeight + 56;
+  const start = Math.max(-x, textEnd - textOverlap);
+  const left = Math.max(start, right - height * widestFrame);
+  const clear = left === start ? textEnd - left : textOverlap;
+  return { left, top: -y, width: right - left, height, clear };
 }
 
 // Travel is the distance covered by the full range of each position control.
@@ -152,8 +149,10 @@ class AtmospherePhoto extends HTMLElement {
     this.canvas = this.querySelector("canvas");
     this.preview = Boolean(this.closest(".stage"));
     this.observer = new ResizeObserver(() => this.requestPaint());
+    // Past a certain width the header stops growing while the page still does.
+    this.observer.observe(this.closest(".stage") || document.documentElement);
     this.observer.observe(this.parentElement);
-    const title = this.parentElement.querySelector(".greeting, h1, .trail");
+    const title = this.parentElement.querySelector(".greeting, h1");
     if (title) {
       this.observer.observe(title);
     }

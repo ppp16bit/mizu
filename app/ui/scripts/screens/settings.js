@@ -6,13 +6,15 @@ const modePlans = {
     <rect x="8" y="50" width="30" height="18" rx="4"/><rect x="42" y="50" width="30" height="18" rx="4"/>
     <rect x="78" y="28" width="34" height="12" rx="4"/><rect x="78" y="44" width="34" height="24" rx="4"/>
     <path class="mark" d="M84 51h20M84 56h16M84 61h20"/>`,
-  mare: `<path class="mark" d="M8 7h22"/>
-    <rect x="8" y="14" width="48" height="30" rx="5"/><circle class="tone" cx="45" cy="27" r="9"/>
-    <path class="mark" d="M14 24h12M14 37h18"/><rect x="8" y="48" width="48" height="20" rx="4"/>
-    <path class="mark" d="M14 55h30M14 61h22"/>
-    <rect x="62" y="14" width="50" height="10" rx="4"/><rect x="62" y="28" width="50" height="10" rx="4"/>
-    <rect x="62" y="42" width="50" height="10" rx="4"/><rect x="62" y="56" width="50" height="12" rx="4"/>
-    <path class="mark" d="M102 19h4M102 33h4M102 47h4M102 62h4"/>`,
+  mare: `<path class="mark" d="M8 8h16M8 19h26"/><circle class="tone" cx="94" cy="14" r="9"/>
+    <circle class="tone" cx="107" cy="17" r="6"/>
+    <rect x="8" y="28" width="23" height="20" rx="4"/><rect x="35" y="28" width="23" height="20" rx="4"/>
+    <rect x="62" y="28" width="23" height="20" rx="4"/><rect x="89" y="28" width="23" height="20" rx="4"/>
+    <path class="tone" d="M8 41q6-3 11.5 0t11.5 0v3a4 4 0 0 1-4 4h-15a4 4 0 0 1-4-4z"/>
+    <path class="tone" d="M35 34q6-3 11.5 0t11.5 0v10a4 4 0 0 1-4 4h-15a4 4 0 0 1-4-4z"/>
+    <path class="tone" d="M89 38q6-3 11.5 0t11.5 0v6a4 4 0 0 1-4 4h-15a4 4 0 0 1-4-4z"/>
+    <rect x="8" y="52" width="56" height="17" rx="4"/><rect x="68" y="52" width="44" height="17" rx="4"/>
+    <path class="mark" d="M14 58h30M14 63h20M73 64q7-9 14-4t20-3"/>`,
   caderno: `<path class="mark" d="M8 7h9M8 13h9M23 10h18"/><circle class="tone" cx="101" cy="11" r="8"/>
     <rect x="8" y="22" width="44" height="9" rx="3"/><rect x="8" y="35" width="44" height="33" rx="3"/>
     <path class="mark" d="M13 42h34M13 48h34M13 54h34"/>
@@ -30,9 +32,16 @@ function modePicker() {
       <span>${t(detail)}</span>
     </button>`,
   );
+  const same = sharesLook();
+  const detail = same
+    ? t("Imagem, Prism e efeitos não mudam com o modo.")
+    : t("Cada modo guarda a própria imagem e o próprio Prism.");
+  const toggle = `<button role="switch" aria-checked="${same}" data-action="same-look"
+    aria-label="${t("Mesmo visual em todos os modos")}"><span></span></button>`;
   return `<section class="panel modes">
     ${heading(t("Modo"))}
     <div class="mode-choices">${options.join("")}</div>
+    ${settingList([[vector("palette"), "Mesmo visual em todos os modos", detail, toggle]])}
   </section>`;
 }
 
@@ -280,7 +289,6 @@ function appearanceSettings() {
 }
 
 function generalSettings() {
-  const manage = `<button class="pill" data-action="habit-library">${t("Gerenciar")}</button>`;
   const copy = `<button class="pill" data-action="copy">${t("Salvar")}</button>
     ${menuButton("copies", t("Restaurar"), t("Restaurar"))}
     <input type="file" data-copy hidden accept=".json,application/json">`;
@@ -288,10 +296,9 @@ function generalSettings() {
     aria-label="${t("Pasta do Mizu")}"><span></span></button>`;
   return settingList([
     [vector("chats"), "Idioma", t("Vale para todo o aplicativo."), languageButton()],
-    [vector("list-checks"), "Hábitos", t("Nome, dias, meta e arquivo."), manage],
     [
       vector("book-open"),
-      ...["Cópia dos registros", t("Hábitos, tarefas e histórico, em Documentos."), copy],
+      ...["Cópia dos registros", t("Hábitos, tarefas e anotações, em Documentos."), copy],
     ],
     [vector("folder"), "Pasta do Mizu", folderDetail(), toggle],
   ]);

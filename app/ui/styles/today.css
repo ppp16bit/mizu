@@ -1,4 +1,5 @@
 .lake,
+.pond,
 .journal-head {
   position: relative;
   display: flex;
@@ -7,6 +8,7 @@
 }
 
 .lake,
+.pond,
 .journal-head {
   overflow-x: clip;
 }
@@ -15,6 +17,7 @@
 .calendar,
 .day-habits,
 .tracking,
+.week-tide,
 .chart,
 .settings .panel {
   padding-block: calc(var(--pad) - 8px);
@@ -24,26 +27,22 @@
   font-family: var(--mono);
 }
 
-#app .tiles .habit:last-child:nth-child(odd) .habit-info,
-.tide-grid .habit-info {
+#app :is(.overview, .journal-grid) .habit:last-child:nth-child(odd) .habit-info {
   display: flex;
   justify-content: center;
   padding: 18px 86px 18px calc(var(--pad) + 64px);
   min-height: 88px;
 }
 
-#app .tiles .habit:last-child:nth-child(odd) .habit-name,
-.tide-grid .habit-name {
+#app :is(.overview, .journal-grid) .habit:last-child:nth-child(odd) .habit-name {
   min-height: 0;
 }
 
-#app .tiles .habit:last-child:nth-child(odd) :is(.log, .habit-icon),
-.tide-grid :is(.log, .habit-icon) {
+#app :is(.overview, .journal-grid) .habit:last-child:nth-child(odd) :is(.log, .habit-icon) {
   top: calc(50% - 22px);
 }
 
-#app .tiles .habit:last-child:nth-child(odd) .amount,
-.tide-grid .amount {
+#app :is(.overview, .journal-grid) .habit:last-child:nth-child(odd) .amount {
   margin-top: 0;
 }
 
@@ -90,56 +89,40 @@
   padding-top: 10px;
 }
 /* Ritmo (mare) */
-.tide-title {
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
-  margin: 20px 0 26px;
-}
-
-.tide-title a {
-  gap: 8px;
-  color: var(--quiet);
-}
-
-.tide-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
-  grid-template-areas: "pond habits" "tasks habits";
-  gap: var(--gap) 28px;
-}
-
 .pond {
-  grid-area: pond;
-  position: relative;
-  overflow: hidden;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 248px;
+  height: 232px;
 }
 
-.pond > span:first-of-type {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-weight: 600;
+.pond h1 {
+  font-size: 30px;
+  letter-spacing: -0.06em;
+}
+
+.pond p {
+  margin-top: 2px;
+  color: var(--quiet);
+  font-size: 15px;
 }
 
 .pond strong {
-  font-size: clamp(54px, 5vw, 80px);
-  font-weight: 520;
-  letter-spacing: -0.08em;
-  line-height: 1.25;
-  margin-top: 12px;
+  display: block;
+  margin: 8px 0 10px;
+  font-size: 92px;
+  font-weight: 540;
+  letter-spacing: -0.09em;
+  line-height: 1;
 }
 
 .pond strong small {
-  font-size: 0.58em;
+  margin-left: 0.08em;
+  font-size: 0.5em;
 }
 
-.pond strong + span {
-  font-size: 13px;
+.pond .score {
+  display: block;
+  margin-top: 8px;
   color: var(--quiet);
+  font-size: 13px;
 }
 
 .trail {
@@ -156,50 +139,118 @@
   background: var(--line);
 }
 
-.pond .trail {
-  width: 42%;
-  margin-top: 22px;
-}
-
 .trail .filled {
   background: var(--indicator);
 }
 
-.tide-grid .habits {
-  grid-area: habits;
-  display: flex;
-  flex-direction: column;
+.tide-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 26px var(--gap);
+  margin-top: 20px;
 }
 
-.tide-grid .tasks {
-  grid-area: tasks;
+.tide-grid .habits {
+  grid-column: 1 / -1;
 }
 
 .tide-grid .tiles {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  flex: 1;
-  /* Cards share spare height only up to a point beside a long list of tasks. */
-  grid-auto-rows: minmax(min-content, 116px);
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 }
 
-.tide-grid .habit-info {
-  padding-right: 126px;
-  min-height: 98px;
+.tide-grid .habit {
+  min-height: 188px;
+  overflow: clip;
+  isolation: isolate;
 }
 
-.tide-grid .habit-info > :is(.meter, .steps, .week) {
-  width: min(100%, 230px);
-  margin-top: 10px;
+.tide-grid .habit:last-child:nth-child(odd) {
+  grid-column: auto;
 }
 
 .tide-grid .log:has(span) {
-  padding: 0 11px;
+  padding: 0 12px 0 9px;
   font-size: 13px;
 }
 
-.tide-grid .task-title {
-  min-height: 55px;
+/* The surface repeats one wave. A full vessel has none. */
+.water {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12'%3E%3Cpath d='M0 6C20 6 20 0 40 0S70 12 90 12 110 6 120 6V12H0Z'/%3E%3C/svg%3E");
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  background: linear-gradient(
+    color-mix(in srgb, var(--symbol-color) 46%, var(--panel)),
+    color-mix(in srgb, var(--symbol-color) 24%, var(--panel))
+  );
+  mask:
+    var(--wave) 0 0 / 120px 12px repeat-x,
+    linear-gradient(black 0 0) 0 11.5px / 100% 100% no-repeat;
+}
+
+[data-theme="ink"] .water {
+  background: linear-gradient(
+    color-mix(in srgb, var(--symbol-color) 34%, var(--panel)),
+    color-mix(in srgb, var(--symbol-color) 16%, var(--panel))
+  );
+}
+
+.habit.done .water {
+  mask: none;
+}
+
+.tide-grid .habit:nth-child(even) .water {
+  mask-position:
+    60px 0,
+    0 11.5px;
+}
+
+.week-tide > svg {
+  display: block;
+  width: calc(100% + 2 * var(--pad));
+  height: 118px;
+  margin: 6px calc(-1 * var(--pad)) 0;
+}
+
+.week-tide .depth {
+  fill: color-mix(in srgb, var(--indicator) 16%, transparent);
+}
+
+.week-tide :is(.surface, .now) {
+  fill: none;
+  stroke: var(--indicator);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.week-tide .now {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.week-tide > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 10px calc(-1 * var(--pad)) 0;
+  text-align: center;
+}
+
+.week-tide b {
+  display: block;
+  color: var(--quiet);
+  font: 500 12px var(--mono);
+  letter-spacing: -0.04em;
+}
+
+.week-tide small {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.week-tide .current :is(b, small) {
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .journal-head h1 {
@@ -275,7 +326,11 @@
 
 .journal-grid .tiles {
   flex: 1;
-  grid-template-rows: repeat(2, minmax(min-content, 200px));
+  grid-auto-rows: minmax(min-content, 200px);
+}
+
+.journal-grid .habit:last-child:nth-child(odd) {
+  align-self: start;
 }
 
 .journal-grid .task + .task {
@@ -345,8 +400,16 @@ abbr {
     padding-bottom: 16px;
   }
 
-  .tide-title {
-    margin: 0 0 14px;
+  .pond {
+    height: 206px;
+  }
+
+  .pond strong {
+    font-size: 78px;
+  }
+
+  .tide-grid .habit {
+    min-height: 172px;
   }
 
   .journal-grid {
@@ -364,14 +427,6 @@ abbr {
     gap: 16px;
   }
 
-  .tide-grid .habit-info {
-    padding-right: 103px;
-  }
-
-  .tide-grid .log {
-    right: 14px;
-  }
-
   .journal-head h1 span {
     font-size: 20px;
   }
@@ -384,18 +439,8 @@ abbr {
     gap: 12px;
   }
 
-  .tide-grid .habit-info {
-    padding-right: 90px;
-    padding-left: 64px;
-  }
-
-  .tide-grid .log {
-    right: 8px;
-  }
-
-  .tide-grid .log:has(span) {
-    padding-inline: 6px;
-    font-size: 11px;
+  .tide-grid .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   :is(.overview, .journal-grid) .habit-info {
@@ -459,42 +504,26 @@ abbr {
     padding-top: 0;
   }
 
-  #app .tiles .habit:last-child:nth-child(odd) .habit-info,
-  .tide-grid .habit-info {
+  #app :is(.overview, .journal-grid) .habit:last-child:nth-child(odd) .habit-info {
     padding-left: 68px;
     padding-right: 72px;
     min-height: 80px;
   }
 
-  .tide-title {
-    margin: 14px 0 16px;
-    gap: 14px;
-    justify-content: space-between;
-  }
-
-  .tide-title a {
-    font-size: 13px;
-  }
-
-  .tide-title a svg {
-    display: none;
-  }
-
-  .tide-grid {
-    grid-template-areas: "pond" "habits" "tasks";
-  }
-
   .pond {
-    min-height: 185px;
+    height: 192px;
+  }
+
+  .pond h1 {
+    font-size: 24px;
+  }
+
+  .pond p {
+    font-size: 12px;
   }
 
   .pond strong {
-    font-size: 50px;
-  }
-
-  .pond .trail {
-    gap: 3px;
-    margin-top: 13px;
+    font-size: 66px;
   }
 
   .trail {
@@ -507,20 +536,21 @@ abbr {
   }
 
   .tide-grid .tiles {
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .tide-grid .habit-info {
-    padding: 12px 100px 12px 68px;
+  .tide-grid .habit {
+    min-height: 160px;
+  }
+
+  .tide-grid .habit:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    min-height: 130px;
   }
 
   .tide-grid .log:has(span) {
-    padding: 0 9px;
+    padding: 0 9px 0 7px;
     font-size: 12px;
-  }
-
-  .tide-grid .habit .amount {
-    padding-top: 5px;
   }
 
   .journal-head h1 {
@@ -553,7 +583,7 @@ abbr {
   }
 
   .journal-grid .tiles {
-    grid-template-rows: auto;
+    grid-auto-rows: auto;
   }
 
   .journal-grid .task-icon {
@@ -561,25 +591,19 @@ abbr {
   }
 }
 @media (max-width: 390px) {
-  .tide-title a,
   .greeting p {
     font-size: 12px;
-  }
-
-  .tide-grid .log {
-    right: 8px;
   }
 
   .journal-grid .task-title {
     gap: 9px;
   }
 }
-@media (max-width: 345px) {
-  .tide-grid .habit-info {
-    padding-right: 86px;
-  }
-
-  .tide-grid .log:has(span) {
-    padding-inline: 6px;
+/* A large window gives the picture more room instead of a thinner strip. */
+@media (min-width: 1400px) and (min-height: 900px) {
+  .lake,
+  .pond,
+  .journal-head {
+    height: 262px;
   }
 }

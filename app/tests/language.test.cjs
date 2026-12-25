@@ -90,6 +90,12 @@ async function leftovers(page, code) {
   }
   await open("later-0");
   await close();
+  await page.evaluate(() => {
+    pictures = { day: selectedDay, list: [{ day: selectedDay, image: "data:image/png;base64," }] };
+    pictureDialog(0);
+  });
+  await read("picture");
+  await close();
   await page.evaluate(() => addItem());
   await read("new");
   await open("add-habit");

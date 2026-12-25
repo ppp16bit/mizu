@@ -76,6 +76,7 @@ function dayNote(day) {
     `# ${longDate(day)}\n`,
     section(t("Hábitos"), habitLines),
     section(t("Tarefas"), taskLines),
+    ...(memos[day] ? [`## ${t("Anotações")}\n\n${memos[day].trim()}\n`] : []),
     `${t("Escrito pelo Mizu. Para mudar algo, use {file}.", { file: "Entrada.md" })}\n`,
   ].join("\n");
 }
@@ -86,6 +87,7 @@ function noteDays() {
   const starts = habits.map(({ plans }) => plans[0].since);
   const days = new Set([
     ...writtenNotes.keys(),
+    ...Object.keys(memos),
     ...habits.flatMap(({ logs }) => Object.keys(logs)),
     ...tasks.map(({ day }) => day).filter((day) => day <= last),
   ]);

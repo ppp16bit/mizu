@@ -1,18 +1,18 @@
 mod folder;
 mod store;
 
-use std::{collections::BTreeMap, error::Error, path::PathBuf, sync::Mutex};
+use std::{collections::BTreeMap, error::Error, path::PathBuf, process::Command, sync::Mutex};
 
-use store::{Habit, Records, SavedCopy, Series, Store, Task};
+use store::{Habit, Picture, Records, SavedCopy, Series, Store, Task};
 use tauri::{AppHandle, Manager, State};
 
 /// Empty until the interface loads the records, so it can report a failure to open them.
 type Shared = Mutex<Option<Store>>;
 
-fn change(
+fn change<T>(
     shared: &Shared,
-    apply: impl FnOnce(&mut Store) -> rusqlite::Result<()>,
-) -> Result<(), String> {
+    apply: impl FnOnce(&mut Store) -> rusqlite::Result<T>,
+) -> Result<T, String> {
     let mut guard = shared.lock().map_err(|error| error.to_string())?;
     let store = guard.as_mut().ok_or("records are not loaded")?;
     apply(store).map_err(|error| error.to_string())
@@ -91,6 +91,67 @@ fn save_series(
     })
 }
 
+#[tauri::command]
+fn save_memo(shared: State<Shared>, day: String, text: String) -> Result<(), String> {
+    change(&shared, |store| store.save_memo(&day, &text))
+}
+
+#[tauri::command]
+fn picture_days(shared: State<Shared>) -> Result<Vec<String>, String> {
+    change(&shared, |store| store.picture_days())
+}
+
+#[tauri::command]
+fn load_pictures(shared: State<Shared>, day: Option<String>) -> Result<Vec<Picture>, String> {
+    change(&shared, |store| store.load_pictures(day.as_deref()))
+}
+
+#[tauri::command]
+fn save_picture(shared: State<Shared>, picture: Picture) -> Result<(), String> {
+    change(&shared, |store| store.save_picture(&picture))
+}
+
+#[tauri::command]
+fn delete_picture(shared: State<Shared>, id: String) -> Result<(), String> {
+    change(&shared, |store| store.delete_picture(&id))
+}
+
+/// The program of the system that opens an address in the default browser.
+fn browser(url: &str) -> Result<Command, String> {
+    // Anything else could name a file or an option of the program.
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err("invalid address".into());
+    }
+    let mut command = if cfg!(target_os = "windows") {
+        let mut command = Command::new("rundll32");
+        command.arg("url.dll,FileProtocolHandler");
+        command
+    } else if cfg!(target_os = "macos") {
+        Command::new("open")
+    } else if cfg!(target_os = "linux") {
+        Command::new("xdg-open")
+    } else {
+        return Err("links are not supported on this system yet".into());
+    };
+    command.arg(url);
+    Ok(command)
+}
+
+/// Waits apart from the interface, since the program may last as long as the browser.
+#[tauri::command]
+async fn open_link(url: String) -> Result<(), String> {
+    let mut command = browser(&url)?;
+    let status = tauri::async_runtime::spawn_blocking(move || command.status())
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(status.to_string())
+    }
+}
+
 /// The place in the documents of the user for copies and notes.
 fn documents(app: &AppHandle) -> Result<PathBuf, String> {
     let paths = app.path();
@@ -126,8 +187,8 @@ fn read_copy(app: AppHandle, name: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn restore(shared: State<Shared>, records: Records) -> Result<(), String> {
-    change(&shared, |store| store.restore(&records))
+fn restore(shared: State<Shared>, records: Records, pictures: Vec<Picture>) -> Result<(), String> {
+    change(&shared, |store| store.restore(&records, &pictures))
 }
 
 /// Where the notes are and the days that already have one.
@@ -190,6 +251,12 @@ pub fn run() {
             save_task,
             delete_task,
             save_series,
+            save_memo,
+            picture_days,
+            load_pictures,
+            save_picture,
+            delete_picture,
+            open_link,
             write_copy,
             list_copies,
             read_copy,
@@ -204,4 +271,21 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Mizu");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_web_addresses_reach_the_system() {
+        for url in ["file:///etc/passwd", "--help", "javascript:alert(1)", ""] {
+            assert!(browser(url).is_err());
+        }
+        let command = browser("https://example.com/a b").unwrap();
+        assert_eq!(
+            command.get_args().last().unwrap(),
+            "https://example.com/a b"
+        );
+    }
 }

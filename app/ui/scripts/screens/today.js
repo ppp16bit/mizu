@@ -20,21 +20,46 @@ function lakeDashboard() {
 
 function tideDashboard() {
   const { total, done, percent } = summary();
-  return `<div class="tide-title">
-      <h1>${t("Hoje")}</h1>
-      <a href="#mare/agenda">${icon("agenda", 18)} ${longDate(today)}</a>
+  return `<div class="pond">
+      ${scene()}
+      <div class="greeting">
+        <h1>${t("Hoje")}</h1>
+        <p>${longDate(today)}</p>
+        <strong>${percent}<small>%</small></strong>
+        ${dayTrail(done, total)}
+        <span class="score">${t("{done} de {total}", { done, total })} ${t("atividades")}</span>
+      </div>
     </div>
     <div class="tide-grid">
-      <a class="panel pond" href="#mare/progresso">
-        ${scene()}
-        <span>${t("Ritmo do dia")} ${icon("arrow", 18)}</span>
-        <strong>${percent}<small>%</small></strong>
-        <span>${t("{done} de {total}", { done, total })} ${t("atividades")}</span>
-        ${dayTrail(done, total)}
-      </a>
       ${habitList()}
       ${taskList(today)}
+      ${weekTide()}
     </div>`;
+}
+
+// The share of each day that was completed, drawn as one tide.
+function weekTide() {
+  const days = recentDays(7).map((day) => ({ day, ...summary(day) }));
+  const points = days.map(({ percent }, index) => [index * 40 + 20, 94 - percent * 0.86]);
+  const [first, last] = [points[0][1], points.at(-1)[1]];
+  const curves = points.slice(1).map(([x, y], index) => {
+    const middle = x - 20;
+    return `C${middle} ${points[index][1]} ${middle} ${y} ${x} ${y}`;
+  });
+  const line = `M0 ${first}H20${curves.join("")}H280`;
+  const labels = days.map(
+    ({ day, percent, total }) => `<span class="${day === today ? "current" : ""}"
+      title="${longDate(day)}"><b>${total ? `${percent}%` : "–"}</b>
+      <small>${dateText(day, { weekday: "short" }).replace(".", "")}</small></span>`,
+  );
+  const link = `<a href="#mare/progresso" aria-label="${t("Ver progresso")}">${icon("arrow")}</a>`;
+  return `<section class="panel week-tide">
+    ${heading(t("Últimos 7 dias"), "", link)}
+    <svg aria-hidden="true" viewBox="0 0 280 100" preserveAspectRatio="none">
+      <path class="depth" d="${line}V100H0Z"/><path class="surface" d="${line}"/>
+      <path class="now" d="M260 ${last}V100"/></svg>
+    <div>${labels.join("")}</div>
+  </section>`;
 }
 
 function journalDashboard() {

@@ -30,7 +30,7 @@ async function checkControls(page) {
   assert.equal(under, "");
 
   await openSettings(page);
-  await page.locator("[data-action=habit-library]").click();
+  await page.evaluate(() => addItem());
   await page.mouse.move(8, 12);
   await page.mouse.down();
   await page.mouse.up();

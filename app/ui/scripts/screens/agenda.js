@@ -62,12 +62,14 @@ function monthView() {
           style="--symbol-color:${symbolColor(task)}">${escapeText(task.name)}</span>`,
     );
     const count = list.length ? `, ${taskCount(list.length)}` : "";
+    const written = memos[day] || pictureDays.has(day);
     const more = list.length > visible ? `<span class="more">+${list.length - visible}</span>` : "";
     cells.push(`<div class="cell ${day.slice(0, 7) === month ? "" : "faded"}" data-drop-day="${day}">
       <button class="day" data-action="day-${day}" ${day === today ? 'aria-current="date"' : ""}
-        aria-label="${longDate(day)}${count}" aria-pressed="${day === selectedDay}">
+        aria-label="${longDate(day)}${count}${written ? `, ${t("com anotação")}` : ""}" aria-pressed="${day === selectedDay}">
         <span>${Number(day.slice(-2))}</span>
         <span class="dots" aria-hidden="true">${"<i></i>".repeat(Math.min(3, list.length))}</span>
+        ${written ? '<i class="written"></i>' : ""}
       </button>
       <div class="chips" aria-hidden="true">${chips.join("")}${more}</div>
     </div>`);
@@ -128,37 +130,6 @@ function weekView() {
   return columns.join("");
 }
 
-function dayView() {
-  const list = tasksOn(selectedDay);
-  const timed = list.filter((task) => task.time);
-  const loose = list.filter((task) => !task.time);
-  const taskHours = timed.map((task) => Number(task.time.slice(0, 2)));
-  const start = Math.min(8, ...taskHours);
-  const end = Math.max(20, ...taskHours);
-  const hours = Array.from({ length: end - start + 1 }, (_, index) => {
-    const hour = String(start + index).padStart(2, "0");
-    const rows = timed.filter((task) => task.time.startsWith(hour));
-    return `<div class="hour" data-drop-hour="${hour}">
-      <time>${hour}:00</time>
-      <ul>${rows.map((task) => taskRow(task, true)).join("")}</ul>
-      <button class="add-here" data-action="hour-${hour}"
-        aria-label="${t("Adicionar tarefa às {hour}", { hour: `${hour}:00` })}">${icon("plus", 18)}</button>
-    </div>`;
-  });
-  return `<section class="panel timeline" aria-label="${t("Horários")}">${hours.join("")}</section>
-    <div class="stack">
-      <section class="panel tasks loose" data-drop-hour="">
-        ${heading(t("Sem horário"), loose.length || "", actionButton("add-task", t("Adicionar tarefa"), "plus"))}
-        ${
-          loose.length
-            ? `<ul>${loose.map((task) => taskRow(task, true)).join("")}</ul>`
-            : `<p class="note">${t("Tarefas flexíveis para este dia ficam aqui.")}</p>`
-        }
-      </section>
-      ${dayHabits(selectedDay)}
-    </div>`;
-}
-
 function agenda() {
   const views = { day: dayView, week: weekView, month: monthView };
   const modes = Object.entries(agendaModes).map(
@@ -204,20 +175,19 @@ function undoLast() {
 }
 
 // Keep the task itself so Undo still works after the list changes order.
-function moveTask(index, change) {
+function moveTask(index, day) {
   const task = tasks[index];
-  const previous = { day: task.day, time: task.time };
-  if (Object.keys(change).every((key) => change[key] === previous[key])) {
+  const previous = task.day;
+  if (day === previous) {
     return;
   }
-  Object.assign(task, change);
+  task.day = day;
   saveTask(task);
   dialog.close();
   render();
   const time = task.time ? `, ${task.time}` : "";
-  const place = change.day ? longDate(task.day) : task.time || t("sem horário");
-  showToast(change.day ? `${place}${time}` : t("Agora {place}", { place }), () => {
-    Object.assign(task, previous);
+  showToast(`${longDate(day)}${time}`, () => {
+    task.day = previous;
     saveTask(task);
   });
   settleTask(index);
@@ -308,7 +278,7 @@ app.addEventListener("dragstart", (event) => {
 });
 
 function dropTarget(event) {
-  return dragged === null ? null : event.target.closest?.("[data-drop-day], [data-drop-hour]");
+  return dragged === null ? null : event.target.closest?.("[data-drop-day]");
 }
 
 function markTarget(target) {
@@ -332,16 +302,9 @@ app.addEventListener("drop", (event) => {
     return;
   }
   event.preventDefault();
-  const { dropDay, dropHour } = target.dataset;
   const index = dragged;
   dragged = null;
-  if (dropDay) {
-    moveTask(index, { day: dropDay });
-  } else {
-    // Keep the minutes when moving between hours. An empty hour clears the time.
-    const minutes = tasks[index].time.slice(3) || "00";
-    moveTask(index, { time: dropHour && `${dropHour}:${minutes}` });
-  }
+  moveTask(index, target.dataset.dropDay);
 });
 
 app.addEventListener("dragend", () => {

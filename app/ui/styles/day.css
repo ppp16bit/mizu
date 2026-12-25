@@ -1,0 +1,126 @@
+.memo {
+  display: grid;
+  gap: 14px;
+}
+
+.memo .section-title {
+  margin: 0;
+}
+
+.memo label.file-select {
+  margin-left: auto;
+  border-radius: 12px;
+  font-weight: 550;
+}
+
+.memo:has(#memo:focus-visible) {
+  outline: 1.5px solid var(--selected);
+}
+
+#memo {
+  width: 100%;
+  min-height: 260px;
+  max-height: 70dvh;
+  padding: 0;
+  field-sizing: content;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
+
+#memo::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+.memo-error {
+  font-size: var(--small);
+}
+
+.memo > :is(.memo-error, .memo-links, .memo-pictures):empty {
+  display: none;
+}
+
+.memo-links {
+  display: grid;
+  gap: 6px;
+}
+
+.memo-link {
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  justify-content: flex-start;
+  font-size: var(--small);
+}
+
+.memo-link b {
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 570;
+}
+
+.memo-link span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memo-link svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--quiet);
+}
+
+.memo-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.memo-pictures button {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--control);
+}
+
+.memo-pictures img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.memo-picture {
+  display: block;
+  max-width: 100%;
+  max-height: 65dvh;
+  margin: 16px auto 0;
+  border-radius: 14px;
+}
+
+@media (hover: hover) {
+  .memo-link:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+@media (max-width: 760px) {
+  #memo {
+    min-height: 180px;
+  }
+}

@@ -347,6 +347,44 @@ async function checkTextureFade(page) {
   }
 }
 
+// A larger window shows the same part of the picture, never a thinner strip of it.
+async function checkLargeWindow(page) {
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [1200, 1000];
+    canvas.getContext("2d").fillRect(0, 0, 1200, 1000);
+    return canvas.toDataURL("image/webp");
+  });
+  await page.evaluate((image) => saveAppearance({ source: "image", image }), image);
+  const shown = async (layout, width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((layout) => (location.hash = `${layout}/hoje`), layout);
+    await page.waitForFunction((layout) => concept === layout, layout);
+    await rendered(page, "main .photo");
+    await page.waitForTimeout(100);
+    await painted(page);
+    return page.evaluate(() => {
+      const { offsetLeft, clientWidth, clientHeight, offsetParent } =
+        document.querySelector("main .photo");
+      const end = offsetParent.getBoundingClientRect().x + offsetLeft + clientWidth;
+      return { proportion: clientWidth / clientHeight, gap: innerWidth - end };
+    });
+  };
+  for (const layout of ["lago", "mare", "caderno"]) {
+    const small = await shown(layout, 1180, 856);
+    for (const [width, height] of [
+      [1600, 1000],
+      [1920, 1080],
+      [2560, 1440],
+    ]) {
+      const large = await shown(layout, width, height);
+      assert.ok(Math.abs(large.gap) < 1.5, `${layout} reaches the edge at ${width}px`);
+      assert.ok(large.proportion < 3.02, `${layout} keeps its height at ${width}px`);
+      assert.ok(large.proportion > small.proportion * 0.85, `${layout} at ${width}px`);
+    }
+  }
+}
+
 describe("personal images", { concurrency: 2 }, () => {
   const cases = {
     "edits on a true preview of Hoje": checkEditor,
@@ -365,4 +403,6 @@ describe("personal images", { concurrency: 2 }, () => {
         withExamples({ viewport: { width, height: 820 }, reducedMotion: "reduce" }, check));
     }
   }
+  it("keeps the framing in a large window", () =>
+    withExamples({ reducedMotion: "reduce" }, checkLargeWindow));
 });

@@ -12,10 +12,11 @@ use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
 /// Each file takes the database from the previous version to its own.
-const MIGRATIONS: [&str; 3] = [
+const MIGRATIONS: [&str; 4] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
+    include_str!("schema/4.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -78,6 +79,15 @@ pub struct Records {
     tasks: Vec<Task>,
     series: Vec<Series>,
     manual_days: Vec<String>,
+    memos: BTreeMap<String, String>,
+}
+
+/// Loaded one day at a time, because pictures weigh far more than the other records.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Picture {
+    id: String,
+    day: String,
+    image: String,
 }
 
 pub struct Store {
@@ -174,6 +184,23 @@ fn put_manual_day(db: &Connection, day: &str) -> rusqlite::Result<()> {
     db.execute(
         "INSERT INTO manual_days (day) VALUES (?1) ON CONFLICT (day) DO NOTHING",
         [day],
+    )?;
+    Ok(())
+}
+
+fn put_memo(db: &Connection, day: &str, text: &str) -> rusqlite::Result<()> {
+    db.execute(
+        "INSERT INTO memos (day, text) VALUES (?1, ?2)
+         ON CONFLICT (day) DO UPDATE SET text = excluded.text",
+        [day, text],
+    )?;
+    Ok(())
+}
+
+fn put_picture(db: &Connection, picture: &Picture) -> rusqlite::Result<()> {
+    db.execute(
+        "INSERT INTO pictures (id, day, image) VALUES (?1, ?2, ?3)",
+        [&picture.id, &picture.day, &picture.image],
     )?;
     Ok(())
 }
@@ -289,12 +316,60 @@ impl Store {
             .prepare("SELECT day FROM manual_days ORDER BY day")?
             .query_map([], |row| row.get(0))?
             .collect::<rusqlite::Result<_>>()?;
+        let memos = self
+            .db
+            .prepare("SELECT day, text FROM memos")?
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
         Ok(Records {
             habits,
             tasks,
             series,
             manual_days,
+            memos,
         })
+    }
+
+    /// The pictures of one day, or all of them, in the order they were added.
+    pub fn load_pictures(&self, day: Option<&str>) -> rusqlite::Result<Vec<Picture>> {
+        self.db
+            .prepare(
+                "SELECT id, day, image FROM pictures WHERE ?1 IS NULL OR day = ?1 ORDER BY rowid",
+            )?
+            .query_map([day], |row| {
+                Ok(Picture {
+                    id: row.get(0)?,
+                    day: row.get(1)?,
+                    image: row.get(2)?,
+                })
+            })?
+            .collect()
+    }
+
+    pub fn picture_days(&self) -> rusqlite::Result<Vec<String>> {
+        self.db
+            .prepare("SELECT DISTINCT day FROM pictures ORDER BY day")?
+            .query_map([], |row| row.get(0))?
+            .collect()
+    }
+
+    pub fn save_picture(&self, picture: &Picture) -> rusqlite::Result<()> {
+        put_picture(&self.db, picture)
+    }
+
+    pub fn delete_picture(&self, id: &str) -> rusqlite::Result<()> {
+        self.db
+            .execute("DELETE FROM pictures WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    /// Stores the text of the day. A blank one leaves nothing behind.
+    pub fn save_memo(&self, day: &str, text: &str) -> rusqlite::Result<()> {
+        if text.trim().is_empty() {
+            self.db.execute("DELETE FROM memos WHERE day = ?1", [day])?;
+            return Ok(());
+        }
+        put_memo(&self.db, day, text)
     }
 
     pub fn save_habit(&mut self, habit: &Habit) -> rusqlite::Result<()> {
@@ -344,9 +419,18 @@ impl Store {
     }
 
     /// Replaces every record with the ones of a copy, or changes nothing if any is invalid.
-    pub fn restore(&mut self, records: &Records) -> rusqlite::Result<()> {
+    pub fn restore(&mut self, records: &Records, pictures: &[Picture]) -> rusqlite::Result<()> {
         let change = self.db.transaction()?;
-        for table in ["logs", "plans", "habits", "tasks", "series", "manual_days"] {
+        for table in [
+            "logs",
+            "plans",
+            "habits",
+            "tasks",
+            "series",
+            "manual_days",
+            "memos",
+            "pictures",
+        ] {
             change.execute(&format!("DELETE FROM {table}"), [])?;
         }
         for habit in &records.habits {
@@ -363,6 +447,12 @@ impl Store {
         }
         for day in &records.manual_days {
             put_manual_day(&change, day)?;
+        }
+        for (day, text) in &records.memos {
+            put_memo(&change, day, text)?;
+        }
+        for picture in pictures {
+            put_picture(&change, picture)?;
         }
         change.commit()
     }
@@ -515,6 +605,14 @@ mod tests {
             month_day: 0,
             until: "2027-12-23".into(),
             active: true,
+        }
+    }
+
+    fn picture(id: &str, day: &str) -> Picture {
+        Picture {
+            id: id.into(),
+            day: day.into(),
+            image: "data:image/webp;base64,AAAA".into(),
         }
     }
 
@@ -685,6 +783,33 @@ mod tests {
     }
 
     #[test]
+    fn a_day_keeps_its_text_and_pictures() {
+        let store = store();
+        store.save_memo("2026-12-23", "Um").unwrap();
+        store
+            .save_memo("2026-12-23", "Dois\nhttps://a.com")
+            .unwrap();
+        store.save_memo("2026-12-24", "Outro").unwrap();
+        store.save_memo("2026-12-24", " \n").unwrap();
+        let memos = store.load().unwrap().memos;
+        assert_eq!(memos.len(), 1);
+        assert_eq!(memos["2026-12-23"], "Dois\nhttps://a.com");
+        assert!(store.save_memo("2026-02-30", "x").is_err());
+        assert!(store.save_memo("2026-12-23", &"x".repeat(20_001)).is_err());
+
+        let [b, a, c] = [("b", 23), ("a", 23), ("c", 25)]
+            .map(|(id, day)| picture(id, &format!("2026-12-{day}")));
+        for item in [&b, &a, &c] {
+            store.save_picture(item).unwrap();
+        }
+        let days = ["2026-12-23", "2026-12-25"];
+        assert_eq!(store.picture_days().unwrap(), days);
+        assert_eq!(store.load_pictures(Some(days[0])).unwrap(), [b, a.clone()]);
+        store.delete_picture("b").unwrap();
+        assert_eq!(store.load_pictures(None).unwrap(), [a, c]);
+    }
+
+    #[test]
     fn a_copy_restores_everything_or_nothing() {
         let mut first = store();
         first.save_habit(&habit("b")).unwrap();
@@ -694,15 +819,23 @@ mod tests {
         occurrence.series = Some("s".into());
         first.save_series(&series("s"), &[], &[occurrence]).unwrap();
         first.order_tasks(&["t".into()], "2026-12-23").unwrap();
+        first.save_memo("2026-12-23", "Um dia calmo").unwrap();
+        let pictures = [picture("p", "2026-12-23")];
         let mut records = first.load().unwrap();
 
         let mut second = store();
         second.save_task(&task("other")).unwrap();
-        second.restore(&records).unwrap();
+        second.save_picture(&picture("old", "2026-12-20")).unwrap();
+        second.restore(&records, &pictures).unwrap();
         assert_eq!(second.load().unwrap(), records);
+        assert_eq!(second.load_pictures(None).unwrap(), pictures);
 
+        let mut invalid = picture("q", "2026-12-23");
+        invalid.image = "https://example.com/a.png".into();
+        assert!(second.restore(&records, &[invalid]).is_err());
+        assert_eq!(second.load_pictures(None).unwrap(), pictures);
         records.tasks[0].name = String::new();
-        assert!(first.restore(&records).is_err());
+        assert!(first.restore(&records, &[]).is_err());
         assert_eq!(first.load().unwrap(), second.load().unwrap());
     }
 

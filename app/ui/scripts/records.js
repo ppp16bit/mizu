@@ -65,12 +65,20 @@ let series = [];
 // Days arranged by hand follow the list order. The others follow the clock.
 let manualDays = new Set();
 
+// What was written about each day. Pictures are heavy, so only the ones of the open day are here.
+let memos = {};
+let pictureDays = new Set();
+let pictures = { day: "", list: [] };
+
 async function loadRecords() {
   const records = await invoke("load");
   habits = records.habits;
   tasks = records.tasks;
   series = records.series;
   manualDays = new Set(records.manualDays);
+  memos = records.memos;
+  pictureDays = new Set(await invoke("picture_days"));
+  pictures = { day: "", list: [] };
   notesChanged = true;
 }
 
@@ -217,11 +225,11 @@ function unitLabel(habit, value) {
   return t(habit.unit === "times" && value === 1 ? "vez" : units[habit.unit]);
 }
 
-function summary() {
-  const list = tasksOn(today);
-  const due = habitsOn(today);
+function summary(day = today) {
+  const list = tasksOn(day);
+  const due = habitsOn(day);
   const total = due.length + list.length;
-  const done = due.filter((habit) => finished(habit)).length + completed(list);
+  const done = due.filter((habit) => finished(habit, day)).length + completed(list);
   return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
 }
 

@@ -8,11 +8,7 @@ main .photo {
   z-index: -1;
 }
 
-.pond {
-  isolation: isolate;
-}
-
-:is(.lake, .journal-head):has(> .photo) {
+:is(.lake, .pond, .journal-head):has(> .photo) {
   overflow-x: visible;
 }
 

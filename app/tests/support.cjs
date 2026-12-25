@@ -13,7 +13,7 @@ before(async () => {
 after(() => browser.close());
 
 // Stands in for the Rust commands and outlives page reloads. store.rs has its own tests.
-function backend(records = { habits: [], tasks: [], series: [], manualDays: [] }) {
+function backend(records = { habits: [], tasks: [], series: [], manualDays: [], memos: {} }) {
   const upsert = (list, item) => {
     const index = list.findIndex(({ id }) => id === item.id);
     if (index < 0) {
@@ -53,7 +53,22 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [] }
         }))
         .reverse(),
     read_copy: ({ name }) => state.copies[Number(name.match(/\d+/)[0])],
-    restore: (args) => Object.assign(records, args.records),
+    restore: (args) => {
+      Object.assign(records, args.records);
+      state.pictures = args.pictures;
+    },
+    save_memo: ({ day, text }) => {
+      records.memos[day] = text;
+      if (!text.trim()) {
+        delete records.memos[day];
+      }
+    },
+    picture_days: () => state.pictures.map(({ day }) => day),
+    load_pictures: ({ day }) =>
+      state.pictures.filter((picture) => day === null || picture.day === day),
+    save_picture: ({ picture }) => state.pictures.push(picture),
+    delete_picture: ({ id }) => remove(state.pictures, [id]),
+    open_link: ({ url }) => state.opened.push(url),
     open_folder: ({ guide, inbox }) => {
       state.guide = guide;
       state.inbox ||= inbox;
@@ -80,7 +95,7 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [] }
       records.manualDays = records.manualDays.filter((item) => item !== day);
     },
   };
-  const state = { records, failing: "", frameless: true, copies: [] };
+  const state = { records, failing: "", frameless: true, copies: [], pictures: [], opened: [] };
   Object.assign(state, { notes: {}, written: [], inbox: "", guide: "" });
   state.invoke = (command, args) => {
     if (command === state.failing) {
@@ -143,6 +158,7 @@ function exampleRecords() {
     ],
     series: [],
     manualDays: [],
+    memos: {},
   };
 }
 

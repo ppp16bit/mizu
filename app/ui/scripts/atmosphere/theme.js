@@ -45,7 +45,7 @@ const defaults = {
   hues: [],
 };
 
-// One look for the whole app. The picture and the Prism belong to each layout.
+// One look for the whole app. The picture and the Prism can also belong to each layout.
 const sharedSettings =
   "theme paperTheme inkTheme accent typography glass particles iconStyle iconColor".split(" ");
 
@@ -138,7 +138,47 @@ function rememberLayout(layout) {
   }
 }
 
-function readAppearance(layout) {
+// The layout whose picture and Prism are in use: always the same one, or each its own.
+function lookOwner(layout) {
+  const owner = localStorage.getItem("mizu.look");
+  if (owner === "each") {
+    return layout;
+  }
+  if (Object.hasOwn(concepts, owner)) {
+    return owner;
+  }
+  const last = savedLayout();
+  localStorage.setItem("mizu.look", last);
+  return last;
+}
+
+function sharesLook() {
+  try {
+    return localStorage.getItem("mizu.look") !== "each";
+  } catch {
+    return false;
+  }
+}
+
+// Nothing is copied or lost: each layout keeps what it had for when it shows its own again.
+function toggleSharedLook() {
+  try {
+    localStorage.setItem("mizu.look", sharesLook() ? "each" : concept);
+    storageWarning = "";
+  } catch {
+    storageWarning = t("Sem acesso ao armazenamento. A escolha vale só até fechar.");
+  }
+  appearance = readAppearance(concept);
+  showAppearance();
+}
+
+function readAppearance(shown) {
+  let layout = shown;
+  try {
+    layout = lookOwner(shown);
+  } catch {
+    // Without storage every layout starts from its own defaults, and the read below warns.
+  }
   const initial = { ...defaults };
   if (layout === "caderno") {
     initial.palette = "Musgo";
@@ -217,7 +257,7 @@ function saveAppearance(changes) {
   try {
     const { shared, own } = splitAppearance(appearance);
     localStorage.setItem("mizu.appearance", JSON.stringify(shared));
-    localStorage.setItem(`mizu.appearance.${concept}`, JSON.stringify(own));
+    localStorage.setItem(`mizu.appearance.${lookOwner(concept)}`, JSON.stringify(own));
     storageWarning = "";
   } catch {
     storageWarning = t("Sem espaço ou acesso ao armazenamento. Alterações válidas só nesta aba.");

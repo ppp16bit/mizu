@@ -52,7 +52,7 @@ async function checkNotes(page, store) {
   await page.evaluate(() =>
     moveTask(
       tasks.findIndex(({ id }) => id === "market"),
-      { day: "2026-06-20" },
+      "2026-06-20",
     ),
   );
   await turns(page);
@@ -60,6 +60,15 @@ async function checkNotes(page, store) {
   assert.doesNotMatch(store.notes[day], /mercado/);
   await turns(page, 2);
   assert.equal(store.written.length, 1);
+
+  // What was written about a day goes along.
+  assert.doesNotMatch(store.notes[day], /Anotações/);
+  await page.evaluate(() => (location.hash = "lago/agenda"));
+  await page.locator("[data-action=day]").click();
+  await page.locator("#memo").fill("Um dia calmo");
+  await page.evaluate(() => storeMemo());
+  await turns(page);
+  assert.match(store.notes[day], /## Anotações\n\nUm dia calmo\n/);
 
   // A note without anything left is emptied, even after the app was closed.
   store.notes["2026-05-01"] = "old";

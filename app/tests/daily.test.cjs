@@ -58,8 +58,9 @@ async function checkArchive(page, store) {
   await saved(page);
   assert.equal(store.records.habits[1].plans.length, 1);
 
-  await openSettings(page);
-  await press(page, "habit-library");
+  // With every habit on screen there is nothing else to reach.
+  assert.equal(await page.locator("[data-action=habit-library]").count(), 0);
+  await press(page, "log-1");
   await press(page, "habit-1");
   await press(page, "archive-1");
   await reload(page);
@@ -77,8 +78,7 @@ async function checkArchive(page, store) {
     store.records.habits.map(({ id }) => id),
     ["draw", "comics", "study", "jobs"],
   );
-  await openSettings(page);
-  await press(page, "habit-library");
+  await page.getByText("Ver todos os hábitos").click();
   assert.match(await page.locator("dialog[open]").innerText(), /Arquivados\s+Ler HQs/);
   await press(page, "habit-1");
   await press(page, "archive-1");
@@ -361,6 +361,7 @@ async function checkSharedLook(page) {
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem("mizu.layout", "mare");
+    localStorage.setItem("mizu.look", "each");
     const old = { theme: "ink", inkTheme: "nord", palette: "Duna" };
     localStorage.setItem("mizu.appearance.mare", JSON.stringify(old));
     localStorage.setItem("mizu.appearance.lago", JSON.stringify({ theme: "paper" }));
@@ -372,7 +373,35 @@ async function checkSharedLook(page) {
   await page.evaluate(() => saveAppearance({ inkTheme: "dracula", palette: "Musgo" }));
   await go(page, "#mare/hoje");
   assert.deepEqual(await look(), ["ink", "dracula"]);
-  assert.equal(await page.evaluate(() => appearance.palette), "Duna");
+  const palette = () => page.evaluate(() => appearance.palette);
+  assert.equal(await palette(), "Duna");
+
+  // One switch keeps the picture and the Prism of this layout in all of them.
+  await openSettings(page);
+  const shared = page.locator("[data-action=same-look]");
+  assert.equal(await shared.getAttribute("aria-checked"), "false");
+  await shared.click();
+  for (const layout of ["lago", "caderno"]) {
+    await press(page, `choose-${layout}`);
+    await page.waitForFunction((layout) => concept === layout, layout);
+    assert.equal(await palette(), "Duna");
+  }
+  await page.evaluate(() => saveAppearance({ palette: "Aurora" }));
+  await go(page, "#mare/hoje");
+  await reload(page);
+  assert.equal(await palette(), "Aurora");
+  // Turning it off brings back what each one had.
+  await openSettings(page);
+  await shared.click();
+  await press(page, "choose-lago");
+  await page.waitForFunction(() => concept === "lago");
+  assert.equal(await palette(), "Musgo");
+
+  // It starts on, with the look of the layout used last.
+  await page.evaluate(() => localStorage.removeItem("mizu.look"));
+  await go(page, "#caderno/hoje");
+  await reload(page);
+  assert.equal(await palette(), "Musgo");
 }
 
 describe("daily use", { concurrency: 4 }, () => {

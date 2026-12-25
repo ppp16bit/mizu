@@ -1,11 +1,15 @@
 // A copy holds every record in one open file. Appearance and pictures stay on the device.
-const copyVersion = 3;
+const copyVersion = 4;
 
 async function saveCopy() {
   // The file must match what is stored, so the queue goes first.
+  storeMemo();
   await writes;
-  const records = { habits, tasks, series, manualDays: [...manualDays] };
-  const contents = JSON.stringify({ app: "mizu", version: copyVersion, day: today, records });
+  const records = { habits, tasks, series, manualDays: [...manualDays], memos };
+  const contents = JSON.stringify({
+    ...{ app: "mizu", version: copyVersion, day: today, records },
+    pictures: await invoke("load_pictures", { day: null }),
+  });
   return invoke("write_copy", { day: today, contents });
 }
 
@@ -34,10 +38,13 @@ function readCopy(contents) {
   }
   // Version 2 also held a style and a color for each activity, which the app now shares.
   if (copy.version <= copyVersion) {
+    // Versions before 4 had no page for each day.
+    copy.records.memos ??= {};
+    copy.pictures ??= [];
     const { habits, tasks, series, manualDays } = copy.records;
     const known = ({ symbol }) => Object.hasOwn(iconNames, symbol);
     if (
-      ![habits, tasks, series, manualDays].every(Array.isArray) ||
+      ![habits, tasks, series, manualDays, copy.pictures].every(Array.isArray) ||
       ![...habits, ...tasks, ...series].every(known) ||
       !habits.every(({ plans }) => plans.length)
     ) {
@@ -101,13 +108,17 @@ async function openCopy(read) {
     copyFeedback(t("Esta cópia é de uma versão mais nova do Mizu."));
     return;
   }
-  const contents = (title, { habits, tasks }) => `<div><h3>${title}</h3>
-    <p>${t("Hábitos")}: ${habits.length}</p><p>${t("Tarefas")}: ${tasks.length}</p></div>`;
+  const contents = (title, { habits, tasks, memos }, days) => {
+    const written = new Set([...Object.keys(memos), ...days]).size;
+    return `<div><h3>${title}</h3><p>${t("Hábitos")}: ${habits.length}</p>
+      <p>${t("Tarefas")}: ${tasks.length}</p><p>${t("Dias com anotações")}: ${written}</p></div>`;
+  };
+  const copiedDays = chosenCopy.pictures.map(({ day }) => day);
   const day = dateText(chosenCopy.day, { day: "numeric", month: "short", year: "numeric" });
   openDialog(
     t("Restaurar cópia"),
-    `<div class="compared">${contents(t("Agora"), { habits, tasks })}
-      ${contents(t("Cópia de {day}", { day }), chosenCopy.records)}</div>
+    `<div class="compared">${contents(t("Agora"), { habits, tasks, memos }, pictureDays)}
+      ${contents(t("Cópia de {day}", { day }), chosenCopy.records, copiedDays)}</div>
     <p>${t("Os registros de agora serão trocados pelos da cópia. Antes, o Mizu salva uma cópia deles em Documentos.")}</p>
     <p class="error" role="alert"></p>
     <button class="primary submit" data-action="restore">${t("Restaurar")}</button>`,
@@ -119,7 +130,8 @@ async function restoreCopy() {
   button.disabled = true;
   try {
     await saveCopy();
-    await invoke("restore", { records: chosenCopy.records });
+    const { records, pictures } = chosenCopy;
+    await invoke("restore", { records, pictures });
     await loadRecords();
   } catch (error) {
     console.error("restore", error);

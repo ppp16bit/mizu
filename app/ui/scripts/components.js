@@ -61,7 +61,7 @@ function taskRow(task, planning = false) {
       <button class="task-icon" aria-label="${t("Ícone de {name}", { name })}" data-action="taskIcon-${index}">
         ${activityIcon(task)}</button>
       <button class="task-title" data-action="edit-${index}" aria-label="${t("Editar tarefa {name}", { name })}">
-        <span>${name}</span><time class="${task.time.endsWith(":00") ? "exact" : ""}">${task.time || (concept === "caderno" ? t("Livre") : "")}</time>
+        <span>${name}</span><time>${task.time || (concept === "caderno" ? t("Livre") : "")}</time>
       </button>
       ${planning ? laterButton(task) : ""}
     </li>`;
@@ -156,7 +156,8 @@ function habitCard(habit, index) {
   const name = escapeText(habit.name);
   const increment = Math.min(habit.step, goalOn(habit, today) - value);
   const step = habit.unit === "once" ? "" : `${increment} ${unitLabel(habit, increment)}`;
-  const quick = habit.unit === "once" || (concept === "mare" && !done);
+  const vessel = concept === "mare";
+  const quick = habit.unit === "once" || (vessel && !done);
   const action = quick ? "step" : "log";
   let label = t("Registrar {name}", { name });
   if (action === "step" && done) {
@@ -164,22 +165,26 @@ function habitCard(habit, index) {
   } else if (action === "step") {
     label = step ? t("Somar {step} em {name}", { step, name }) : t("Concluir {name}", { name });
   }
+  // In Ritmo each habit is a vessel that fills up to its goal.
+  const level = Math.min(100, (value / goalOn(habit, today)) * 100);
+  const meter = vessel && habit.unit !== "once" ? "" : habitMeter(habit);
   // An empty ring keeps a pending yes/no habit distinct from a finished one.
   const mark = done ? "check" : habit.unit === "once" ? "" : "plus";
   return `<article class="panel habit ${done ? "done" : ""}"
     data-sort="${index}" style="--symbol-color:${symbolColor(habit)}">
+    ${vessel ? `<i class="water" style="height:${level}%"></i>` : ""}
     <button class="habit-icon" data-action="symbol-${index}" aria-label="${t("Ícone de {name}", { name })}">
       ${activityIcon(habit)}</button>
     <button class="habit-info" data-action="log-${index}"
       aria-label="${name}, ${amount(habit, today)}. ${t("Editar registro")}">
       <span class="habit-name">${name}</span>
       <span class="amount">${amount(habit, today)}</span>
-      ${habitMeter(habit)}
+      ${meter}
     </button>
     <button class="log ${mark ? "" : "pending"}" id="quick-${index}" data-action="${action}-${index}"
       aria-label="${label}" title="${label}">
       ${mark ? icon(mark, 20) : ""}
-      ${concept === "mare" && !done && step ? `<span>${step}</span>` : ""}
+      ${vessel && !done && step ? `<span>${step}</span>` : ""}
     </button>
   </article>`;
 }
@@ -191,12 +196,15 @@ function habitList() {
   const nothing = habits.some((habit) => !archived(habit))
     ? t("Nenhum hábito para hoje.")
     : t("Nenhum hábito ainda.");
+  // Whole rows of up to five vessels. Other layouts have two columns.
+  const columns = due.length > 5 ? Math.min(5, Math.ceil(due.length / 2)) : Math.max(3, due.length);
   const add = actionButton("add-habit", t("Adicionar hábito"), "plus");
   const empty = `<div class="panel empty"><p>${nothing}</p>
     <button class="plain" data-action="add-habit">${icon("plus")} ${t("Criar hábito")}</button></div>`;
   return `<section class="habits">
     ${heading(t("Hábitos"), due.length ? `${count} / ${due.length}` : "", add)}
-    ${due.length ? `<div class="tiles">${cards.join("")}</div>` : empty}
+    ${due.length ? `<div class="tiles" style="--columns:${columns}">${cards.join("")}</div>` : empty}
+    ${habits.length > due.length ? `<button class="plain" data-action="habit-library">${t("Ver todos os hábitos")}</button>` : ""}
   </section>`;
 }
 

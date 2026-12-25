@@ -9,9 +9,7 @@ translations.de = {
   "Adicionar hábito": "Gewohnheit hinzufügen",
   "Adicionar tarefa": "Aufgabe hinzufügen",
   "Adicionar tarefa em {day}": "Aufgabe am {day} hinzufügen",
-  "Adicionar tarefa às {hour}": "Aufgabe um {hour} hinzufügen",
   Agenda: "Agenda",
-  "Agora {place}": "Jetzt {place}",
   Ajustes: "Einstellungen",
   "Alterar ícone": "Symbol ändern",
   "Antes do início": "Vor dem Beginn",
@@ -56,7 +54,6 @@ translations.de = {
   "Histórico por atividade": "Verlauf nach Aktivität",
   Hoje: "Heute",
   "Hora (opcional)": "Uhrzeit (optional)",
-  Horários: "Zeitplan",
   Hábito: "Gewohnheit",
   "Hábito criado.": "Gewohnheit erstellt.",
   Hábitos: "Gewohnheiten",
@@ -122,7 +119,6 @@ translations.de = {
   "Registro atualizado.": "Eintrag aktualisiert.",
   "Registro diário": "Täglicher Eintrag",
   "Remover imagem": "Bild entfernen",
-  "Ritmo do dia": "Rhythmus des Tages",
   "Salvar alterações": "Änderungen speichern",
   "Salvar registro": "Eintrag speichern",
   "Sem acesso ao armazenamento. O idioma escolhido vale só até fechar.":
@@ -131,7 +127,6 @@ translations.de = {
     "Kein Zugriff auf den Speicher. Das gewählte Layout gilt nur bis zum Schließen.",
   "Sem espaço ou acesso ao armazenamento. Alterações válidas só nesta aba.":
     "Kein Platz oder Zugriff auf den Speicher. Änderungen gelten nur bis zum Schließen.",
-  "Sem horário": "Ohne Uhrzeit",
   "Sem registro": "Kein Eintrag",
   "Semana anterior": "Vorherige Woche",
   "Somar {step} em {name}": "{step} zu {name} hinzufügen",
@@ -139,7 +134,6 @@ translations.de = {
   "Tarefa salva.": "Aufgabe gespeichert.",
   Tarefas: "Aufgaben",
   "Tarefas concluídas": "Erledigte Aufgaben",
-  "Tarefas flexíveis para este dia ficam aqui.": "Flexible Aufgaben für diesen Tag stehen hier.",
   Tema: "Thema",
   "Tempo registrado": "Erfasste Zeit",
   "Tentar de novo": "Erneut versuchen",
@@ -155,7 +149,6 @@ translations.de = {
   concluídas: "erledigt",
   "de {count} dia": "von {count} Tag",
   "de {count} dias": "von {count} Tagen",
-  "sem horário": "ohne Uhrzeit",
   "{count} de {total} hábitos": "{count} von {total} Gewohnheiten",
   "{count} de {total} hábitos concluídos": "{count} von {total} Gewohnheiten erledigt",
   "{count} dias": "{count} Tage",
@@ -397,10 +390,6 @@ translations.de = {
   "Escolha pelo menos um dia.": "Wähle mindestens einen Tag.",
   "Hábito salvo.": "Gewohnheit gespeichert.",
   Salvar: "Speichern",
-  "Hábitos, tarefas e histórico, em Documentos.":
-    "Gewohnheiten, Aufgaben und Verlauf, unter Dokumente.",
-  Gerenciar: "Verwalten",
-  "Nome, dias, meta e arquivo.": "Name, Tage, Ziel und Archiv.",
   "Cópia dos registros": "Kopie der Einträge",
   "Período anterior": "Vorheriger Zeitraum",
   "Em tudo": "Überall",
@@ -457,4 +446,22 @@ translations.de = {
   "Não foi possível ler a pasta das cópias.": "Der Ordner mit den Kopien ist nicht lesbar.",
   "Outro arquivo…": "Andere Datei…",
   "Nenhuma cópia em Documentos.": "Keine Kopien in Dokumente.",
+  "Escreva sobre o dia. Cole links e imagens aqui.":
+    "Schreib über den Tag. Links und Bilder hier einfügen.",
+  "Adicionar imagem": "Bild hinzufügen",
+  Anotações: "Notizen",
+  "Imagem de {day}": "Bild vom {day}",
+  "Imagem removida.": "Bild entfernt.",
+  "Não foi possível ler as imagens deste dia.": "Die Bilder dieses Tages sind nicht lesbar.",
+  "Não foi possível abrir o link.": "Der Link ließ sich nicht öffnen.",
+  "com anotação": "mit Notizen",
+  "Dias com anotações": "Tage mit Notizen",
+  "Ver todos os hábitos": "Alle Gewohnheiten ansehen",
+  "Hábitos, tarefas e anotações, em Documentos.":
+    "Gewohnheiten, Aufgaben und Notizen, unter Dokumente.",
+  "Mesmo visual em todos os modos": "Gleiches Aussehen in allen Modi",
+  "Imagem, Prism e efeitos não mudam com o modo.":
+    "Bild, Prism und Effekte bleiben beim Moduswechsel.",
+  "Cada modo guarda a própria imagem e o próprio Prism.":
+    "Jeder Modus behält sein eigenes Bild und Prism.",
 };
