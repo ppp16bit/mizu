@@ -434,7 +434,6 @@ translations.zh = {
   "Não foi possível abrir o link.": "无法打开链接。",
   "com anotação": "有笔记",
   "Ver todos os hábitos": "查看所有习惯",
-  "Hábitos, tarefas e anotações, em Documentos.": "习惯、任务和笔记，保存在“文档”中。",
   "Mesmo visual em todos os modos": "所有模式使用相同外观",
   "Imagem, Prism e efeitos não mudam com o modo.": "切换模式时，图片、Prism 和效果保持不变。",
   "Cada modo guarda a própria imagem e o próprio Prism.": "每个模式保留自己的图片和 Prism。",
@@ -443,7 +442,6 @@ translations.zh = {
   Ontem: "昨天",
   "Antes de restaurar": "恢复之前",
   "Igual a agora": "与现在相同",
-  "O que muda em relação a agora": "与现在相比的变化",
   "Não foi possível comparar a cópia com os registros de agora.": "无法将副本与当前记录进行比较。",
   "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
     "如果当前记录还没有副本，Mizu 会先保存一份。",
@@ -458,4 +456,14 @@ translations.zh = {
   "Texto diferente": "文字不同",
   Imagens: "图片",
   "Ordem da lista": "列表顺序",
+  "Uma por dia, automática. Última: {time}.": "每天自动保存一份。最近：{time}。",
+  "Uma por dia, automática, em Documentos.": "每天自动保存一份到“文档”。",
+  "A cópia automática de hoje falhou. O Mizu tenta de novo ao abrir.":
+    "今天的自动副本保存失败。Mizu 会在下次打开时重试。",
+  "Salva por você": "由你保存",
+  "O que mudou até cada cópia": "每份副本之前的变化",
+  "Mais antigas": "更早的副本",
+  "Cópia de {day} · Ao restaurar, muda isto:": "{day}的副本 · 恢复后会有这些变化：",
+  "Abrir hoje": "打开今天",
+  "Ver em Markdown": "以 Markdown 查看",
 };

@@ -45,14 +45,22 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
       state.copies.push(contents);
       return `/home/ana/Documentos/Mizu/mizu-${day}.json`;
     },
+    write_daily_copy: ({ day, contents }) => {
+      state.daily[day] = contents;
+    },
     list_copies: () =>
-      state.copies
-        .map((_, index) => ({
+      [
+        ...state.copies.map((_, index) => ({
           name: `mizu-${index}.json`,
           saved: Date.UTC(2026, 5, 17, 15, index),
-        }))
-        .reverse(),
-    read_copy: ({ name }) => state.copies[Number(name.match(/\d+/)[0])],
+        })),
+        ...Object.keys(state.daily).map((day) => ({
+          name: `mizu-auto-${day}.json`,
+          saved: Date.parse(`${day}T09:00:00-03:00`),
+        })),
+      ].sort((a, b) => b.saved - a.saved),
+    read_copy: ({ name }) =>
+      state.daily[name.slice(10, 20)] ?? state.copies[Number(name.match(/\d+/)[0])],
     restore: (args) => {
       Object.assign(records, args.records);
       state.pictures = args.pictures;
@@ -96,7 +104,7 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     },
   };
   const state = { records, failing: "", frameless: true, copies: [], pictures: [], opened: [] };
-  Object.assign(state, { notes: {}, written: [], inbox: "", guide: "" });
+  Object.assign(state, { daily: {}, notes: {}, written: [], inbox: "", guide: "" });
   state.invoke = (command, args) => {
     if (command === state.failing) {
       throw new Error("disk full");

@@ -2,7 +2,7 @@ use std::{
     collections::BTreeMap,
     fs::{self, File},
     io::{self, Write},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 const GUIDE: &str = "AGENTS.md";
@@ -11,7 +11,7 @@ const DAYS: &str = "Dias";
 /// Opens every note of a day. A file without it belongs to someone else and is left alone.
 const MARK: &[u8] = b"---\nmizu: day\n";
 
-fn is_day(name: &str) -> bool {
+pub fn is_day(name: &str) -> bool {
     name.len() == 10
         && name.bytes().enumerate().all(|(index, byte)| match index {
             4 | 7 => byte == b'-',
@@ -34,6 +34,14 @@ fn replace(path: &Path, contents: &str) -> io::Result<()> {
     fs::rename(draft, path)
 }
 
+/// Where the note of a day is, which never leaves the folder.
+fn note_path(folder: &Path, day: &str) -> io::Result<PathBuf> {
+    if !is_day(day) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid day"));
+    }
+    Ok(folder.join(DAYS).join(format!("{day}.md")))
+}
+
 /// Prepares the folder, keeping the files it already has, and returns the days with a note.
 pub fn open(folder: &Path, guide: &str, inbox: &str) -> io::Result<Vec<String>> {
     let days = folder.join(DAYS);
@@ -53,13 +61,9 @@ pub fn open(folder: &Path, guide: &str, inbox: &str) -> io::Result<Vec<String>> 
 }
 
 pub fn write_days(folder: &Path, notes: &BTreeMap<String, String>) -> io::Result<()> {
-    let days = folder.join(DAYS);
-    fs::create_dir_all(&days)?;
+    fs::create_dir_all(folder.join(DAYS))?;
     for (day, note) in notes {
-        if !is_day(day) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid day"));
-        }
-        let path = days.join(format!("{day}.md"));
+        let path = note_path(folder, day)?;
         match fs::read(&path) {
             Ok(current) if current == note.as_bytes() || !current.starts_with(MARK) => {}
             Ok(_) => replace(&path, note)?,
@@ -89,7 +93,6 @@ pub fn mark_inbox(folder: &Path, before: &str, after: &str) -> io::Result<bool> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     fn folder(name: &str) -> PathBuf {
         let path = std::env::temp_dir().join(format!("mizu-{name}-{}", std::process::id()));

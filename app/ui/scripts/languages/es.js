@@ -449,7 +449,6 @@ translations.es = {
   "Não foi possível abrir o link.": "No se pudo abrir el enlace.",
   "com anotação": "con notas",
   "Ver todos os hábitos": "Ver todos los hábitos",
-  "Hábitos, tarefas e anotações, em Documentos.": "Hábitos, tareas y notas, en Documentos.",
   "Mesmo visual em todos os modos": "Mismo aspecto en todos los modos",
   "Imagem, Prism e efeitos não mudam com o modo.":
     "La imagen, el Prism y los efectos no cambian con el modo.",
@@ -460,7 +459,6 @@ translations.es = {
   Ontem: "Ayer",
   "Antes de restaurar": "Antes de restaurar",
   "Igual a agora": "Igual que ahora",
-  "O que muda em relação a agora": "Qué cambia respecto a ahora",
   "Não foi possível comparar a cópia com os registros de agora.":
     "No se pudo comparar la copia con los registros actuales.",
   "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
@@ -476,4 +474,14 @@ translations.es = {
   "Texto diferente": "Texto diferente",
   Imagens: "Imágenes",
   "Ordem da lista": "Orden de la lista",
+  "Uma por dia, automática. Última: {time}.": "Una al día, automática. Última: {time}.",
+  "Uma por dia, automática, em Documentos.": "Una al día, automática, en Documentos.",
+  "A cópia automática de hoje falhou. O Mizu tenta de novo ao abrir.":
+    "La copia automática de hoy falló. Mizu lo intenta de nuevo al abrirse.",
+  "Salva por você": "Guardada por ti",
+  "O que mudou até cada cópia": "Qué cambió hasta cada copia",
+  "Mais antigas": "Más antiguas",
+  "Cópia de {day} · Ao restaurar, muda isto:": "Copia del {day} · Al restaurarla cambia esto:",
+  "Abrir hoje": "Abrir hoy",
+  "Ver em Markdown": "Ver en Markdown",
 };

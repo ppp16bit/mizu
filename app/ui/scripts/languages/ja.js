@@ -446,7 +446,6 @@ translations.ja = {
   "Não foi possível abrir o link.": "リンクを開けません。",
   "com anotação": "メモあり",
   "Ver todos os hábitos": "すべての習慣を見る",
-  "Hábitos, tarefas e anotações, em Documentos.": "習慣、タスク、メモを書類に保存します。",
   "Mesmo visual em todos os modos": "すべてのモードで同じ見た目",
   "Imagem, Prism e efeitos não mudam com o modo.":
     "モードを変えても画像、Prism、効果はそのままです。",
@@ -456,7 +455,6 @@ translations.ja = {
   Ontem: "昨日",
   "Antes de restaurar": "復元前",
   "Igual a agora": "現在と同じ",
-  "O que muda em relação a agora": "現在との違い",
   "Não foi possível comparar a cópia com os registros de agora.":
     "コピーを現在の記録と比較できませんでした。",
   "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
@@ -472,4 +470,14 @@ translations.ja = {
   "Texto diferente": "異なる文章",
   Imagens: "画像",
   "Ordem da lista": "リストの順序",
+  "Uma por dia, automática. Última: {time}.": "1日1回、自動で保存。最新：{time}。",
+  "Uma por dia, automática, em Documentos.": "1日1回、自動で書類に保存します。",
+  "A cópia automática de hoje falhou. O Mizu tenta de novo ao abrir.":
+    "今日の自動コピーに失敗しました。次に開いたときにもう一度試します。",
+  "Salva por você": "手動で保存",
+  "O que mudou até cada cópia": "各コピーまでの変更",
+  "Mais antigas": "以前のコピー",
+  "Cópia de {day} · Ao restaurar, muda isto:": "{day}のコピー · 復元すると次が変わります：",
+  "Abrir hoje": "今日を開く",
+  "Ver em Markdown": "Markdownで見る",
 };

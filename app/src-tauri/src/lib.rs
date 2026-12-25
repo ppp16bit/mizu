@@ -177,6 +177,11 @@ fn write_copy(app: AppHandle, day: String, contents: String) -> Result<String, S
 }
 
 #[tauri::command]
+fn write_daily_copy(app: AppHandle, day: String, contents: String) -> Result<(), String> {
+    store::write_daily_copy(&documents(&app)?, &day, &contents).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn list_copies(app: AppHandle) -> Result<Vec<SavedCopy>, String> {
     store::list_copies(&documents(&app)?).map_err(|error| error.to_string())
 }
@@ -258,6 +263,7 @@ pub fn run() {
             delete_picture,
             open_link,
             write_copy,
+            write_daily_copy,
             list_copies,
             read_copy,
             restore,

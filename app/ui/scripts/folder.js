@@ -60,7 +60,7 @@ function itemCode({ id }) {
   return `^${id.slice(0, 8)}`;
 }
 
-function dayNote(day) {
+function dayText(day) {
   const line = (done, text, item) => `- [${done ? "x" : " "}] ${text} ${itemCode(item)}`;
   const section = (title, lines) =>
     `## ${title}\n\n${lines.length ? lines.join("\n") : t("Nada neste dia.")}\n`;
@@ -72,13 +72,16 @@ function dayNote(day) {
     line(task.done, `${task.time} ${task.name}`.trim(), task),
   );
   return [
-    `---\nmizu: day\ndate: ${day}\n---\n`,
     `# ${longDate(day)}\n`,
     section(t("Hábitos"), habitLines),
     section(t("Tarefas"), taskLines),
     ...(memos[day] ? [`## ${t("Anotações")}\n\n${memos[day].trim()}\n`] : []),
-    `${t("Escrito pelo Mizu. Para mudar algo, use {file}.", { file: "Entrada.md" })}\n`,
   ].join("\n");
+}
+
+function dayNote(day) {
+  const origin = t("Escrito pelo Mizu. Para mudar algo, use {file}.", { file: "Entrada.md" });
+  return `---\nmizu: day\ndate: ${day}\n---\n\n${dayText(day)}\n${origin}\n`;
 }
 
 // Every day since the first habit, up to a month ahead, and any other with something in it.

@@ -245,7 +245,7 @@ nav svg {
   .day[aria-pressed="false"]:hover,
   .icon-button:hover,
   .option:hover,
-  .day-habits button:hover {
+  .day-habits button:not(.checkbox):hover {
     background-color: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 }

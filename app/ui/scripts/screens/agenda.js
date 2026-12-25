@@ -30,7 +30,7 @@ function laterButton(task) {
     aria-label="${t("Reagendar {name}", { name: escapeText(task.name) })}" title="${t("Reagendar")}">${icon("later")}</button>`;
 }
 
-function dayHabits(day) {
+function dayHabits(day, marking = false) {
   const rows = habits
     .map((habit, index) => {
       if (!isDue(habit, day)) {
@@ -38,9 +38,17 @@ function dayHabits(day) {
       }
       const contents = `${activityIcon(habit)}<span>${escapeText(habit.name)}</span>
         <small>${day > today ? t("Planejado") : amount(habit, day)}</small>`;
-      return day > today
-        ? `<div>${contents}</div>`
-        : `<button data-action="log-${index}">${contents}</button>`;
+      if (day > today) {
+        return `<div>${contents}</div>`;
+      }
+      const row = `<button data-action="log-${index}">${contents}</button>`;
+      const done = finished(habit, day);
+      return marking
+        ? `<div class="habit-row ${done ? "done" : ""}">
+            <button class="checkbox" role="checkbox" aria-checked="${done}"
+              aria-label="${escapeText(habit.name)}" data-action="mark-${index}">
+              <span>${done ? icon("check", 14) : ""}</span></button>${row}</div>`
+        : row;
     })
     .join("");
   const contents = rows

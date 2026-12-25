@@ -1,0 +1,132 @@
+/* The Markdown of a day, as a page to read. */
+dialog:has(.reading) {
+  width: min(720px, 100% - 32px);
+}
+
+.sheet:has(.reading) {
+  padding: clamp(18px, 5vw, 40px);
+}
+
+.sheet:has(.reading) #dialog-title {
+  font-size: clamp(20px, 3.4vw, 28px);
+}
+
+.reading {
+  display: grid;
+  gap: 14px;
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.reading > * {
+  min-width: 0;
+}
+
+.reading :is(h3, h4, h5, h6) {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.reading :is(h2, h3) {
+  font-size: 20px;
+}
+
+.reading h2:not(:first-child) {
+  margin-top: 14px;
+}
+
+.reading p {
+  color: inherit;
+  font-size: inherit;
+}
+
+.reading li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 3px 0 3px calc(var(--depth) * 26px);
+}
+
+.reading li > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 26px;
+  color: var(--quiet);
+  font-style: normal;
+}
+
+.reading li > .box {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  border: 1.5px solid var(--quiet);
+  border-radius: 5px;
+}
+
+.reading .done > .box {
+  border-color: var(--selected);
+  background: var(--selected);
+  color: var(--panel);
+}
+
+.reading .done > span:last-child {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+.reading .activity-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.reading .activity-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.reading blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--line);
+  color: var(--quiet);
+}
+
+.reading :is(code, pre) {
+  border-radius: 8px;
+  background: var(--control);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.reading code {
+  padding: 2px 6px;
+}
+
+.reading pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+}
+
+.reading hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.text-link {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

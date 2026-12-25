@@ -16,10 +16,12 @@ const backdrop = (page, selector) =>
 async function checkGlass(page) {
   await go(page);
   for (const selector of ["nav", ".settings-link"]) {
-    const filter = await backdrop(page, selector);
-    const id = filter.match(/#(lens-[\w-]+)/)?.[1];
-    assert.ok(id, `${selector} should refract its backdrop`);
-    assert.equal(await page.locator(`#${id} feDisplacementMap`).count(), 3);
+    // Read at once, because a change of size gives the element another filter.
+    const maps = await page.locator(selector).evaluate((element) => {
+      const id = getComputedStyle(element).backdropFilter.match(/#(lens-[\w-]+)/)?.[1];
+      return id && document.querySelectorAll(`#${id} feDisplacementMap`).length;
+    });
+    assert.equal(maps, 3, `${selector} should refract its backdrop`);
   }
   // The map bends light at the rim and leaves the flat center alone.
   const [rim, center] = await page.evaluate(async () => {

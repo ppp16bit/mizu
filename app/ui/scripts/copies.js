@@ -13,6 +13,53 @@ function isEmpty({ records: { habits, tasks, memos }, pictures }) {
   return ![habits, tasks, Object.keys(memos), pictures].some((list) => list.length);
 }
 
+// Copies made by a person or before restoring say so. The ones of each day do not.
+function copyText(now, beforeRestore) {
+  return JSON.stringify({ app: "mizu", version: copyVersion, day: today, beforeRestore, ...now });
+}
+
+// When the newest copy was made, and why today has none if it failed.
+let lastCopy = 0;
+let copyProblem = "";
+
+function copyStatus() {
+  if (copyProblem) {
+    return copyProblem;
+  }
+  return lastCopy
+    ? t("Uma por dia, automática. Última: {time}.", { time: copyTime(lastCopy) })
+    : t("Uma por dia, automática, em Documentos.");
+}
+
+// The first time the app is open on a day, it keeps what the days before left, if anything changed.
+async function keepDailyCopy() {
+  const day = today;
+  try {
+    const list = await invoke("list_copies");
+    lastCopy = list[0]?.saved ?? 0;
+    if (!list.some(({ name }) => name === `mizu-auto-${day}.json`)) {
+      const now = await storedRecords();
+      if (!isEmpty(now) && !(await hasCopy(list[0], now))) {
+        await invoke("write_daily_copy", { day, contents: copyText(now) });
+        lastCopy = Date.now();
+      }
+    }
+    copyProblem = "";
+  } catch (error) {
+    console.error("write_daily_copy", error);
+    copyProblem = t("A cópia automática de hoje falhou. O Mizu tenta de novo ao abrir.");
+  }
+  copyFeedback(copyStatus());
+}
+
+async function hasCopy(newest, now) {
+  if (!newest) {
+    return false;
+  }
+  const copy = await readCopy(() => invoke("read_copy", { name: newest.name }));
+  return !copy.problem && !differences(copy, now).length;
+}
+
 // Keeps the records in Documentos, unless a copy there already has them. Returns what it did.
 async function saveCopy(now, beforeRestore) {
   if (isEmpty(now)) {
@@ -20,7 +67,7 @@ async function saveCopy(now, beforeRestore) {
   }
   let equal;
   try {
-    const usable = (await readCopies()).filter(({ problem }) => !problem);
+    const usable = (await readCopies(listedCopies)).filter(({ problem }) => !problem);
     equal = usable.find((copy) => !differences(copy, now).length);
   } catch (error) {
     // One copy too many is better than none.
@@ -29,8 +76,10 @@ async function saveCopy(now, beforeRestore) {
   if (equal) {
     return t("Já existe uma cópia igual: {time}.", { time: copyTime(equal.saved) });
   }
-  const copy = { app: "mizu", version: copyVersion, day: today, beforeRestore, ...now };
-  const path = await invoke("write_copy", { day: today, contents: JSON.stringify(copy) });
+  const contents = copyText(now, beforeRestore);
+  const path = await invoke("write_copy", { day: today, contents });
+  lastCopy = Date.now();
+  copyProblem = "";
   return t("Salva em {path}", { path });
 }
 
@@ -95,9 +144,9 @@ async function readCopy(read) {
 
 // The newest copies in Documentos. Empty ones have nothing to restore, and of equal ones only the
 // newest matters.
-const listedCopies = 8;
+const listedCopies = 7;
 
-async function readCopies() {
+async function readCopies(limit) {
   const found = [];
   for (const { name, saved } of await invoke("list_copies")) {
     const copy = await readCopy(() => invoke("read_copy", { name }));
@@ -109,7 +158,7 @@ async function readCopies() {
       const pictures = copy.pictures.map(({ id, day }) => ({ id, day }));
       found.push({ ...copy, name, saved, pictures });
     }
-    if (found.length === listedCopies) {
+    if (found.length === limit) {
       break;
     }
   }
@@ -121,22 +170,64 @@ function copyTime(saved) {
   const day = localDay(date);
   const near = { [today]: t("Hoje"), [shift(today, -1)]: t("Ontem") };
   const { locale } = languages[language()];
-  return `${near[day] ?? shortDate(day)}, ${date.toLocaleTimeString(locale, { timeStyle: "short" })}`;
+  return `${near[day] ?? shortDate(day, { weekday: "short" })}, ${date.toLocaleTimeString(locale, { timeStyle: "short" })}`;
 }
 
-function copyDetail(copy, now) {
+// What sets a copy apart: what was done since the one before it, or all it has when there is none.
+function copyDetail(copy, previous, now) {
   if (copy.problem) {
     return copy.problem;
   }
-  const groups = differences(now, copy).map(([label, lines]) =>
-    lines.length ? `${t(label)}: ${lines.length}` : t(label),
+  const found = [];
+  if (copy.beforeRestore) {
+    found.push(t("Antes de restaurar"));
+  } else if (copy.beforeRestore === false) {
+    found.push(t("Salva por você"));
+  }
+  if (!differences(now, copy).length) {
+    found.push(t("Igual a agora"));
+  }
+  const { habits, tasks } = copy.records;
+  found.push(
+    ...(previous
+      ? changeSummary(differences(previous, copy))
+      : [`${t("Hábitos")}: ${habits.length}`, `${t("Tarefas")}: ${tasks.length}`]),
   );
-  const origin = copy.beforeRestore ? [t("Antes de restaurar")] : [];
-  return [...origin, ...(groups.length ? groups : [t("Igual a agora")])].join(" · ");
+  return found.join(" · ");
+}
+
+const namedChanges = 2;
+
+// Tasks come first, because the same habits change on most days.
+function changeSummary(groups) {
+  const { Tarefas = [], Hábitos = [], ...others } = Object.fromEntries(groups);
+  const lines = [...Tarefas.toSorted((a, b) => a.count - b.count), ...Hábitos];
+  const labels = Object.keys(others).map((label) => t(label));
+  if (lines.length === 1) {
+    return [`${escapeText(lines[0].name)}: ${escapeText(lines[0].detail)}`, ...labels];
+  }
+  const names = [...new Set(lines.map(({ name }) => name))];
+  const rest = names.length - namedChanges;
+  const shown = names.slice(0, namedChanges).map(escapeText).join(", ");
+  const more = rest > 0 ? ` ${t("e mais {count}", { count: rest })}` : "";
+  return [...(shown ? [shown + more] : []), ...labels];
 }
 
 // The rows of the list, so nobody has to look for a file.
 let copies = [];
+let olderCopies = false;
+
+async function listCopies(limit) {
+  const now = await storedRecords();
+  // One more than the list shows tells what was done since then.
+  const found = await readCopies(limit + 1);
+  olderCopies = found.length > limit;
+  copies = found.slice(0, limit).map((copy, index) => {
+    const previous = found.slice(index + 1).find(({ problem }) => !problem);
+    const { name, saved } = copy;
+    return { name, time: copyTime(saved), detail: copyDetail(copy, previous, now) };
+  });
+}
 
 async function openCopies() {
   if (shownMenu) {
@@ -144,18 +235,31 @@ async function openCopies() {
     return;
   }
   try {
-    const now = await storedRecords();
-    copies = (await readCopies()).map((copy) => {
-      return { name: copy.name, time: copyTime(copy.saved), detail: copyDetail(copy, now) };
-    });
+    await listCopies(listedCopies);
   } catch (error) {
     console.error("list_copies", error);
     copies = [];
+    olderCopies = false;
     copyFeedback(t("Não foi possível ler a pasta das cópias."));
   }
   // Reading takes a moment, in which the page can change or the button be pressed again.
   if (!shownMenu && app.querySelector('[data-action="menu-copies"]')) {
     toggleMenu("copies");
+  }
+}
+
+async function showOlderCopies() {
+  const first = copies.length;
+  try {
+    await listCopies(Infinity);
+  } catch (error) {
+    console.error("list_copies", error);
+    closeMenu();
+    copyFeedback(t("Não foi possível ler a pasta das cópias."));
+    return;
+  }
+  if (shownMenu === "copies") {
+    refreshMenu(`copy-${first}`);
   }
 }
 
@@ -169,11 +273,12 @@ function copyMenu() {
       <span><b>${time}</b><small>${detail}</small></span>`;
     return menuRow(`copy-${index}`, false, contents);
   });
-  const title = rows.length
-    ? t("O que muda em relação a agora")
-    : t("Nenhuma cópia em Documentos.");
+  const title = rows.length ? t("O que mudou até cada cópia") : t("Nenhuma cópia em Documentos.");
   const other = `${copyMark(icon("plus", 16))}<span><b>${t("Outro arquivo…")}</b></span>`;
-  return `<h3>${title}</h3>${rows.join("")}${menuRow("copy-file", false, other)}`;
+  const older = `${copyMark(icon("down", 16))}<span><b>${t("Mais antigas")}</b></span>`;
+  return `<h3>${title}</h3>${rows.join("")}
+    ${olderCopies ? menuRow("older-copies", false, older) : ""}
+    ${menuRow("copy-file", false, other)}`;
 }
 
 function chooseCopyFile() {
@@ -197,15 +302,16 @@ async function openCopy(read) {
     copyFeedback(t("Não foi possível comparar a cópia com os registros de agora."));
     return;
   }
-  const origin = `<p>${t("Cópia de {day}", { day: shortDate(chosenCopy.day) })}</p>`;
+  const day = shortDate(chosenCopy.day);
   openDialog(
     t("Restaurar cópia"),
     groups.length
-      ? `${origin}<div class="changes">${groups.map(changeGroup).join("")}</div>
+      ? `<p>${t("Cópia de {day} · Ao restaurar, muda isto:", { day })}</p>
+        <div class="changes">${groups.map(changeGroup).join("")}</div>
         <p>${t("Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.")}</p>
         <p class="error" role="alert"></p>
         <button class="primary submit" data-action="restore">${t("Restaurar")}</button>`
-      : `${origin}<p>${t("Esta cópia é igual ao que você tem agora.")}</p>`,
+      : `<p>${t("Cópia de {day}", { day })}</p><p>${t("Esta cópia é igual ao que você tem agora.")}</p>`,
   );
 }
 

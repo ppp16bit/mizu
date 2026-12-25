@@ -181,6 +181,8 @@ function handleItem(action) {
       // It leaves the list at once, so offer a way back.
       showToast(t("Tarefa concluída."), toggle);
     }
+  } else if (action.startsWith("mark-")) {
+    markHabit(habits[index]);
   } else if (action.startsWith("edit-")) {
     taskForm(index);
   } else if (action.startsWith("log-")) {
@@ -247,7 +249,10 @@ const commands = {
   copy: requestCopy,
   "menu-copies": openCopies,
   "copy-file": chooseCopyFile,
+  "older-copies": showOlderCopies,
   folder: toggleFolder,
+  "page-today": () => selectDay(today, "day"),
+  "read-note": readNote,
   "same-look": toggleSharedLook,
   restore: restoreCopy,
   "sort-time": () => {
@@ -316,6 +321,7 @@ function refreshDay() {
   notesChanged = true;
   extendSeries();
   render();
+  keepDailyCopy();
 }
 
 async function start() {
@@ -336,6 +342,7 @@ async function start() {
   window.addEventListener("hashchange", () => navigate());
   document.addEventListener("visibilitychange", refreshDay);
   setInterval(refreshDay, 30000);
+  keepDailyCopy();
   if (folderOn) {
     tendFolder();
   }

@@ -88,6 +88,12 @@ async function leftovers(page, code) {
   for (const mode of ["day", "week", "month"]) {
     await open(mode);
   }
+  await page.evaluate(() => {
+    agendaMode = "day";
+    render();
+  });
+  await open("read-note");
+  await close();
   await open("later-0");
   await close();
   await page.evaluate(() => {
@@ -182,7 +188,9 @@ async function leftovers(page, code) {
   await page.evaluate(() => {
     setLog(habits[0], today, 1);
   });
-  await open("menu-copies");
+  await page.locator("[data-action=menu-copies]").click();
+  await page.locator("#menu [role=option]").first().waitFor();
+  await read("menu-copies");
   await close();
   await open("customize");
   await page.locator('[data-choice="background"][value="horizon"]').click();

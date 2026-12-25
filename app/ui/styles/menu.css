@@ -83,6 +83,15 @@
   font-size: 12px;
 }
 
+/* The names of tasks can be long. */
+.copies-menu small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
 .menu-row > svg:last-child {
   margin-left: auto;
   color: var(--selected);

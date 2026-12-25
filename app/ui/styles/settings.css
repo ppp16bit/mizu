@@ -253,8 +253,12 @@ label.pill.file-select {
     flex-basis: 100%;
   }
 
-  .setting-control:has([role="switch"]) {
+  .setting-control:has([role="switch"]):not(:has(.pill)) {
     flex-basis: auto;
+  }
+
+  .setting-control > .pill + [role="switch"] {
+    margin-left: auto;
   }
 
   .setting-control > :is(.menu-button, .accents) {

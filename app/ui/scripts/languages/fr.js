@@ -452,7 +452,6 @@ translations.fr = {
   "Não foi possível abrir o link.": "Impossible d’ouvrir le lien.",
   "com anotação": "avec des notes",
   "Ver todos os hábitos": "Voir toutes les habitudes",
-  "Hábitos, tarefas e anotações, em Documentos.": "Habitudes, tâches et notes, dans Documents.",
   "Mesmo visual em todos os modos": "Même apparence dans tous les modes",
   "Imagem, Prism e efeitos não mudam com o modo.":
     "L’image, le Prism et les effets ne changent pas avec le mode.",
@@ -463,7 +462,6 @@ translations.fr = {
   Ontem: "Hier",
   "Antes de restaurar": "Avant la restauration",
   "Igual a agora": "Identique à maintenant",
-  "O que muda em relação a agora": "Ce qui change par rapport à maintenant",
   "Não foi possível comparar a cópia com os registros de agora.":
     "Impossible de comparer la copie avec les données actuelles.",
   "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
@@ -480,4 +478,14 @@ translations.fr = {
   "Texto diferente": "Texte différent",
   Imagens: "Images",
   "Ordem da lista": "Ordre de la liste",
+  "Uma por dia, automática. Última: {time}.": "Une par jour, automatique. Dernière : {time}.",
+  "Uma por dia, automática, em Documentos.": "Une par jour, automatique, dans Documents.",
+  "A cópia automática de hoje falhou. O Mizu tenta de novo ao abrir.":
+    "La copie automatique d’aujourd’hui a échoué. Mizu réessaie à l’ouverture.",
+  "Salva por você": "Enregistrée par vous",
+  "O que mudou até cada cópia": "Ce qui a changé jusqu’à chaque copie",
+  "Mais antigas": "Plus anciennes",
+  "Cópia de {day} · Ao restaurar, muda isto:": "Copie du {day} · La restaurer change ceci :",
+  "Abrir hoje": "Ouvrir aujourd’hui",
+  "Ver em Markdown": "Voir en Markdown",
 };

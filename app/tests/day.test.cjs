@@ -79,7 +79,7 @@ async function checkLinks(page, store) {
       'Ver https://www.example.com/a?b=1&c="x", (https://b.org) e https://pt.org/Mizu_(água). ' +
         "De novo https://b.org javascript:alert(1) http://",
     );
-  assert.deepEqual(await page.locator(".memo-link b").allInnerTexts(), [
+  assert.deepEqual(await page.locator(".memo-links b").allInnerTexts(), [
     "example.com",
     "b.org",
     "pt.org",
@@ -150,6 +150,7 @@ async function checkCopy(page, store) {
   await thumbs(page).first().waitFor();
   await page.locator("#memo").fill("Guardar isto");
   await openSettings(page);
+  store.daily = {};
   await press(page, "copy");
   await page.getByText("Salva em /home/ana").waitFor();
   const copy = JSON.parse(store.copies[0]);
@@ -185,6 +186,83 @@ async function checkCopy(page, store) {
   assert.equal(await page.locator("#memo").inputValue(), "Guardar isto");
 }
 
+// Habits and tasks are checked right there, on the day it shows.
+async function checkLines(page, store) {
+  const line = (name) => page.locator(".habit-row, .task", { hasText: name });
+  const box = (name) => line(name).getByRole("checkbox");
+  const logs = (id) => store.records.habits.find((habit) => habit.id === id).logs;
+  await box("Estudar Infraestrutura de TI").click();
+  await saved(page);
+  assert.equal(logs("study")[today], 60);
+  assert.match(await line("Estudar").getAttribute("class"), /done/);
+  // What had been logged comes back.
+  await press(page, "undo");
+  await saved(page);
+  assert.equal(logs("study")[today], 30);
+  await box("Ler HQs").click();
+  await saved(page);
+  assert.equal(logs("comics")[today], 0);
+
+  await box("Reunião de projeto").click();
+  await saved(page);
+  assert.equal(store.records.tasks.find(({ id }) => id === "meeting").done, true);
+
+  await press(page, "prev-day");
+  await box("Buscar emprego").click();
+  await line("Desenhar").locator("[data-action^=log-]").click();
+  await page.locator("#entry").fill("25");
+  await page.locator("dialog [type=submit]").click();
+  await saved(page);
+  assert.deepEqual([logs("jobs")["2026-06-16"], logs("draw")["2026-06-16"]], [0, 25]);
+  assert.equal(logs("jobs")[today], 1);
+
+  // Nothing can be logged ahead.
+  await press(page, "today");
+  await press(page, "next-day");
+  assert.match(await page.innerText(".day-habits"), /Ler HQs\s+Planejado/);
+  assert.equal(await box("Ler HQs").count(), 0);
+  assert.equal(await box("Enviar portfólio").count(), 1);
+}
+
+// The Markdown of the day is read in the app, without another program.
+async function checkReading(page, store) {
+  await page
+    .locator("#memo")
+    .fill(
+      "# Ideias\n\nUm **bom** dia, *calmo* e ~~longo~~ com `x < 1`.\n2*3*4 e snake_case_aqui\n\n" +
+        "- [x] Pão\n  - integral\n1. Leite\n\n> Citação\n\n---\n\n```\n<b>*a*</b>\n```\n" +
+        "Ver [a receita](https://b.org/x) e https://example.com/a. <img src=x onerror=alert(1)>",
+    );
+  await press(page, "read-note");
+  const text = page.locator(".reading");
+  assert.equal(await page.innerText("#dialog-title"), "Quarta-feira, 17 de junho");
+  assert.deepEqual(await text.locator("h2, h3").allInnerTexts(), [
+    ...["Hábitos", "Tarefas", "Anotações"],
+    "Ideias",
+  ]);
+  const line = (name) => text.locator("li", { hasText: name });
+  assert.equal(await line("Ler HQs").innerText(), "Ler HQs: 20 / 20 pág.");
+  assert.match(await line("Ler HQs").getAttribute("class"), /done/);
+  assert.equal(await line("Ler HQs").locator(".activity-icon").count(), 1);
+  assert.equal(await line("14:00 Reunião").locator(".box").getAttribute("aria-label"), "A fazer");
+  const texts = (selector) => text.locator(selector).allInnerTexts();
+  assert.deepEqual(await texts("strong, em, del, code"), ["bom", "calmo", "longo", "x < 1"]);
+  assert.deepEqual(await texts("blockquote, pre"), ["Citação", "<b>*a*</b>"]);
+  assert.match(await text.innerText(), /2\*3\*4 e snake_case_aqui/);
+  assert.match(await text.innerText(), /<img src=x onerror=alert\(1\)>/);
+  assert.deepEqual([await text.locator("hr").count(), await text.locator("img").count()], [1, 0]);
+  assert.equal(await line("integral").evaluate((el) => el.style.getPropertyValue("--depth")), "1");
+  assert.doesNotMatch(await text.innerText(), /\^|Entrada\.md/);
+
+  assert.deepEqual(await texts(".text-link"), ["a receita", "https://example.com/a"]);
+  await text.getByText("a receita").click();
+  await page.waitForFunction(() => writes);
+  assert.deepEqual(store.opened, ["https://b.org/x"]);
+  store.failing = "open_link";
+  await text.getByText("a receita").click();
+  await page.locator("dialog .error").getByText("Não foi possível abrir o link.").waitFor();
+}
+
 async function checkMidnight(page) {
   await page.locator("#memo").fill("Escrevendo");
   await page.clock.setFixedTime(new Date("2026-06-18T00:01:00-03:00"));
@@ -198,6 +276,8 @@ describe("page of a day", { concurrency: 3 }, () => {
   it("saves what is written", () => withDay(checkText));
   it("opens the links of the text", () => withDay(checkLinks));
   it("keeps pictures", () => withDay(checkPictures));
+  it("checks habits and tasks", () => withDay(checkLines));
+  it("reads as Markdown", () => withDay(checkReading));
   it("goes into the copies", () => withDay(checkCopy));
   it("stays in its day while it is written", () => withDay(checkMidnight));
 });

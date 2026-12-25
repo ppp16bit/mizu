@@ -196,6 +196,7 @@ async function checkSwitch() {
     await openSettings(page);
     const toggle = page.locator("[data-action=folder]");
     assert.equal(await toggle.getAttribute("aria-checked"), "false");
+    assert.equal(await page.locator("[data-action=page-today]").count(), 0);
     assert.deepEqual([store.notes, store.guide], [{}, ""]);
     await toggle.click();
     await turns(page);
@@ -211,11 +212,19 @@ async function checkSwitch() {
   });
 }
 
+async function checkOpening(page) {
+  await page.locator("[data-action=page-today]").click();
+  await page.locator(".selected-day", { hasText: "17 de junho" }).waitFor();
+  assert.equal(await page.locator("#memo").count(), 1);
+  await page.getByText("Dias/2026-06-17.md").waitFor();
+}
+
 describe("folder of notes", { concurrency: 4 }, () => {
   it("keeps one note per day", () => withFolder(checkNotes));
   it("applies requests and undoes them", () => withFolder(checkRequests));
   it("explains what it refuses", () => withFolder(checkRefusals));
   it("waits for finished requests", () => withFolder(checkWaiting));
   it("shares the inbox with other programs", () => withFolder(checkSharedInbox));
+  it("leads to the page of today", () => withFolder(checkOpening));
   it("does nothing while it is off", checkSwitch);
 });

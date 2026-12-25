@@ -453,8 +453,6 @@ translations.de = {
   "Não foi possível abrir o link.": "Der Link ließ sich nicht öffnen.",
   "com anotação": "mit Notizen",
   "Ver todos os hábitos": "Alle Gewohnheiten ansehen",
-  "Hábitos, tarefas e anotações, em Documentos.":
-    "Gewohnheiten, Aufgaben und Notizen, unter Dokumente.",
   "Mesmo visual em todos os modos": "Gleiches Aussehen in allen Modi",
   "Imagem, Prism e efeitos não mudam com o modo.":
     "Bild, Prism und Effekte bleiben beim Moduswechsel.",
@@ -465,7 +463,6 @@ translations.de = {
   Ontem: "Gestern",
   "Antes de restaurar": "Vor dem Wiederherstellen",
   "Igual a agora": "Gleich wie jetzt",
-  "O que muda em relação a agora": "Was sich gegenüber jetzt ändert",
   "Não foi possível comparar a cópia com os registros de agora.":
     "Die Kopie konnte nicht mit den aktuellen Einträgen verglichen werden.",
   "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
@@ -481,4 +478,15 @@ translations.de = {
   "Texto diferente": "Anderer Text",
   Imagens: "Bilder",
   "Ordem da lista": "Reihenfolge der Liste",
+  "Uma por dia, automática. Última: {time}.": "Eine pro Tag, automatisch. Letzte: {time}.",
+  "Uma por dia, automática, em Documentos.": "Eine pro Tag, automatisch, unter Dokumente.",
+  "A cópia automática de hoje falhou. O Mizu tenta de novo ao abrir.":
+    "Die automatische Kopie von heute ist fehlgeschlagen. Mizu versucht es beim Öffnen erneut.",
+  "Salva por você": "Von dir gesichert",
+  "O que mudou até cada cópia": "Was sich bis zu jeder Kopie geändert hat",
+  "Mais antigas": "Ältere",
+  "Cópia de {day} · Ao restaurar, muda isto:":
+    "Kopie vom {day} · Beim Wiederherstellen ändert sich:",
+  "Abrir hoje": "Heute öffnen",
+  "Ver em Markdown": "Als Markdown ansehen",
 };

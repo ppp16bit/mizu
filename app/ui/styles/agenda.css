@@ -16,6 +16,20 @@ tbody th,
   padding-block: 5px;
 }
 
+.day-habits > div + div > .habit-row {
+  gap: 0;
+  padding: 0;
+}
+
+.habit-row > button + button {
+  flex: 1;
+  gap: 12px;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 56px;
+  padding: 5px 0;
+}
+
 .day-habits small {
   margin-left: auto;
   font-size: var(--small);

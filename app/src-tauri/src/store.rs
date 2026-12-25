@@ -11,6 +11,8 @@ use std::{
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
+use crate::folder;
+
 /// Each file takes the database from the previous version to its own.
 const MIGRATIONS: [&str; 4] = [
     include_str!("schema/1.sql"),
@@ -511,6 +513,44 @@ pub fn write_copy(folder: &Path, day: &str, contents: &str) -> io::Result<PathBu
     }
 }
 
+/// Automatic copies kept in the folder. The other ones are never removed.
+const DAILY_COPIES: usize = 14;
+
+fn is_daily(name: &str) -> bool {
+    name.strip_prefix("mizu-auto-")
+        .and_then(|name| name.strip_suffix(".json"))
+        .is_some_and(folder::is_day)
+}
+
+/// Writes the automatic copy of a day and then removes the oldest automatic ones.
+pub fn write_daily_copy(folder: &Path, day: &str, contents: &str) -> io::Result<()> {
+    if !folder::is_day(day) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid day"));
+    }
+    std::fs::create_dir_all(folder)?;
+    // Only a finished file gets the name, so a failure never leaves half a copy.
+    let path = folder.join(format!("mizu-auto-{day}.json"));
+    let draft = path.with_extension("tmp");
+    let mut file = File::create(&draft)?;
+    file.write_all(contents.as_bytes())?;
+    file.sync_all()?;
+    std::fs::rename(draft, path)?;
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(folder)? {
+        if let Ok(name) = entry?.file_name().into_string()
+            && is_daily(&name)
+        {
+            names.push(name);
+        }
+    }
+    // The names end with the day, so their order is the one of the days.
+    names.sort();
+    for name in names.iter().rev().skip(DAILY_COPIES) {
+        std::fs::remove_file(folder.join(name))?;
+    }
+    Ok(())
+}
+
 #[derive(Debug, Serialize)]
 pub struct SavedCopy {
     name: String,
@@ -856,6 +896,29 @@ mod tests {
         for outside in ["../new.json", "/etc/new.json", "notes.md", ""] {
             assert!(read_copy(&folder, outside).is_err());
         }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn only_old_automatic_copies_are_removed() {
+        let folder = folder("daily");
+        let others = ["mizu-2026-01-01.json", "mizu-auto-mine.json", "notes.md"];
+        for name in others {
+            std::fs::write(folder.join(name), "mine").unwrap();
+        }
+        for day in 1..=16 {
+            write_daily_copy(&folder, &format!("2026-12-{day:02}"), "daily").unwrap();
+        }
+        assert!(write_daily_copy(&folder, "../secret", "").is_err());
+        let exists = |name: &str| folder.join(name).exists();
+        assert!(others.into_iter().all(exists));
+        assert!(!exists("mizu-auto-2026-12-02.json"));
+        assert!(exists("mizu-auto-2026-12-03.json"));
+        assert!(exists("mizu-auto-2026-12-16.json"));
+        assert_eq!(
+            std::fs::read_dir(&folder).unwrap().count(),
+            14 + others.len()
+        );
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

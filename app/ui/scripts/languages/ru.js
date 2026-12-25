@@ -450,7 +450,6 @@ translations.ru = {
   "Não foi possível abrir o link.": "Не удалось открыть ссылку.",
   "com anotação": "есть заметки",
   "Ver todos os hábitos": "Все привычки",
-  "Hábitos, tarefas e anotações, em Documentos.": "Привычки, задачи и заметки, в «Документах».",
   "Mesmo visual em todos os modos": "Один вид во всех режимах",
   "Imagem, Prism e efeitos não mudam com o modo.":
     "Изображение, Prism и эффекты не меняются вместе с режимом.",
@@ -461,7 +460,6 @@ translations.ru = {
   Ontem: "Вчера",
   "Antes de restaurar": "Перед восстановлением",
   "Igual a agora": "Как сейчас",
-  "O que muda em relação a agora": "Что изменится по сравнению с текущим",
   "Não foi possível comparar a cópia com os registros de agora.":
     "Не удалось сравнить копию с текущими записями.",
   "Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.":
@@ -477,4 +475,14 @@ translations.ru = {
   "Texto diferente": "Другой текст",
   Imagens: "Изображения",
   "Ordem da lista": "Порядок в списке",
+  "Uma por dia, automática. Última: {time}.": "Раз в день, автоматически. Последняя: {time}.",
+  "Uma por dia, automática, em Documentos.": "Раз в день, автоматически, в «Документах».",
+  "A cópia automática de hoje falhou. O Mizu tenta de novo ao abrir.":
+    "Сегодняшняя автоматическая копия не удалась. Mizu повторит попытку при запуске.",
+  "Salva por você": "Сохранено вами",
+  "O que mudou até cada cópia": "Что изменилось к каждой копии",
+  "Mais antigas": "Более старые",
+  "Cópia de {day} · Ao restaurar, muda isto:": "Копия: {day} · При восстановлении изменится:",
+  "Abrir hoje": "Открыть сегодня",
+  "Ver em Markdown": "Показать в Markdown",
 };

@@ -8,8 +8,10 @@ function same(a, b) {
   return Object.keys({ ...a, ...b }).every((key) => same(a[key], b[key]));
 }
 
-function shortDate(day) {
-  return dateText(day, { day: "numeric", month: "short", year: "numeric" });
+// The year appears only when it is another one.
+function shortDate(day, options = {}) {
+  const year = day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" };
+  return dateText(day, { ...options, day: "numeric", month: "short", ...year });
 }
 
 function changedTexts(before, after, texts) {

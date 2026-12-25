@@ -303,6 +303,10 @@ async function checkCopies(page, store) {
   const row = page.locator(".setting", { has: page.locator("[data-copy]") });
   const changes = page.locator(".changes");
   await openSettings(page);
+  // The one of the day already has everything.
+  await press(page, "copy");
+  await row.getByText("Já existe uma cópia igual: Hoje, 09:00.").waitFor();
+  store.daily = {};
   await press(page, "copy");
   await page.getByText("Salva em /home/ana/Documentos/Mizu/mizu-2026-06-17.json").waitFor();
   const [copy] = store.copies;
@@ -372,6 +376,7 @@ async function checkCopyList(page, store) {
     await rows.first().waitFor();
   };
   await openSettings(page);
+  store.daily = {};
   const empty = { habits: [], tasks: [], series: [], manualDays: [], memos: {} };
   const older = JSON.stringify({ app: "mizu", version: 4, day: "2026-06-17", records: empty });
   await press(page, "copy");
@@ -381,7 +386,10 @@ async function checkCopyList(page, store) {
   const { records, ...rest } = JSON.parse(copy);
   store.copies.push(older, JSON.stringify({ records, ...rest }), "{}", older);
   await open();
-  assert.deepEqual(await details(), ["Este arquivo não é uma cópia do Mizu.", "Igual a agora"]);
+  assert.deepEqual(await details(), [
+    "Este arquivo não é uma cópia do Mizu.",
+    "Salva por você · Igual a agora · Hábitos: 4 · Tarefas: 5",
+  ]);
   assert.match(await rows.nth(1).innerText(), /^Hoje, 12:02/);
   assert.equal(await rows.first().evaluate((row) => row === document.activeElement), true);
   await page.keyboard.press("Escape");
@@ -401,20 +409,24 @@ async function checkCopyList(page, store) {
   });
   await saved(page);
   await open();
-  assert.equal((await details())[1], "Hábitos: 2 · Tarefas: 3 · Anotações: 1 · Ordem da lista");
+  assert.equal((await details())[1], "Salva por você · Hábitos: 4 · Tarefas: 5");
   await rows.nth(1).click();
+  await page.getByText("Cópia de 17 de jun. · Ao restaurar, muda isto:").waitFor();
   const text = await page.locator(".changes").innerText();
-  assert.match(text, /17 de jun\. de 2026: 45 \/ 60 min → 30 \/ 60 min/);
+  assert.match(text, /17 de jun\.: 45 \/ 60 min → 30 \/ 60 min/);
   assert.match(text, /Ler HQs\nDias diferentes: 2/);
   assert.match(text, /(Feita → A fazer|A fazer → Feita)/);
   // The occurrences of a series share one line.
   assert.match(text, /Sai × 36\d/);
-  assert.match(text, /Anotações\n17 de jun\. de 2026\nSai/);
+  assert.match(text, /Anotações\n17 de jun\.\nSai/);
   await restoreShown(page);
 
   await open();
-  assert.match((await details())[0], /^Antes de restaurar · Hábitos: 2/);
-  assert.equal((await details())[2], "Igual a agora");
+  assert.equal(
+    (await details())[0],
+    "Antes de restaurar · Revisar o currículo, Reunião de projeto e mais 2 · Anotações · Ordem da lista",
+  );
+  assert.match((await details())[2], /^Salva por você · Igual a agora/);
   const chooser = page.waitForEvent("filechooser");
   await page.getByText("Outro arquivo…").click();
   await chooser;
@@ -438,6 +450,97 @@ async function checkCopyList(page, store) {
   await press(page, "copy");
   await row.getByText("Ainda não há nada para copiar.").waitFor();
   assert.equal(store.copies.length, total);
+}
+
+// Each day keeps what the ones before it left, without being asked.
+async function checkDailyCopy() {
+  const store = backend(exampleRecords());
+  await withPage({ store, reducedMotion: "reduce" }, async (page) => {
+    const row = page.locator(".setting", { has: page.locator("[data-copy]") });
+    const rows = page.locator("#menu [role=option]");
+    const details = () => rows.locator("small").allInnerTexts();
+    const day = async (date, change) => {
+      await page.evaluate(change);
+      await saved(page);
+      await page.clock.setFixedTime(new Date(`${date}T12:00:00-03:00`));
+      await page.evaluate(() => refreshDay());
+      await page.waitForFunction(() => !copyProblem);
+    };
+    const copied = (date) => until(() => store.daily[date]);
+    await openSettings(page);
+    await copied("2026-06-17");
+    await row.getByText("Uma por dia, automática. Última: Hoje, 12:00.").waitFor();
+
+    // A change on the same day waits for the next one, and a day without changes needs none.
+    await reload(page);
+    await day("2026-06-18", () => {
+      tasks[1].done = true;
+      saveTask(tasks[1]);
+    });
+    await copied("2026-06-18");
+    assert.equal(JSON.parse(store.daily["2026-06-17"]).records.tasks[1].done, false);
+    await day("2026-06-19", () => {});
+    await page.evaluate(() => keepDailyCopy());
+    assert.equal(store.daily["2026-06-19"], undefined);
+    await day("2026-06-20", () => {
+      tasks[2].name = "<b>Feira</b>";
+      saveTask(tasks[2]);
+      setLog(habits[0], today, 5);
+    });
+    await copied("2026-06-20");
+
+    // Each row names what was done, so the days can be told apart.
+    await press(page, "menu-copies");
+    await rows.first().waitFor();
+    assert.deepEqual(await details(), [
+      "Igual a agora · <b>Feira</b>, Estudar Infraestrutura de TI",
+      "Reunião de projeto: A fazer → Feita",
+      "Hábitos: 4 · Tarefas: 5",
+    ]);
+    assert.match(await rows.nth(1).innerText(), /^Qui\., 18 de jun\., 09:00/);
+    await page.keyboard.press("Escape");
+
+    // A week is enough to start with.
+    for (let date = 21; date <= 28; date++) {
+      await day(`2026-06-${date}`, () => setLog(habits[0], today, new Date(today).getDate()));
+      await copied(`2026-06-${date}`);
+    }
+    await press(page, "menu-copies");
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), 9);
+    await press(page, "older-copies");
+    await page.waitForFunction(() => copies.length === 11);
+    assert.equal(await rows.count(), 12);
+    assert.equal(await rows.nth(7).evaluate((row) => row === document.activeElement), true);
+    await page.keyboard.press("Escape");
+
+    store.failing = "write_daily_copy";
+    await page.evaluate(() => setLog(habits[0], today, 1));
+    await page.clock.setFixedTime(new Date("2026-06-29T12:00:00-03:00"));
+    await page.evaluate(() => refreshDay());
+    await row.getByText("A cópia automática de hoje falhou.").waitFor();
+    store.failing = "";
+    await reload(page);
+    await copied("2026-06-29");
+    await row.getByText("Última: Hoje, 12:00.").waitFor();
+  });
+
+  // Without records there is nothing to keep.
+  const empty = backend();
+  await withPage({ store: empty }, async (page) => {
+    await page.evaluate(() => keepDailyCopy());
+    assert.deepEqual(empty.daily, {});
+  });
+}
+
+async function until(check) {
+  for (let turn = 0; turn < 200; turn++) {
+    if (check()) {
+      return;
+    }
+    await new Promise((done) => setTimeout(done, 20));
+  }
+  throw new Error("It never happened");
 }
 
 // Colors, fonts and glass belong to the app. The picture and the Prism belong to each layout.
@@ -499,5 +602,6 @@ describe("daily use", { concurrency: 4 }, () => {
   it("offers what was left from earlier days", checkEarlier);
   it("saves and restores a copy", () => withStore(checkCopies));
   it("lists what each copy would change", () => withStore(checkCopyList));
+  it("keeps a copy of each day", checkDailyCopy);
   it("shares one look between the layouts", () => withExamples({}, checkSharedLook));
 });

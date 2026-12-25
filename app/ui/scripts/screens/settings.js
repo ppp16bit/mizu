@@ -292,14 +292,13 @@ function generalSettings() {
   const copy = `<button class="pill" data-action="copy">${t("Salvar")}</button>
     ${menuButton("copies", t("Restaurar"), t("Restaurar"))}
     <input type="file" data-copy hidden accept=".json,application/json">`;
-  const toggle = `<button role="switch" aria-checked="${folderOn}" data-action="folder"
+  const note = `<button class="pill" data-action="page-today">${t("Abrir hoje")}</button>`;
+  const toggle = `${folderOn ? note : ""}
+    <button role="switch" aria-checked="${folderOn}" data-action="folder"
     aria-label="${t("Pasta do Mizu")}"><span></span></button>`;
   return settingList([
     [vector("chats"), "Idioma", t("Vale para todo o aplicativo."), languageButton()],
-    [
-      vector("book-open"),
-      ...["Cópia dos registros", t("Hábitos, tarefas e anotações, em Documentos."), copy],
-    ],
+    [vector("book-open"), ...["Cópia dos registros", copyStatus(), copy]],
     [vector("folder"), "Pasta do Mizu", folderDetail(), toggle],
   ]);
 }

@@ -42,6 +42,9 @@ function dayView() {
   loadPictures(selectedDay);
   const add = `<label class="file-select">${icon("plus", 18)} ${t("Adicionar imagem")}
     <input type="file" multiple data-picture accept="${pictureTypes}"></label>`;
+  const note = `<button class="memo-link" data-action="read-note">
+    <b>${t("Ver em Markdown")}</b><span>${folderOn ? `Dias/${selectedDay}.md` : ""}</span>
+    ${icon("right", 16)}</button>`;
   // The parser drops the first line break of a text area, so give it one of its own.
   return `<section class="panel memo">
       ${heading(t("Anotações"), "", add)}
@@ -50,15 +53,27 @@ function dayView() {
       <p class="memo-error" role="alert"></p>
       <div class="memo-links">${linkList()}</div>
       <div class="memo-pictures">${pictureGrid()}</div>
+      ${note}
     </section>
     <div class="stack">
       ${taskList(selectedDay, true)}
-      ${dayHabits(selectedDay)}
+      ${dayHabits(selectedDay, true)}
     </div>`;
 }
 
+// Reaches the goal of the day at once, or clears it. Undo keeps what had been logged.
+function markHabit(habit) {
+  const day = selectedDay;
+  const before = habit.logs[day] || 0;
+  setLog(habit, day, finished(habit, day) ? 0 : goalOn(habit, day));
+  render();
+  if (habit.unit !== "once") {
+    showToast(`${habit.name}: ${amount(habit, day)}`, () => setLog(habit, day, before));
+  }
+}
+
 function memoError(message) {
-  const line = app.querySelector(".memo-error");
+  const line = dialog.querySelector(".reading + .error") ?? app.querySelector(".memo-error");
   if (line) {
     line.textContent = message;
   }
