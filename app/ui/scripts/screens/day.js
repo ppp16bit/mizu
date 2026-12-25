@@ -1,6 +1,9 @@
 // The page of a day in Agenda: a text that saves itself, the links found in it and pictures. Tasks
 // and habits stay beside it.
 const memoPause = 500;
+const piledPictures = 3;
+const memoHint =
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.";
 let memoTimer;
 let unsavedDay = "";
 
@@ -25,22 +28,59 @@ function linkList() {
     .join("");
 }
 
-function pictureGrid() {
-  if (pictures.day !== selectedDay) {
-    return "";
-  }
-  const label = t("Imagem de {day}", { day: longDate(selectedDay) });
-  // One that belongs to a task stands apart with the name of it.
-  return pictures.list
-    .map(({ image, task }, index) => {
+// The places of the pictures in the list of the day by the place of their task, or -1 without one.
+function pictureGroups() {
+  const groups = new Map();
+  if (pictures.day === selectedDay) {
+    pictures.list.forEach(({ task }, index) => {
       const owner = tasks.findIndex(({ id }) => id === task);
-      const button = `<button data-action="picture-${index}" aria-label="${label}">
-        <img src="${escapeText(image)}" alt=""></button>`;
-      return owner < 0
-        ? button
-        : `<figure>${button}<figcaption>${taskMark(owner)}</figcaption></figure>`;
-    })
-    .join("");
+      groups.set(owner, [...(groups.get(owner) ?? []), index]);
+    });
+  }
+  return groups;
+}
+
+function pictureImage(index) {
+  return `<img src="${escapeText(pictures.list[index].image)}" alt="">`;
+}
+
+// A task with its pictures piled beside the name, so many take the room of a few.
+function picturedTask(owner, group) {
+  const rest = group.length - piledPictures;
+  const label = t("Imagens de {name}: {count}", {
+    name: escapeText(tasks[owner].name),
+    count: group.length,
+  });
+  return `<span class="pictured">${taskMark(owner)}<button class="pile"
+    data-action="picture-${group[0]}" aria-label="${label}">
+    ${group.slice(0, piledPictures).map(pictureImage).join("")}
+    ${rest > 0 ? `<small>+${rest}</small>` : ""}</button></span>`;
+}
+
+// The pictures of a task go to the first place that mentions it.
+function memoMarkdown() {
+  let html = markdown(memos[selectedDay]);
+  for (const [owner, group] of pictureGroups()) {
+    if (owner >= 0) {
+      html = html.replace(taskMark(owner), () => picturedTask(owner, group));
+    }
+  }
+  return html;
+}
+
+// Pictures without a task, below the tasks with pictures that the text on screen does not mention.
+function pictureGrid() {
+  const groups = pictureGroups();
+  const text = memoFormatted() ? markdown(memos[selectedDay]) : "";
+  const label = t("Imagem de {day}", { day: longDate(selectedDay) });
+  const owners = [...groups]
+    .filter(([owner]) => owner >= 0 && !text.includes(taskMark(owner)))
+    .map(([owner, group]) => picturedTask(owner, group));
+  const loose = (groups.get(-1) ?? []).map(
+    (index) => `<button data-action="picture-${index}" aria-label="${label}">
+      ${pictureImage(index)}</button>`,
+  );
+  return (owners.length ? `<div>${owners.join("")}</div>` : "") + loose.join("");
 }
 
 // The day whose text is open to change. Otherwise what was written appears formatted.
@@ -51,7 +91,7 @@ function memoArea(id) {
   return `<textarea id="${id}" class="memo-area" data-day="${selectedDay}" maxlength="20000"
     aria-autocomplete="list" aria-controls="${id}-tasks"
     aria-label="${t("Anotações")}"
-    placeholder="${t("Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.")}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
+    placeholder="${t(memoHint)}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
     <div class="mentions" id="${id}-tasks" role="listbox" aria-label="${t("Tarefas")}" hidden></div>`;
 }
 
@@ -61,7 +101,7 @@ function memoFormatted() {
 
 function memoField() {
   return memoFormatted()
-    ? `<div class="memo-text reading">${markdown(memos[selectedDay])}</div>`
+    ? `<div class="memo-text reading">${memoMarkdown()}</div>`
     : memoArea("memo");
 }
 
@@ -74,17 +114,32 @@ function memoMode() {
     : actionButton("format-memo", t("Concluir edição"), "check");
 }
 
-// Changes only the text, so the pictures and the button being pressed stay in place.
+// Changes only the card of the text. What had the focus in it keeps it.
 function showMemo() {
-  const field = app.querySelector(".memo-field");
-  if (field) {
-    field.innerHTML = memoField();
-    app.querySelector(".memo-mode").innerHTML = memoMode();
-    app.querySelector(".memo-links").innerHTML = linkList();
+  const card = app.querySelector(".memo");
+  if (!card) {
+    return;
+  }
+  const focused = document.activeElement;
+  card.querySelector(".memo-field").innerHTML = memoField();
+  card.querySelector(".memo-mode").innerHTML = memoMode();
+  card.querySelector(".memo-links").innerHTML = linkList();
+  card.querySelector(".memo-pictures").innerHTML = pictureGrid();
+  if (!focused.isConnected && focused.dataset.action) {
+    card.querySelector(`[data-action="${focused.dataset.action}"]`)?.focus({ preventScroll: true });
   }
 }
 
+// The pencil and the check share a place, so the second half of a double click would undo the first.
+const doubleClick = 400;
+let openedAt = -doubleClick;
+
+function justOpened() {
+  return performance.now() - openedAt < doubleClick;
+}
+
 function placeCaret(area) {
+  openedAt = performance.now();
   area.focus();
   area.setSelectionRange(area.value.length, area.value.length);
 }
@@ -108,8 +163,9 @@ function dayView() {
   }
 
   loadPictures(selectedDay);
-  const add = `<label class="file-select">${icon("plus", 18)} ${t("Adicionar imagem")}
-    <input type="file" multiple data-picture accept="${pictureTypes}"></label>`;
+  const add = `<label class="icon-button file-select">${icon("picture")}
+    <input type="file" multiple data-picture accept="${pictureTypes}"
+      aria-label="${t("Adicionar imagem")}" title="${t("Adicionar imagem")}"></label>`;
   const note = `<button class="memo-link" data-action="read-note">
     <b>${t("Ver em Markdown")}</b><span>${folderOn ? `Dias/${selectedDay}.md` : ""}</span>
     ${icon("right", 16)}</button>`;
@@ -145,10 +201,12 @@ function memoError(message) {
   }
 }
 
-// Changes only the pictures, so the text being written keeps its place.
+// The text being written keeps its place.
 function showPictures() {
   const grid = app.querySelector(".memo-pictures");
-  if (grid) {
+  if (memoFormatted()) {
+    showMemo();
+  } else if (grid) {
     grid.innerHTML = pictureGrid();
   }
 }
@@ -199,9 +257,18 @@ function pictureDialog(index) {
   const offered = tasks.filter(({ id, day }) => day === pictures.day || id === task);
   const options = [["", t("Nenhuma")], ...offered.map(({ id, name }) => [id, escapeText(name)])];
   const chosen = offered.some(({ id }) => id === task) ? task : "";
+  const label = t("Imagem de {day}", { day: longDate(pictures.day) });
+  // The others of the same task, or the others without one.
+  const group = [...pictureGroups().values()].find((places) => places.includes(index)) ?? [];
+  const strip = group.map(
+    (place, position) => `<button data-action="picture-${place}"
+      aria-label="${label}, ${position + 1} / ${group.length}"
+      ${place === index ? 'aria-current="true"' : ""}>${pictureImage(place)}</button>`,
+  );
   openDialog(
-    t("Imagem de {day}", { day: longDate(pictures.day) }),
+    label,
     `<img class="memo-picture" src="${escapeText(image)}" alt="">
+    ${group.length > 1 ? `<div class="picture-strip">${strip.join("")}</div>` : ""}
     <div data-picture-task="${index}">${
       offered.length
         ? toggles("radio", "task", t("Tarefa desta imagem"), options, (id) => id === chosen)
@@ -209,6 +276,7 @@ function pictureDialog(index) {
     }</div>
     <div class="form-extra"><button class="plain" data-action="unpicture-${index}">${t("Remover imagem")}</button></div>`,
   );
+  dialog.querySelector(".picture-strip [aria-current]")?.scrollIntoView({ inline: "center" });
 }
 
 dialog.addEventListener("change", ({ target }) => {
@@ -255,6 +323,7 @@ document.addEventListener("input", ({ target }) => {
     return;
   }
   const { day } = target.dataset;
+  openedAt = -doubleClick;
   if (unsavedDay !== day) {
     storeMemo();
   }
@@ -299,9 +368,13 @@ app.addEventListener("focusout", ({ target }) => {
   }
 });
 
-app.addEventListener("click", ({ target }) => {
+document.addEventListener("click", ({ target }) => {
   if (target.closest(".memo-text") && !target.closest("button") && getSelection().isCollapsed) {
-    writeMemo();
+    if (dialog.open) {
+      readNote(true);
+    } else {
+      writeMemo();
+    }
   }
 });
 

@@ -10,6 +10,8 @@ const symbols = {
   plus: '<path d="M5 12h14M12 5v14"/>',
   pencil:
     '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19Zm10.5-13.5 3.5 3.5"/>',
+  picture:
+    '<path d="M20 11.5V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h6.5M18.5 2.5v6m-3-3h6M3.5 18l4.8-4.8a2 2 0 0 1 2.8 0L18.5 20.5"/><circle cx="14.5" cy="12" r="1.2"/>',
   minus: '<path d="M5 12h14"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   check: '<path d="m4 12 5 5L20 6" stroke-width="2.5"/>',

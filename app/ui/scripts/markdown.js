@@ -112,15 +112,16 @@ function markdown(source) {
 }
 
 // The same words as the file of the day, without what only serves other programs. Habits and tasks
-// come from their records, so only the text can be edited here.
+// come from their records, so only the text can be edited here and it takes the whole window.
 function readNote(editing = false) {
-  const [title, ...lines] = dayText(selectedDay, editing ? "" : memos[selectedDay]).split("\n");
-  const field = editing ? `<h2>${t("Anotações")}</h2>${memoArea("note-memo")}` : "";
-  openDialog(
-    escapeText(title.replace(/^# /, "")),
-    `<div class="reading">${markdown(lines.join("\n"))}${field}</div>
-      <p class="error" role="alert"></p>`,
-  );
+  const [title, ...lines] = dayText(selectedDay, "").split("\n");
+  const text = memos[selectedDay];
+  const contents = editing
+    ? `<div class="reading"><h2>${t("Anotações")}</h2>${memoArea("note-memo")}</div>`
+    : `<div class="reading">${markdown(lines.join("\n"))}</div>
+      <div class="memo-text reading"><h2>${t("Anotações")}</h2>
+        ${text ? markdown(text) : `<p class="empty-memo">${t(memoHint)}</p>`}</div>`;
+  openDialog(escapeText(title.replace(/^# /, "")), `${contents}<p class="error" role="alert"></p>`);
   const control = editing
     ? actionButton("read-note", t("Concluir edição"), "check")
     : actionButton("edit-note", t("Editar anotações"), "pencil");
@@ -129,6 +130,18 @@ function readNote(editing = false) {
     placeCaret(dialog.querySelector("#note-memo"));
   }
 }
+
+// While the text is open, a press beside it does not take the caret away.
+dialog.addEventListener("mousedown", (event) => {
+  const { target } = event;
+  if (
+    dialog.querySelector("#note-memo") &&
+    target.closest(".sheet") &&
+    !target.closest("button, textarea")
+  ) {
+    event.preventDefault();
+  }
+});
 
 dialog.addEventListener("close", () => {
   storeMemo();

@@ -489,4 +489,5 @@ translations.ru = {
   "Concluir edição": "Завершить изменение",
   "Tarefa desta imagem": "Задача этого изображения",
   "Outra tarefa": "Другая задача",
+  "Imagens de {name}: {count}": "Изображения «{name}»: {count}",
 };

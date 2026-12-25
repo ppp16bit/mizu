@@ -489,4 +489,5 @@ translations.it = {
   "Concluir edição": "Termina modifica",
   "Tarefa desta imagem": "Attività di questa immagine",
   "Outra tarefa": "Altra attività",
+  "Imagens de {name}: {count}": "Immagini di {name}: {count}",
 };

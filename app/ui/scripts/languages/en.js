@@ -485,4 +485,5 @@ translations.en = {
   "Concluir edição": "Finish editing",
   "Tarefa desta imagem": "Task of this picture",
   "Outra tarefa": "Another task",
+  "Imagens de {name}: {count}": "Pictures of {name}: {count}",
 };

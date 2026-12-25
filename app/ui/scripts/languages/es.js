@@ -488,4 +488,5 @@ translations.es = {
   "Concluir edição": "Terminar edición",
   "Tarefa desta imagem": "Tarea de esta imagen",
   "Outra tarefa": "Otra tarea",
+  "Imagens de {name}: {count}": "Imágenes de {name}: {count}",
 };

@@ -484,4 +484,5 @@ translations.ja = {
   "Concluir edição": "編集を終える",
   "Tarefa desta imagem": "この画像のタスク",
   "Outra tarefa": "別のタスク",
+  "Imagens de {name}: {count}": "「{name}」の画像：{count}",
 };

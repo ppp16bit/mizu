@@ -471,4 +471,5 @@ translations.zh = {
   "Concluir edição": "完成编辑",
   "Tarefa desta imagem": "这张图片的任务",
   "Outra tarefa": "其他任务",
+  "Imagens de {name}: {count}": "“{name}”的图片：{count}",
 };

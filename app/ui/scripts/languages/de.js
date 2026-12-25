@@ -493,4 +493,5 @@ translations.de = {
   "Concluir edição": "Bearbeitung beenden",
   "Tarefa desta imagem": "Aufgabe dieses Bildes",
   "Outra tarefa": "Andere Aufgabe",
+  "Imagens de {name}: {count}": "Bilder von {name}: {count}",
 };

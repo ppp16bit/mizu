@@ -492,4 +492,5 @@ translations.fr = {
   "Concluir edição": "Terminer la modification",
   "Tarefa desta imagem": "Tâche de cette image",
   "Outra tarefa": "Autre tâche",
+  "Imagens de {name}: {count}": "Images de {name} : {count}",
 };

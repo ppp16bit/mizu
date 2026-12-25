@@ -21,7 +21,7 @@ dialog:has(.reading) {
 
 .reading .memo-area {
   padding: 12px 14px;
-  min-height: 200px;
+  min-height: max(200px, 50dvh);
   border: 1px solid var(--line);
   border-radius: 14px;
 }
@@ -36,6 +36,14 @@ dialog:has(.reading) {
   font-size: 16px;
   line-height: 1.65;
   overflow-wrap: anywhere;
+}
+
+.reading + .reading {
+  margin-top: 28px;
+}
+
+.empty-memo {
+  color: var(--quiet);
 }
 
 .reading > * {
@@ -179,6 +187,7 @@ dialog:has(.reading) {
 }
 
 .mention span:not(.activity-icon) {
+  align-self: baseline;
   min-width: 0;
   overflow-wrap: anywhere;
 }

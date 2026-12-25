@@ -296,6 +296,10 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-action]");
   if (button) {
     const action = button.dataset.action;
+    if (["read-note", "format-memo"].includes(action) && justOpened()) {
+      (dialog.open ? dialog : app).querySelector(".memo-area").focus();
+      return;
+    }
     if (Object.hasOwn(commands, action)) {
       commands[action]();
     } else {
