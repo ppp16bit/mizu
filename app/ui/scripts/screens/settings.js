@@ -279,27 +279,21 @@ function appearanceSettings() {
   ]);
 }
 
-function copySettings() {
-  const save = `<button class="pill" data-action="copy">${t("Salvar cópia")}</button>`;
-  const open = `${copyButton()}
-    <input type="file" data-copy hidden accept=".json,application/json">`;
-  return settingList([
-    [vector("folder"), "Salvar", t("Hábitos, tarefas e histórico, em Documentos."), save],
-    [vector("book-open"), "Restaurar", t("Troca os registros de agora pelos da cópia."), open],
-  ]);
-}
-
-function folderSettings() {
-  const toggle = `<button role="switch" aria-checked="${folderOn}" data-action="folder"
-    aria-label="${t("Pasta em Markdown")}"><span></span></button>`;
-  return settingList([[vector("notebook"), "Pasta em Markdown", folderDetail(), toggle]]);
-}
-
 function generalSettings() {
   const manage = `<button class="pill" data-action="habit-library">${t("Gerenciar")}</button>`;
+  const copy = `<button class="pill" data-action="copy">${t("Salvar")}</button>
+    ${menuButton("copies", t("Restaurar"), t("Restaurar"))}
+    <input type="file" data-copy hidden accept=".json,application/json">`;
+  const toggle = `<button role="switch" aria-checked="${folderOn}" data-action="folder"
+    aria-label="${t("Pasta do Mizu")}"><span></span></button>`;
   return settingList([
     [vector("chats"), "Idioma", t("Vale para todo o aplicativo."), languageButton()],
     [vector("list-checks"), "Hábitos", t("Nome, dias, meta e arquivo."), manage],
+    [
+      vector("book-open"),
+      ...["Cópia dos registros", t("Hábitos, tarefas e histórico, em Documentos."), copy],
+    ],
+    [vector("folder"), "Pasta do Mizu", folderDetail(), toggle],
   ]);
 }
 
@@ -354,14 +348,6 @@ function settings() {
       <section class="panel">
         ${heading(t("Geral"))}
         ${generalSettings()}
-      </section>
-      <section class="panel">
-        ${heading(t("Cópia dos registros"))}
-        ${copySettings()}
-      </section>
-      <section class="panel">
-        ${heading(t("Obsidian e agents"))}
-        ${folderSettings()}
       </section>
     </div>`;
 }

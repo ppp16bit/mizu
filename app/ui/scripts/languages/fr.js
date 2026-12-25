@@ -396,12 +396,9 @@ translations.fr = {
   "Hábito apagado.": "Habitude supprimée.",
   "Escolha pelo menos um dia.": "Choisissez au moins un jour.",
   "Hábito salvo.": "Habitude enregistrée.",
-  "Salvar cópia": "Enregistrer",
-  "Escolher cópia": "Choisir",
   Salvar: "Enregistrer",
   "Hábitos, tarefas e histórico, em Documentos.":
     "Habitudes, tâches et historique, dans Documents.",
-  "Troca os registros de agora pelos da cópia.": "Remplace les données actuelles par la copie.",
   Gerenciar: "Gérer",
   "Nome, dias, meta e arquivo.": "Nom, jours, objectif et archives.",
   "Cópia dos registros": "Copie des données",
@@ -417,8 +414,8 @@ translations.fr = {
   Imagem: "Image",
   "Luz e formas": "Lumière et formes",
   Extras: "Extras",
-  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
-    "Vos journées en fichiers texte lisibles, pour Obsidian et vos agents.",
+  "Veja seus dias e crie tarefas fora do Mizu.":
+    "Consultez vos journées et créez des tâches hors de Mizu.",
   "Sem acesso ao armazenamento. A escolha vale só até fechar.":
     "Pas d’accès au stockage. Le choix ne dure que jusqu’à la fermeture.",
   "Nada neste dia.": "Rien ce jour-là.",
@@ -455,8 +452,7 @@ translations.fr = {
   "Pedidos aplicados: {count}.": "Demandes appliquées : {count}.",
   "Não foi possível usar a pasta. O Mizu continua tentando.":
     "Impossible d’utiliser le dossier. Mizu continue d’essayer.",
-  "Pasta em Markdown": "Dossier Markdown",
-  "Obsidian e agents": "Obsidian et agents",
+  "Pasta do Mizu": "Dossier Mizu",
   "Não foi possível ler a pasta das cópias.": "Impossible de lire le dossier des copies.",
   "Outro arquivo…": "Autre fichier…",
   "Nenhuma cópia em Documentos.": "Aucune copie dans Documents.",

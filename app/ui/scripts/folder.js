@@ -27,7 +27,7 @@ let answered = [];
 
 function folderDetail() {
   if (!folderOn) {
-    return t("Seus dias em arquivos de texto aberto, para o Obsidian e agents.");
+    return t("Veja seus dias e crie tarefas fora do Mizu.");
   }
   return folderError || escapeText(folderPath);
 }

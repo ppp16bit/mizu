@@ -391,12 +391,9 @@ translations.ja = {
   "Hábito apagado.": "習慣を削除しました。",
   "Escolha pelo menos um dia.": "曜日を1つ以上選んでください。",
   "Hábito salvo.": "習慣を保存しました。",
-  "Salvar cópia": "コピーを保存",
-  "Escolher cópia": "コピーを選ぶ",
   Salvar: "保存",
   "Hábitos, tarefas e histórico, em Documentos.":
     "習慣、タスク、履歴を「ドキュメント」に保存します。",
-  "Troca os registros de agora pelos da cópia.": "現在の記録をコピーの内容に置き換えます。",
   Gerenciar: "管理",
   "Nome, dias, meta e arquivo.": "名前、曜日、目標、アーカイブ。",
   "Cópia dos registros": "記録のコピー",
@@ -412,8 +409,8 @@ translations.ja = {
   Imagem: "画像",
   "Luz e formas": "光と形",
   Extras: "その他",
-  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
-    "毎日の内容を読めるテキストファイルにします。Obsidianやエージェント向けです。",
+  "Veja seus dias e crie tarefas fora do Mizu.":
+    "Mizuの外で毎日の内容を見たり、タスクを作ったりできます。",
   "Sem acesso ao armazenamento. A escolha vale só até fechar.":
     "ストレージにアクセスできません。この選択は閉じるまで有効です。",
   "Nada neste dia.": "この日は何もありません。",
@@ -449,8 +446,7 @@ translations.ja = {
   "Pedidos aplicados: {count}.": "実行した依頼: {count}",
   "Não foi possível usar a pasta. O Mizu continua tentando.":
     "フォルダーを使えません。Mizuは再試行を続けます。",
-  "Pasta em Markdown": "Markdownフォルダー",
-  "Obsidian e agents": "Obsidianとエージェント",
+  "Pasta do Mizu": "Mizuフォルダー",
   "Não foi possível ler a pasta das cópias.": "コピーのフォルダーを読み込めません。",
   "Outro arquivo…": "ほかのファイル…",
   "Nenhuma cópia em Documentos.": "書類にコピーはありません。",

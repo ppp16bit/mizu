@@ -69,11 +69,6 @@ function copyMark(symbol) {
   return `<span class="menu-mark">${symbol}</span>`;
 }
 
-function copyButton() {
-  const label = t("Escolher cópia");
-  return menuButton("copies", label, `${copyMark(icon("clock", 16))} ${label}`);
-}
-
 function copyMenu() {
   const options = { dateStyle: "medium", timeStyle: "short" };
   const rows = copies.map(({ name, saved }, index) => {

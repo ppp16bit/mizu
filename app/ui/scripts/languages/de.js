@@ -396,12 +396,9 @@ translations.de = {
   "Hábito apagado.": "Gewohnheit gelöscht.",
   "Escolha pelo menos um dia.": "Wähle mindestens einen Tag.",
   "Hábito salvo.": "Gewohnheit gespeichert.",
-  "Salvar cópia": "Kopie speichern",
-  "Escolher cópia": "Kopie wählen",
   Salvar: "Speichern",
   "Hábitos, tarefas e histórico, em Documentos.":
     "Gewohnheiten, Aufgaben und Verlauf, unter Dokumente.",
-  "Troca os registros de agora pelos da cópia.": "Ersetzt die jetzigen Einträge durch die Kopie.",
   Gerenciar: "Verwalten",
   "Nome, dias, meta e arquivo.": "Name, Tage, Ziel und Archiv.",
   "Cópia dos registros": "Kopie der Einträge",
@@ -417,8 +414,8 @@ translations.de = {
   Imagem: "Bild",
   "Luz e formas": "Licht und Formen",
   Extras: "Extras",
-  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
-    "Deine Tage als lesbare Textdateien, für Obsidian und Agenten.",
+  "Veja seus dias e crie tarefas fora do Mizu.":
+    "Sieh deine Tage und erstelle Aufgaben außerhalb von Mizu.",
   "Sem acesso ao armazenamento. A escolha vale só até fechar.":
     "Kein Zugriff auf den Speicher. Die Wahl gilt nur bis zum Schließen.",
   "Nada neste dia.": "Nichts an diesem Tag.",
@@ -456,8 +453,7 @@ translations.de = {
   "Pedidos aplicados: {count}.": "Ausgeführte Aufträge: {count}.",
   "Não foi possível usar a pasta. O Mizu continua tentando.":
     "Der Ordner ist nicht nutzbar. Mizu versucht es weiter.",
-  "Pasta em Markdown": "Markdown-Ordner",
-  "Obsidian e agents": "Obsidian und Agenten",
+  "Pasta do Mizu": "Mizu-Ordner",
   "Não foi possível ler a pasta das cópias.": "Der Ordner mit den Kopien ist nicht lesbar.",
   "Outro arquivo…": "Andere Datei…",
   "Nenhuma cópia em Documentos.": "Keine Kopien in Dokumente.",

@@ -397,11 +397,8 @@ translations.ru = {
   "Hábito apagado.": "Привычка удалена.",
   "Escolha pelo menos um dia.": "Выберите хотя бы один день.",
   "Hábito salvo.": "Привычка сохранена.",
-  "Salvar cópia": "Сохранить копию",
-  "Escolher cópia": "Выбрать копию",
   Salvar: "Сохранить",
   "Hábitos, tarefas e histórico, em Documentos.": "Привычки, задачи и история, в «Документах».",
-  "Troca os registros de agora pelos da cópia.": "Заменяет текущие записи записями из копии.",
   Gerenciar: "Управлять",
   "Nome, dias, meta e arquivo.": "Название, дни, цель и архив.",
   "Cópia dos registros": "Копия записей",
@@ -417,8 +414,7 @@ translations.ru = {
   Imagem: "Картинка",
   "Luz e formas": "Свет и формы",
   Extras: "Ещё",
-  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
-    "Ваши дни в открытых текстовых файлах, для Obsidian и агентов.",
+  "Veja seus dias e crie tarefas fora do Mizu.": "Смотрите свои дни и создавайте задачи вне Mizu.",
   "Sem acesso ao armazenamento. A escolha vale só até fechar.":
     "Нет доступа к хранилищу. Выбор действует только до закрытия.",
   "Nada neste dia.": "В этот день ничего нет.",
@@ -454,8 +450,7 @@ translations.ru = {
   "Pedidos aplicados: {count}.": "Выполнено запросов: {count}.",
   "Não foi possível usar a pasta. O Mizu continua tentando.":
     "Не удалось использовать папку. Mizu продолжает попытки.",
-  "Pasta em Markdown": "Папка Markdown",
-  "Obsidian e agents": "Obsidian и агенты",
+  "Pasta do Mizu": "Папка Mizu",
   "Não foi possível ler a pasta das cópias.": "Не удалось прочитать папку с копиями.",
   "Outro arquivo…": "Другой файл…",
   "Nenhuma cópia em Documentos.": "В «Документах» нет копий.",

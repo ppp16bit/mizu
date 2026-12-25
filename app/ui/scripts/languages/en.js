@@ -392,11 +392,8 @@ translations.en = {
   "Hábito apagado.": "Habit deleted.",
   "Escolha pelo menos um dia.": "Choose at least one day.",
   "Hábito salvo.": "Habit saved.",
-  "Salvar cópia": "Save copy",
-  "Escolher cópia": "Choose copy",
   Salvar: "Save",
   "Hábitos, tarefas e histórico, em Documentos.": "Habits, tasks and history, in Documents.",
-  "Troca os registros de agora pelos da cópia.": "Replaces the current records with the copy.",
   Gerenciar: "Manage",
   "Nome, dias, meta e arquivo.": "Name, days, goal and archive.",
   "Cópia dos registros": "Copy of your records",
@@ -412,8 +409,7 @@ translations.en = {
   Imagem: "Picture",
   "Luz e formas": "Light and shapes",
   Extras: "Extras",
-  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
-    "Your days in plain text files, for Obsidian and agents.",
+  "Veja seus dias e crie tarefas fora do Mizu.": "See your days and create tasks outside Mizu.",
   "Sem acesso ao armazenamento. A escolha vale só até fechar.":
     "No access to storage. The choice only lasts until you close.",
   "Nada neste dia.": "Nothing on this day.",
@@ -449,8 +445,7 @@ translations.en = {
   "Pedidos aplicados: {count}.": "Requests applied: {count}.",
   "Não foi possível usar a pasta. O Mizu continua tentando.":
     "Could not use the folder. Mizu keeps trying.",
-  "Pasta em Markdown": "Markdown folder",
-  "Obsidian e agents": "Obsidian and agents",
+  "Pasta do Mizu": "Mizu folder",
   "Não foi possível ler a pasta das cópias.": "Could not read the folder of copies.",
   "Outro arquivo…": "Another file…",
   "Nenhuma cópia em Documentos.": "No copies in Documents.",

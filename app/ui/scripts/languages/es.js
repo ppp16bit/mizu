@@ -394,12 +394,8 @@ translations.es = {
   "Hábito apagado.": "Hábito eliminado.",
   "Escolha pelo menos um dia.": "Elige al menos un día.",
   "Hábito salvo.": "Hábito guardado.",
-  "Salvar cópia": "Guardar copia",
-  "Escolher cópia": "Elegir copia",
   Salvar: "Guardar",
   "Hábitos, tarefas e histórico, em Documentos.": "Hábitos, tareas e historial, en Documentos.",
-  "Troca os registros de agora pelos da cópia.":
-    "Cambia los registros actuales por los de la copia.",
   Gerenciar: "Gestionar",
   "Nome, dias, meta e arquivo.": "Nombre, días, meta y archivo.",
   "Cópia dos registros": "Copia de los registros",
@@ -415,8 +411,7 @@ translations.es = {
   Imagem: "Imagen",
   "Luz e formas": "Luz y formas",
   Extras: "Extras",
-  "Seus dias em arquivos de texto aberto, para o Obsidian e agents.":
-    "Tus días en archivos de texto sin cifrar, para Obsidian y agentes.",
+  "Veja seus dias e crie tarefas fora do Mizu.": "Consulta tus días y crea tareas fuera de Mizu.",
   "Sem acesso ao armazenamento. A escolha vale só até fechar.":
     "Sin acceso al almacenamiento. La elección solo dura hasta cerrar.",
   "Nada neste dia.": "Nada en este día.",
@@ -453,8 +448,7 @@ translations.es = {
   "Pedidos aplicados: {count}.": "Peticiones aplicadas: {count}.",
   "Não foi possível usar a pasta. O Mizu continua tentando.":
     "No se pudo usar la carpeta. Mizu sigue intentándolo.",
-  "Pasta em Markdown": "Carpeta en Markdown",
-  "Obsidian e agents": "Obsidian y agentes",
+  "Pasta do Mizu": "Carpeta de Mizu",
   "Não foi possível ler a pasta das cópias.": "No se pudo leer la carpeta de copias.",
   "Outro arquivo…": "Otro archivo…",
   "Nenhuma cópia em Documentos.": "No hay copias en Documentos.",
