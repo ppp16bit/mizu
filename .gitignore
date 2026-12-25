@@ -20,3 +20,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Notes for agents and documents, kept only on this computer
+/AGENTS.md
+/.agents/
+/docs/
