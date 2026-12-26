@@ -43,7 +43,22 @@ const defaults = {
   iconColor: "auto",
   image: "",
   hues: [],
+  framing: {},
 };
+
+// The header has another shape in each layout, so each one keeps its own framing of the picture.
+const placeKeys = ["zoom", "x", "y", "focusX", "focusY"];
+
+function placeOf(settings) {
+  return Object.fromEntries(placeKeys.map((key) => [key, settings[key]]));
+}
+
+function inRange(key, value) {
+  const [min, max] = ranges[key] || [0, 100];
+  // The place follows the finger, without steps.
+  const exact = placeKeys.includes(key) ? Number.isFinite : Number.isInteger;
+  return exact(value) && value >= min && value <= max;
+}
 
 // One look for the whole app. The picture and the Prism can also belong to each layout.
 const sharedSettings =
@@ -72,7 +87,7 @@ function storedAppearance(layout) {
 
 const ranges = {
   count: [2, 4],
-  zoom: [100, 300],
+  zoom: [15, 300],
   saturation: [0, 150],
   brightness: [40, 160],
   blur: [0, 36],
@@ -198,6 +213,13 @@ function readAppearance(shown) {
     }
     // Options added after a save start from their initial value.
     const saved = { ...initial, ...stored };
+    // The position was once measured between the edges, in the opposite direction. This is exact for
+    // the side that fills the frame, and leaves no gap beside the other one.
+    if (!stored.framing) {
+      const room = 1 - 100 / (1.12 * Math.max(saved.zoom, 100));
+      saved.x = 50 + (50 - saved.x) * room;
+      saved.y = 50 + (50 - saved.y) * room;
+    }
     // Glass was once a switch.
     if (typeof saved.glass === "boolean") {
       saved.glass = saved.glass ? "liquid" : "opaque";
@@ -229,13 +251,16 @@ function readAppearance(shown) {
       if (typeof value !== typeof saved[key]) {
         throw new Error("Invalid setting");
       }
-      if (typeof value === "number") {
-        const [min, max] = ranges[key] || [0, 100];
-        if (!Number.isInteger(saved[key]) || saved[key] < min || saved[key] > max) {
-          throw new Error("Invalid range");
-        }
+      if (typeof value === "number" && !inRange(key, saved[key])) {
+        throw new Error("Invalid range");
       }
     }
+    for (const place of Object.values(saved.framing)) {
+      if (!placeKeys.every((key) => inRange(key, place[key]))) {
+        throw new Error("Invalid framing");
+      }
+    }
+    Object.assign(saved, saved.framing[shown]);
     if (
       !(
         ["auto", ...Object.keys(accents)].includes(saved.iconColor) ||
@@ -520,13 +545,42 @@ function paletteFromPixels(pixels) {
   return hues;
 }
 
+// The preferences have little room, so a detailed picture gives up quality before size.
+function storedPhoto(canvas) {
+  // WebKit answers with another type where it cannot write WebP.
+  const webp = newCanvas(1, 1).toDataURL("image/webp").startsWith("data:image/webp;");
+  const type = webp ? "image/webp" : "image/jpeg";
+  let image = "";
+  for (const [longest, quality] of [
+    [2400, 0.88],
+    [2400, 0.76],
+    [2000, 0.76],
+    [1600, 0.74],
+  ]) {
+    const scale = Math.min(1, longest / Math.max(canvas.width, canvas.height));
+    const smaller = newCanvas(Math.ceil(canvas.width * scale), Math.ceil(canvas.height * scale));
+    const context = smaller.getContext("2d");
+    if (!webp) {
+      context.fillStyle = "white";
+      context.fillRect(0, 0, smaller.width, smaller.height);
+    }
+    context.imageSmoothingQuality = "high";
+    context.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+    image = smaller.toDataURL(type, quality);
+    if (image.length <= 800000) {
+      break;
+    }
+  }
+  return image;
+}
+
 async function readPhoto(file) {
   if (!/^image\/(jpeg|png|webp|avif|gif|bmp|heic|heif)$/i.test(file.type)) {
     throw new Error("Unsupported image type");
   }
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const context = canvas.getContext("2d");
@@ -541,15 +595,5 @@ async function readPhoto(file) {
   const sampleContext = sample.getContext("2d");
   sampleContext.drawImage(canvas, 0, 0, 48, 48);
   const hues = paletteFromPixels(sampleContext.getImageData(0, 0, 48, 48).data);
-  let image = canvas.toDataURL("image/webp", 0.88);
-  if (image.length > 1200000) {
-    image = canvas.toDataURL("image/webp", 0.74);
-  }
-  if (!image.startsWith("data:image/webp;")) {
-    context.globalCompositeOperation = "destination-over";
-    context.fillStyle = "white";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    image = canvas.toDataURL("image/jpeg", 0.82);
-  }
-  return { image, hues, aspect: canvas.width / canvas.height };
+  return { image: storedPhoto(canvas), hues, aspect: canvas.width / canvas.height };
 }

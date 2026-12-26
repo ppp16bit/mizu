@@ -14,7 +14,7 @@ const {
 async function imageFixture(page, color) {
   const pixels = await page.evaluate((fill) => {
     const canvas = document.createElement("canvas");
-    canvas.width = 2100;
+    canvas.width = 3000;
     canvas.height = 300;
     const context = canvas.getContext("2d");
     context.fillStyle = fill;
@@ -99,7 +99,7 @@ async function exerciseAppearance(page) {
     await image.decode();
     return image.naturalWidth;
   });
-  assert.equal(width, 1600);
+  assert.equal(width, 2400);
   await openSettings(page);
   await click("[data-action=ink]");
   assert.equal((await hue()).split(" ")[0], colored.split(" ")[0]);

@@ -231,6 +231,10 @@ translations.es = {
   Saturação: "Saturación",
   Tamanho: "Tamaño",
   Força: "Fuerza",
+  "Arraste, ou use dois dedos para o zoom.":
+    "Arrastra la vista previa. Usa dos dedos para el zoom.",
+  "Foto inteira": "Foto entera",
+  Preencher: "Rellenar",
   "Arraste a prévia para enquadrar.": "Arrastra la vista previa para encuadrar.",
   "Toque na prévia para escolher o foco.": "Toca la vista previa para elegir el enfoque.",
   Nenhum: "Ninguno",

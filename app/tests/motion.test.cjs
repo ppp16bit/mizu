@@ -246,9 +246,9 @@ async function checkFraming(page) {
   await page.mouse.down();
   await page.mouse.move(x, y - 25, { steps: 4 });
   await page.mouse.up();
-  assert.ok((await value("y")) > before, "Dragging up should reveal the lower part");
+  assert.ok((await value("y")) < before, "The picture follows the pointer");
   await page.mouse.wheel(0, -100);
-  await page.waitForFunction(() => document.querySelector("[name=zoom]").value === "105");
+  await page.waitForFunction(() => document.querySelector("[name=zoom]").value > 109);
   await page.locator("[data-apply]").click();
   await openToday(page);
   await page.waitForFunction(() => document.querySelector("main .horizon")?.travel);

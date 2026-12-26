@@ -48,18 +48,22 @@ function sliderPosition(value, min, max) {
 
 function setSlider(input, value) {
   input.value = value;
+  const shown = Math.round(input.value) + input.dataset.unit;
   input.style.setProperty("--at", sliderPosition(input.value, input.min, input.max));
-  input.previousElementSibling.textContent = input.value + input.dataset.unit;
+  input.setAttribute("aria-valuetext", shown);
+  input.previousElementSibling.textContent = shown;
   draft[input.name] = Number(input.value);
 }
 
 function slider(key, title, unit = "%") {
   const [min, max] = ranges[key] || [0, 100];
   const value = draft[key];
+  const shown = Math.round(value) + unit;
+  const step = placeKeys.includes(key) ? "any" : 1;
   return `<label class="range">${t(title)}
-    <output>${value}${unit}</output>
+    <output>${shown}</output>
     <input type="range" style="--at:${sliderPosition(value, min, max)}" name="${key}" min="${min}" max="${max}" data-unit="${unit}"
-      value="${value}"></label>`;
+      step="${step}" aria-valuetext="${shown}" value="${value}"></label>`;
 }
 
 function swatches(settings = appearance) {
@@ -110,7 +114,16 @@ async function paintSamples() {
     const { value, dataset } = canvas.closest("button");
     canvas.width = canvas.clientWidth * devicePixelRatio;
     canvas.height = canvas.clientHeight * devicePixelRatio;
-    const sample = { ...settings, zoom: 100, blur: 0, dissolve: 0, grain: 5, strength: 100 };
+    const sample = {
+      ...settings,
+      zoom: 100,
+      x: 50,
+      y: 50,
+      blur: 0,
+      dissolve: 0,
+      grain: 5,
+      strength: 100,
+    };
     if (dataset.choice === "background") {
       Object.assign(sample, { mode: value, effect: "none" });
     } else {
@@ -166,6 +179,10 @@ function frameControls() {
       ${slider("dissolve", "Dissolução")}
       ${slider("x", "Horizontal")}
       ${slider("y", "Vertical")}
+    </div>
+    <div class="fits">
+      <button type="button" class="pill" data-fit="whole">${t("Foto inteira")}</button>
+      <button type="button" class="pill" data-fit="fill">${t("Preencher")}</button>
     </div>`;
 }
 
@@ -285,7 +302,9 @@ function showPanel() {
   const gesture = previewGesture();
   dialog.querySelector(".atmosphere-preview").dataset.gesture = gesture;
   const hints = {
-    drag: "Arraste a prévia para enquadrar.",
+    drag: onAndroid
+      ? "Arraste, ou use dois dedos para o zoom."
+      : "Arraste a prévia para enquadrar.",
     focus: "Toque na prévia para escolher o foco.",
   };
   let hint = t(hints[gesture] || "");
@@ -314,65 +333,198 @@ function resetPhoto(settings, keys) {
 
 // A new picture starts with its own framing and keeps the chosen mode and effect.
 function withPicture(settings, { aspect, ...picture }) {
-  const next = { ...settings, ...picture, source: "image" };
+  const next = { ...settings, ...picture, source: "image", framing: {} };
   resetPhoto(next, framingKeys);
-  if (aspect <= 1.1) {
-    next.y = 32;
+  // Faces on tall pictures sit above the middle.
+  if (aspect <= 0.8) {
+    next.y = 62;
   }
   return next;
 }
 
+// The fingers, or the mouse, on the preview and the part of the picture under them.
+const touches = new Map();
 let grab;
+
+// Measured in pixels of the canvas, like the framing.
+function canvasPoint({ canvas }, { x, y }) {
+  const bounds = canvas.getBoundingClientRect();
+  const density = canvas.width / bounds.width;
+  return { x: (x - bounds.left) * density, y: (y - bounds.top) * density };
+}
+
+function touchPoint(photo) {
+  const [first, second = first] = [...touches.values()];
+  const middle = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+  return {
+    ...canvasPoint(photo, middle),
+    spread: Math.hypot(first.x - second.x, first.y - second.y),
+  };
+}
+
+function partAt({ image, canvas }, place, point) {
+  const { x, y, width, height } = fitPhoto(image, place, canvas.width, canvas.height);
+  return { x: (point.x - x) / width, y: (point.y - y) / height };
+}
+
+// The place that shows this part of the picture at a point.
+function placeWith({ image, canvas }, part, point, zoom) {
+  const [least, most] = ranges.zoom;
+  const place = { ...draft, zoom: Math.min(most, Math.max(least, zoom)) };
+  const { width, height, travel } = fitPhoto(image, place, canvas.width, canvas.height);
+  const x = point.x - part.x * width - (canvas.width - width) / 2;
+  const y = point.y - part.y * height - (canvas.height - height) / 2;
+  const share = (distance, range) => Math.min(100, Math.max(0, 50 + (distance / range) * 100));
+  return { zoom: place.zoom, x: share(x, travel.x), y: share(y, travel.y) };
+}
+
+function setPlace(place) {
+  for (const [key, value] of Object.entries(place)) {
+    setSlider(dialog.querySelector(`[name="${key}"]`), value);
+  }
+}
+
+let framingMove;
+
+// Moves there little by little. Another call while it moves goes on from where it is.
+function moveFraming(place) {
+  cancelAnimationFrame(framingMove?.frame);
+  const from = { zoom: draft.zoom, x: draft.x, y: draft.y };
+  const start = performance.now();
+  const step = (now) => {
+    const time = calm.matches ? 1 : Math.min(1, Math.max(0, now - start) / 260);
+    const amount = 1 - (1 - time) ** 3;
+    const between = (key) => from[key] + (place[key] - from[key]) * amount;
+    if (time < 1) {
+      const zoom = from.zoom * (place.zoom / from.zoom) ** amount;
+      setPlace({ zoom, x: between("x"), y: between("y") });
+      previewDraft(true);
+      framingMove.frame = requestAnimationFrame(step);
+    } else {
+      endFramingMove();
+      previewDraft();
+    }
+  };
+  framingMove = { place };
+  step(start);
+}
+
+// Takes the picture at once to where it was going.
+function endFramingMove() {
+  if (framingMove) {
+    cancelAnimationFrame(framingMove.frame);
+    setPlace(framingMove.place);
+    framingMove = null;
+  }
+}
+
+function holdPicture(photo) {
+  const { spread, ...point } = touchPoint(photo);
+  grab = { part: partAt(photo, draft, point), spread, zoom: draft.zoom };
+}
+
+// The same part stays under one finger, or between two while they change the zoom.
+function movePicture(photo) {
+  const { spread, ...point } = touchPoint(photo);
+  const zoom = grab.spread ? (grab.zoom * spread) / grab.spread : draft.zoom;
+  setPlace(placeWith(photo, grab.part, point, zoom));
+}
+
+function moveFocus({ canvas }) {
+  const bounds = canvas.getBoundingClientRect();
+  const [{ x, y }] = touches.values();
+  setPlace({
+    focusX: ((x - bounds.left) / bounds.width) * 100,
+    focusY: ((y - bounds.top) / bounds.height) * 100,
+  });
+}
 
 function touchPreview(event) {
   const preview = event.target.closest(".atmosphere-preview");
   const photo = preview?.querySelector(".photo");
-  if (!preview?.dataset.gesture || !photo?.travel) {
+  const gesture = preview?.dataset.gesture;
+  if (!gesture || !photo?.travel) {
     return;
   }
+  const { pointerId, clientX: x, clientY: y } = event;
   if (event.type === "pointerdown") {
-    preview.setPointerCapture(event.pointerId);
-    grab = { x: event.clientX, y: event.clientY, startX: draft.x, startY: draft.y };
-  } else if (!preview.hasPointerCapture(event.pointerId)) {
+    if (event.isPrimary) {
+      touches.clear();
+    } else if (gesture === "focus" || touches.size !== 1) {
+      return;
+    }
+    endFramingMove();
+    preview.setPointerCapture(pointerId);
+  } else if (!touches.has(pointerId)) {
     return;
   }
-  const bounds = photo.getBoundingClientRect();
-  let position;
-  if (preview.dataset.gesture === "focus") {
-    position = {
-      focusX: ((event.clientX - bounds.left) / bounds.width) * 100,
-      focusY: ((event.clientY - bounds.top) / bounds.height) * 100,
-    };
+  touches.set(pointerId, { x, y });
+  if (gesture === "focus") {
+    moveFocus(photo);
+  } else if (event.type === "pointerdown") {
+    holdPicture(photo);
+    return;
   } else {
-    // The pointer stays over the same detail while the picture moves.
-    const density = photo.canvas.width / bounds.width;
-    position = {
-      x: grab.startX + ((event.clientX - grab.x) * density * 100) / photo.travel.x,
-      y: grab.startY + ((event.clientY - grab.y) * density * 100) / photo.travel.y,
-    };
+    movePicture(photo);
   }
-  for (const [key, value] of Object.entries(position)) {
-    setSlider(dialog.querySelector(`[name="${key}"]`), Math.round(value));
+  previewDraft(true);
+}
+
+// The finger that stays keeps moving the picture from where it is.
+function leavePreview({ target, pointerId }) {
+  const photo = target.querySelector?.(".photo");
+  if (!touches.delete(pointerId) || !photo || !draft) {
+    return;
   }
-  previewDraft();
+  if (touches.size) {
+    holdPicture(photo);
+  } else {
+    previewDraft();
+  }
 }
 
 dialog.addEventListener("pointerdown", touchPreview);
 dialog.addEventListener("pointermove", touchPreview);
+dialog.addEventListener("lostpointercapture", leavePreview);
 
+// The part under the mouse stays there.
 dialog.addEventListener(
   "wheel",
   (event) => {
-    if (!event.target.closest('.atmosphere-preview[data-gesture="drag"]')) {
+    const preview = event.target.closest('.atmosphere-preview[data-gesture="drag"]');
+    if (!preview) {
       return;
     }
     event.preventDefault();
-    const input = dialog.querySelector('[name="zoom"]');
-    setSlider(input, Number(input.value) - Math.sign(event.deltaY) * 5);
-    previewDraft();
+    const photo = preview.querySelector(".photo");
+    if (photo?.travel && !touches.size) {
+      const place = { ...draft, ...framingMove?.place };
+      const point = canvasPoint(photo, { x: event.clientX, y: event.clientY });
+      // One step of a wheel is a tenth, and a touchpad sends many small ones.
+      const pixels = event.deltaY * (event.deltaMode ? 40 : 1);
+      const zoom = place.zoom * 1.1 ** (-Math.max(-120, Math.min(120, pixels)) / 100);
+      moveFraming(placeWith(photo, partAt(photo, place, point), point, zoom));
+    }
   },
   { passive: false },
 );
+
+// Centers the picture, whole or covering its area.
+function fitPicture(fit) {
+  const { image, canvas } = dialog.querySelector(".stage .photo");
+  const zoom = fit === "whole" ? wholeZoom(image, canvas.width, canvas.height) : 100;
+  moveFraming({ zoom, x: 50, y: 50 });
+}
+
+// The layouts that were not adjusted keep what they show, or start like this one.
+function framedDraft() {
+  const before = draft.image === appearance.image ? appearance : draft;
+  const places = Object.keys(concepts).map((layout) => [
+    layout,
+    layout === concept ? placeOf(draft) : (draft.framing[layout] ?? placeOf(before)),
+  ]);
+  return { ...draft, framing: Object.fromEntries(places) };
+}
 
 function atmosphereDialog(background) {
   draft = { ...appearance };
@@ -420,7 +572,7 @@ function waitForPicture(waiting) {
   }
 }
 
-function previewDraft() {
+function previewDraft(moving = false) {
   const waiting = draft.source === "image" && !draft.image;
   const loading = dialog.querySelector(".parameters").inert;
   dialog.querySelector("[data-apply]").disabled = waiting || loading;
@@ -433,7 +585,7 @@ function previewDraft() {
     header.querySelector(".prism, .photo")?.remove();
     header.insertAdjacentHTML("afterbegin", scene(settings));
   }
-  header.querySelector(".photo")?.update(settings);
+  header.querySelector(".photo")?.update(settings, moving);
   previewParticles(dialog.querySelector(".particles"), settings);
   fitStage();
 }
@@ -479,6 +631,8 @@ dialog.addEventListener("click", (event) => {
   if (!button || !draft) {
     return;
   }
+  // Any choice counts from where the picture was going.
+  endFramingMove();
   const key = button.dataset.choice;
   if (key) {
     if (key === "background") {
@@ -490,6 +644,8 @@ dialog.addEventListener("click", (event) => {
     dialog
       .querySelector(`[data-choice="${key}"][aria-pressed="true"]`)
       .focus({ preventScroll: true });
+  } else if (button.dataset.fit) {
+    fitPicture(button.dataset.fit);
   } else if (button.dataset.panel) {
     shownPanel = button.dataset.panel;
     showPanel();
@@ -509,7 +665,7 @@ dialog.addEventListener("click", (event) => {
     dialog.querySelector(".feedback").textContent = t("Aplique para excluir a cópia local.");
     dialog.querySelector("[data-apply]").focus({ preventScroll: true });
   } else if (button.hasAttribute("data-apply")) {
-    const applied = draft;
+    const applied = framedDraft();
     dialog.close();
     saveAppearance(applied);
   }
@@ -520,16 +676,22 @@ dialog.addEventListener("input", (event) => {
   if (!draft || !input.name) {
     return;
   }
-  if (input.type === "range") {
-    setSlider(input, input.value);
+  const { type, value } = input;
+  if (type === "range") {
+    endFramingMove();
+    setSlider(input, value);
   } else if (input.name === "distribution") {
-    draft.distribution = input.value;
+    draft.distribution = value;
   }
-  previewDraft();
+  previewDraft(type === "range");
 });
 
 dialog.addEventListener("change", async (event) => {
   const input = event.target;
+  if (draft && input.type === "range") {
+    previewDraft();
+    return;
+  }
   if (!draft || input.type !== "file" || !input.files.length) {
     return;
   }
@@ -542,6 +704,7 @@ dialog.addEventListener("change", async (event) => {
     if (!input.isConnected || !draft) {
       return;
     }
+    endFramingMove();
     draft = withPicture(draft, picture);
     waitForPicture(false);
     refreshControls();
@@ -560,6 +723,8 @@ dialog.addEventListener("change", async (event) => {
 
 dialog.addEventListener("close", () => {
   if (draft) {
+    cancelAnimationFrame(framingMove?.frame);
+    framingMove = null;
     draft = null;
     dialog.replaceChildren();
     paintTheme(appearance);

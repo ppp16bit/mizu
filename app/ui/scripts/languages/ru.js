@@ -233,6 +233,10 @@ translations.ru = {
   Saturação: "Насыщенность",
   Tamanho: "Размер",
   Força: "Сила",
+  "Arraste, ou use dois dedos para o zoom.":
+    "Перетащите предпросмотр. Масштаб меняется двумя пальцами.",
+  "Foto inteira": "Всё фото",
+  Preencher: "Заполнить",
   "Arraste a prévia para enquadrar.":
     "Перетащите изображение в окне просмотра, чтобы выбрать кадр.",
   "Toque na prévia para escolher o foco.": "Нажмите на окно просмотра, чтобы выбрать фокус.",

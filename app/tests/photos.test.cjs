@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const {
   openAtmosphere,
+  openSettings,
   openToday,
   pngFile,
   reload,
@@ -27,6 +28,7 @@ async function adjust(page, key, value) {
   await page.locator(`[name="${key}"]`).evaluate((slider, value) => {
     slider.value = value;
     slider.dispatchEvent(new Event("input", { bubbles: true }));
+    slider.dispatchEvent(new Event("change", { bubbles: true }));
   }, value);
 }
 
@@ -233,14 +235,184 @@ async function checkPortrait(page) {
   await page.locator("dialog input[type=file]").setInputFiles(pngFile(cover));
   await rendered(page, ".stage .horizon");
   // Faces on tall covers sit above the middle.
-  assert.equal(await page.inputValue("[name=y]"), "32");
-  const { travel, canvas } = await page.locator(".stage .horizon").evaluate((photo) => ({
-    travel: photo.travel,
-    canvas: { width: photo.canvas.width, height: photo.canvas.height },
-  }));
-  assert.ok(travel.x < 0 && travel.y < 0);
-  const ratio = (canvas.width - travel.x) / (canvas.height - travel.y);
-  assert.ok(Math.abs(ratio - 200 / 340) < 1e-6);
+  assert.equal(await page.inputValue("[name=y]"), "62");
+  const framed = () =>
+    page.locator(".stage .horizon").evaluate(({ image, canvas }) => {
+      const { x, y, width, height } = fitPhoto(image, draft, canvas.width, canvas.height);
+      return {
+        x,
+        y,
+        width,
+        height,
+        right: canvas.width - x - width,
+        bottom: canvas.height - y - height,
+      };
+    });
+  const filled = await framed();
+  assert.ok(Math.abs(filled.width / filled.height - 200 / 340) < 1e-6);
+  assert.ok(Math.max(filled.x, filled.y, filled.right, filled.bottom) <= 0);
+
+  // The whole picture fits, moves to a corner and has no hard edge.
+  await page.locator("[data-panel=frame]").click();
+  await page.locator("[data-fit=whole]").click();
+  const whole = await framed();
+  assert.ok(Math.min(whole.x, whole.y, whole.right, whole.bottom) >= 0);
+  await adjust(page, "x", 100);
+  assert.ok((await framed()).right < 0);
+  // Away from the text, which clears the picture around it.
+  await adjust(page, "x", 75);
+  await adjust(page, "dissolve", 0);
+  await painted(page);
+  const alpha = await page.locator(".stage .horizon").evaluate(({ image, canvas }) => {
+    const { x, y, width, height } = fitPhoto(image, draft, canvas.width, canvas.height);
+    const at = (x) => canvas.getContext("2d").getImageData(x, y + height / 2, 1, 1).data[3];
+    return [at(x + width + 2), at(x + width - 2), at(x + width * 0.6)];
+  });
+  assert.equal(alpha[0], 0);
+  assert.ok(alpha[1] < 80 && alpha[2] > 200, String(alpha));
+  await page.locator("[data-fit=fill]").click();
+  assert.equal(await page.inputValue("[name=zoom]"), "100");
+}
+
+// What is good in one layout stays there while another one is adjusted.
+async function checkLayoutFraming(page) {
+  const place = () => page.evaluate(() => [appearance.zoom, appearance.x, appearance.y]);
+  const open = async (layout) => {
+    await openSettings(page);
+    await page.locator(`[data-action=choose-${layout}]`).click();
+    await page.locator(`#app[data-screen="${layout}/ajustes"]`).waitFor();
+  };
+  const apply = async (values) => {
+    await openAtmosphere(page);
+    for (const [key, value] of Object.entries(values)) {
+      await adjust(page, key, value);
+    }
+    await page.locator("[data-apply]").click();
+  };
+  await openAtmosphere(page);
+  await page.locator("[value=horizon]").click();
+  await page.locator("dialog input[type=file]").setInputFiles(await squarePicture(page));
+  await rendered(page, ".stage .horizon");
+  await page.locator("[data-apply]").click();
+  await apply({ zoom: 140, x: 30, y: 70 });
+  await open("mare");
+  assert.deepEqual(await place(), [100, 50, 50]);
+  await apply({ zoom: 60, x: 80, y: 40 });
+  await open("lago");
+  assert.deepEqual(await place(), [140, 30, 70]);
+  await reload(page);
+  assert.deepEqual(await place(), [140, 30, 70]);
+  await open("mare");
+  assert.deepEqual(await place(), [60, 80, 40]);
+
+  // A picture framed by an older version stays where it was, and a broken place is not used.
+  const stored = (change) =>
+    page.evaluate(
+      ([key, change]) => {
+        const saved = { ...JSON.parse(localStorage.getItem(key)), ...change };
+        localStorage.setItem(key, JSON.stringify(saved));
+      },
+      [storageKey, change],
+    );
+  await stored({ framing: undefined, zoom: 100, x: 0, y: 46 });
+  await reload(page);
+  const [, x, y] = await place();
+  const room = 1 - 1 / 1.12;
+  assert.ok(Math.abs(x - (50 + 50 * room)) < 0.01 && Math.abs(y - (50 + 4 * room)) < 0.01);
+  await stored({ framing: { mare: { zoom: 100 } } });
+  await reload(page);
+  assert.ok(await page.isVisible("#warning"));
+}
+
+// Two fingers change the zoom, and the picture never leaves the fingers.
+async function checkFingers(page) {
+  await openAtmosphere(page);
+  await page.locator("[value=horizon]").click();
+  await page.locator("dialog input[type=file]").setInputFiles(await squarePicture(page));
+  await rendered(page, ".stage .horizon");
+  const screen = await page.context().newCDPSession(page);
+  const touch = (type, ...points) =>
+    screen.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: points.map(([x, y, id = 0]) => ({ x, y, id })),
+    });
+  // Which part of the picture is at a point of the window.
+  const under = ([x, y]) =>
+    page.locator(".stage .photo").evaluate(
+      (photo, [x, y]) => {
+        const bounds = photo.getBoundingClientRect();
+        const density = photo.canvas.width / bounds.width;
+        const framed = fitPhoto(photo.image, draft, photo.canvas.width, photo.canvas.height);
+        return [
+          ((x - bounds.left) * density - framed.x) / framed.width,
+          ((y - bounds.top) * density - framed.y) / framed.height,
+        ];
+      },
+      [x, y],
+    );
+  const near = (a, b) => a.forEach((part, axis) => assert.ok(Math.abs(part - b[axis]) < 0.002));
+  const { x, y } = await page.locator(".atmosphere-preview").boundingBox();
+  const at = (dx, dy, id) => [x + dx, y + dy, id];
+
+  const pixels = () => page.locator(".stage .photo canvas").evaluate((canvas) => canvas.width);
+  const full = await pixels();
+
+  const middle = await under(at(230, 110));
+  await touch("touchStart", at(200, 110));
+  await touch("touchStart", at(200, 110), at(260, 110, 1));
+  near(await under(at(230, 110)), middle);
+  await touch("touchMove", at(170, 110), at(290, 110, 1));
+  assert.equal(await page.inputValue("[name=zoom]"), "200");
+  near(await under(at(230, 110)), middle);
+
+  // Lifting one finger moves nothing, and the other one still drags.
+  await touch("touchEnd", at(290, 110, 1));
+  assert.equal(await page.evaluate(() => touches.size), 1);
+  near(await under(at(230, 110)), middle);
+  const held = await under(at(170, 110));
+  // The protocol of the browser stops sending the finger that stays.
+  await page.locator(".atmosphere-preview").evaluate(
+    (preview, [clientX, clientY]) => {
+      const [pointerId] = touches.keys();
+      const moved = { pointerId, clientX, clientY, bubbles: true };
+      preview.dispatchEvent(new PointerEvent("pointermove", moved));
+    },
+    at(183, 117),
+  );
+  near(await under(at(183, 117)), held);
+  // A light picture follows the finger, and all of it comes back when the finger leaves.
+  await painted(page);
+  assert.ok((await pixels()) < full);
+  await touch("touchEnd");
+  await painted(page);
+  assert.equal(await pixels(), full);
+
+  // The wheel keeps the part under the mouse, and a button glides to its place.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const pointed = await under(at(260, 90));
+  await page.mouse.move(...at(260, 90));
+  await page.mouse.wheel(0, 100);
+  await page.waitForFunction(() => !framingMove && draft.zoom < 199);
+  near(await under(at(260, 90)), pointed);
+  const zooms = await page.evaluate(async () => {
+    const seen = [];
+    document.querySelector("[data-fit=fill]").click();
+    while (framingMove) {
+      await new Promise(requestAnimationFrame);
+      seen.push(draft.zoom);
+    }
+    return seen;
+  });
+  assert.ok(zooms.some((zoom) => zoom > 100 && zoom < 180));
+  assert.equal(zooms.at(-1), 100);
+  await adjust(page, "x", 41.5);
+
+  const placed = await page.evaluate(() => [draft.x, draft.y]);
+  assert.ok(placed.some((value) => !Number.isInteger(value)));
+  await page.locator("[data-apply]").click();
+  await reload(page);
+  assert.ok(await page.isHidden("#warning"));
+  assert.deepEqual(await page.evaluate(() => [appearance.x, appearance.y]), placed);
 }
 
 // Use a high-frequency pattern to measure actual detail, not just the slider values.
@@ -347,6 +519,70 @@ async function checkTextureFade(page) {
   }
 }
 
+// The picture crosses the page in Panorama and Ritmo, and leaves the text clear even with hard edges.
+async function checkOpenHeader(page) {
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [1200, 800];
+    canvas.getContext("2d").fillRect(0, 0, 1200, 800);
+    return canvas.toDataURL("image/webp");
+  });
+  for (const layout of ["lago", "mare"]) {
+    for (const dissolve of [0, 100]) {
+      await page.evaluate(
+        ([image, layout, dissolve]) => {
+          saveAppearance({ source: "image", image, dissolve });
+          location.hash = `${layout}/hoje`;
+        },
+        [image, layout, dissolve],
+      );
+      await page.waitForFunction((layout) => concept === layout, layout);
+      await rendered(page, "main .photo");
+      await painted(page);
+      const [text, above, beside] = await page.locator("main .photo").evaluate((photo) => {
+        const { canvas } = photo;
+        const bounds = canvas.getBoundingClientRect();
+        const density = canvas.width / bounds.width;
+        const strongest = (left, top, right, bottom) => {
+          const [x, y, end, base] = [
+            Math.max(0, left - bounds.x),
+            Math.max(0, top - bounds.y),
+            Math.min(bounds.width, right - bounds.x),
+            Math.min(bounds.height, bottom - bounds.y),
+          ].map((value) => Math.round(value * density));
+          if (end <= x || base <= y) {
+            return 0;
+          }
+          const { data } = canvas.getContext("2d").getImageData(x, y, end - x, base - y);
+          return data.reduce(
+            (most, value, index) => (index % 4 === 3 ? Math.max(most, value) : most),
+            0,
+          );
+        };
+        const lines = [];
+        const greeting = photo.parentElement.querySelector(".greeting");
+        const nodes = document.createTreeWalker(greeting, NodeFilter.SHOW_TEXT);
+        while (nodes.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(nodes.currentNode);
+          lines.push(...range.getClientRects());
+        }
+        const { x, y } = greeting.getBoundingClientRect();
+        return [
+          Math.max(...lines.map((line) => strongest(line.left, line.top, line.right, line.bottom))),
+          strongest(x, 0, x + 40, y / 4),
+          strongest(innerWidth - 40, y, innerWidth, y + 40),
+        ];
+      });
+      assert.ok(text < 26, `${layout} covers its text at ${dissolve}%: ${text}`);
+      assert.ok(beside > 200, `${layout} is faint at ${dissolve}%: ${beside}`);
+      if (page.viewportSize().width < 760 && !dissolve) {
+        assert.ok(above > 60, `${layout} stays beside its text at ${dissolve}%: ${above}`);
+      }
+    }
+  }
+}
+
 // A larger window shows the same part of the picture, never a thinner strip of it.
 async function checkLargeWindow(page) {
   const image = await page.evaluate(() => {
@@ -399,7 +635,9 @@ describe("personal images", { concurrency: 2 }, () => {
     "applies and stores each effect": checkEffects,
     "dissolves the texture with the picture": checkTextureFade,
     "keeps the proportions of a portrait cover": checkPortrait,
+    "keeps a framing for each layout": checkLayoutFraming,
     "keeps detail only around the focus": checkFocus,
+    "opens around the text of Panorama and Ritmo": checkOpenHeader,
   };
   for (const width of [360, 1280]) {
     for (const [name, check] of Object.entries(cases)) {
@@ -407,6 +645,11 @@ describe("personal images", { concurrency: 2 }, () => {
         withExamples({ viewport: { width, height: 820 }, reducedMotion: "reduce" }, check));
     }
   }
+  it("frames the picture with the fingers", () =>
+    withExamples(
+      { viewport: { width: 384, height: 800 }, hasTouch: true, reducedMotion: "reduce" },
+      checkFingers,
+    ));
   it("keeps the framing in a large window", () =>
     withExamples({ reducedMotion: "reduce" }, checkLargeWindow));
 });
