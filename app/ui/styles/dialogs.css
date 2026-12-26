@@ -22,11 +22,12 @@ body:has(dialog[open]) {
 dialog {
   --frost: color-mix(in srgb, var(--panel) 90%, transparent);
   position: fixed;
+  inset-block: var(--safe-top) var(--safe-bottom);
   width: min(420px, 100% - 32px);
   border-radius: 28px;
   color: var(--ink);
   padding: 0;
-  max-height: calc(100dvh - 40px);
+  max-height: calc(100dvh - 40px - var(--safe-top) - var(--safe-bottom));
 }
 
 dialog::backdrop {

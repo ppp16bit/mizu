@@ -29,7 +29,7 @@ function folderDetail() {
   if (!folderOn) {
     return t("Veja seus dias e crie tarefas fora do Mizu.");
   }
-  return folderError || escapeText(folderPath);
+  return folderError || escapeText(shownPath(folderPath));
 }
 
 function showFolderDetail() {
@@ -328,10 +328,18 @@ async function tendFolder() {
     }
     await answerInbox();
   } catch (error) {
-    problem = t("Não foi possível usar a pasta. O Mizu continua tentando.");
+    // Android refuses the files that another app or an earlier installation wrote.
+    problem =
+      onAndroid && /os error (1|13)\b/.test(error)
+        ? t(
+            "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.",
+          )
+        : t("Não foi possível usar a pasta. O Mizu continua tentando.");
     if (!folderError) {
       console.error("folder", error);
     }
+    // The next turn prepares it again, in case it was renamed or erased.
+    folderPath = "";
   }
   folderError = problem;
   tending = false;

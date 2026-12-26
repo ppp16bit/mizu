@@ -2,7 +2,7 @@
 dialog:has(.editor) {
   width: min(760px, 100% - 20px);
   /* One height for every mode and panel, so nothing moves under the pointer. */
-  height: min(796px, 100dvh - 24px);
+  height: min(796px, 100dvh - 24px - var(--safe-top) - var(--safe-bottom));
   max-height: none;
   overflow: hidden;
 }

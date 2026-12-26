@@ -442,6 +442,11 @@ translations.de = {
   "Pasta do Mizu": "Mizu-Ordner",
   "Não foi possível ler a pasta das cópias.": "Der Ordner mit den Kopien ist nicht lesbar.",
   "Outro arquivo…": "Andere Datei…",
+  "Uma por dia, automática, em Download/Mizu.": "Eine pro Tag, automatisch, unter Download/Mizu.",
+  "Nenhuma cópia em Download/Mizu.": "Keine Kopien in Download/Mizu.",
+  "Também abre as de outra instalação.": "Öffnet auch die einer anderen Installation.",
+  "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
+    "Die Dateien im Ordner gehören einer anderen App oder einer anderen Installation. Benenne Download/Mizu um, damit Mizu einen neuen anlegt.",
   "Nenhuma cópia em Documentos.": "Keine Kopien in Dokumente.",
   "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
     "Schreib über den Tag. Füge Links und Bilder ein oder tippe @, um den Text mit einer Aufgabe zu verknüpfen.",

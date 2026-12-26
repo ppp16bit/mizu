@@ -439,6 +439,11 @@ translations.ru = {
   "Pasta do Mizu": "Папка Mizu",
   "Não foi possível ler a pasta das cópias.": "Не удалось прочитать папку с копиями.",
   "Outro arquivo…": "Другой файл…",
+  "Uma por dia, automática, em Download/Mizu.": "Раз в день, автоматически, в Download/Mizu.",
+  "Nenhuma cópia em Download/Mizu.": "В Download/Mizu нет копий.",
+  "Também abre as de outra instalação.": "Открывает и копии другой установки.",
+  "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
+    "Файлы в папке принадлежат другому приложению или другой установке. Переименуйте Download/Mizu, и Mizu создаст новую.",
   "Nenhuma cópia em Documentos.": "В «Документах» нет копий.",
   "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
     "Напишите о дне. Вставьте ссылки и изображения или введите @, чтобы связать текст с задачей.",

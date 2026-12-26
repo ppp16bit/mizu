@@ -61,10 +61,12 @@ function placeMenu() {
   menu.style.minWidth = right - left + "px";
   const { offsetWidth: width, offsetHeight: height } = menu;
   const gap = 8;
-  const last = innerHeight - height - gap;
-  let place = Math.max(gap, bottom + gap);
+  const bars = getComputedStyle(document.body);
+  const first = gap + parseFloat(bars.getPropertyValue("--safe-top"));
+  const last = innerHeight - height - gap - parseFloat(bars.getPropertyValue("--safe-bottom"));
+  let place = Math.max(first, bottom + gap);
   if (place > last) {
-    place = top - height - gap >= gap ? top - height - gap : Math.max(gap, last);
+    place = top - height - gap >= first ? top - height - gap : Math.max(first, last);
   }
   const page = document.documentElement.clientWidth;
   const start = Math.max(gap, Math.min(right, page - gap) - width);

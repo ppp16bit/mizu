@@ -35,7 +35,7 @@ nav {
 }
 
 .bar {
-  min-height: calc(66px + var(--title-bar, 0px));
+  min-height: calc(66px + var(--title-bar));
   justify-content: space-between;
   position: relative;
   z-index: 3;
@@ -97,7 +97,7 @@ nav svg {
 /* Stays in place while the page scrolls, like the dock. */
 .settings-link {
   position: fixed;
-  top: calc(19px + var(--title-bar, 0px));
+  top: calc(19px + var(--title-bar));
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -202,6 +202,28 @@ nav svg {
   stroke-linejoin: round;
 }
 
+/* Keeps the clock of a phone readable over a scrolled page. At the top, the picture shows through. */
+@supports (animation-timeline: scroll()) {
+  body::before {
+    content: "";
+    position: fixed;
+    z-index: 2;
+    inset: 0 0 auto;
+    height: calc(var(--safe-top) * 1.35);
+    background: linear-gradient(var(--paper) 62%, transparent);
+    pointer-events: none;
+    animation: veil linear both;
+    animation-timeline: scroll();
+    animation-range: 0 48px;
+  }
+}
+
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+
 .leaving {
   position: absolute;
   margin: 0;
@@ -267,12 +289,12 @@ nav svg {
 }
 @media (min-width: 761px) and (max-height: 800px) {
   .settings-link {
-    top: calc(13px + var(--title-bar, 0px));
+    top: calc(13px + var(--title-bar));
   }
 }
 @media (max-width: 760px) {
   .bar {
-    min-height: calc(62px + var(--title-bar, 0px));
+    min-height: calc(62px + var(--title-bar));
   }
 
   main {
@@ -290,12 +312,18 @@ nav svg {
   }
 
   .settings-link {
-    top: calc(13px + var(--title-bar, 0px));
+    top: calc(13px + var(--title-bar));
   }
 
   #toast {
     bottom: calc(92px + env(safe-area-inset-bottom));
     width: max-content;
+  }
+}
+/* The keyboard leaves little room, so the dock steps aside while a text is written. */
+@media (pointer: coarse) and (max-height: 600px) {
+  body:has(:is(input, textarea):focus) nav {
+    display: none;
   }
 }
 /* A narrow window with a mouse keeps the same dock, without the symbols. */

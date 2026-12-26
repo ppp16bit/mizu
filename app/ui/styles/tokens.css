@@ -34,6 +34,11 @@ body {
   --float: 0 6px 24px #29291e12, 0 1px 4px #1919100d;
   --ease: 160ms ease-out;
   --max: 1140px;
+  /* What the bars of a phone cover. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* The room for them, or for the window buttons, above the page. */
+  --title-bar: var(--safe-top);
   --gutter: clamp(26px, 5vw, 86px);
   --big: clamp(38px, 4vw, 56px);
   --section: 20px;

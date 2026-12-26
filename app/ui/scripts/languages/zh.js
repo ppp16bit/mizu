@@ -424,6 +424,11 @@ translations.zh = {
   "Pasta do Mizu": "Mizu 文件夹",
   "Não foi possível ler a pasta das cópias.": "无法读取副本文件夹。",
   "Outro arquivo…": "其他文件…",
+  "Uma por dia, automática, em Download/Mizu.": "每天自动保存一份到 Download/Mizu。",
+  "Nenhuma cópia em Download/Mizu.": "Download/Mizu 中没有副本。",
+  "Também abre as de outra instalação.": "也可以打开其他安装的副本。",
+  "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
+    "文件夹中的文件属于其他应用或其他安装。请重命名 Download/Mizu，Mizu 会新建一个。",
   "Nenhuma cópia em Documentos.": "“文档”中没有副本。",
   "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
     "写写这一天。可粘贴链接和图片，或输入 @ 将文字关联到任务。",

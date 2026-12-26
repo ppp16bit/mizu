@@ -435,6 +435,11 @@ translations.ja = {
   "Pasta do Mizu": "Mizuフォルダー",
   "Não foi possível ler a pasta das cópias.": "コピーのフォルダーを読み込めません。",
   "Outro arquivo…": "ほかのファイル…",
+  "Uma por dia, automática, em Download/Mizu.": "1日1回、自動でDownload/Mizuに保存します。",
+  "Nenhuma cópia em Download/Mizu.": "Download/Mizuにコピーはありません。",
+  "Também abre as de outra instalação.": "別のインストールのコピーも開けます。",
+  "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
+    "フォルダーのファイルは別のアプリまたは別のインストールのものです。Download/Mizuの名前を変えると、Mizuが新しく作ります。",
   "Nenhuma cópia em Documentos.": "書類にコピーはありません。",
   "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
     "その日のことを書きましょう。リンクや画像を貼り付けたり、@を入力してタスクに結び付けたりできます。",

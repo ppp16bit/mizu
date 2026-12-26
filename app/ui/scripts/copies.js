@@ -26,8 +26,11 @@ function copyStatus() {
   if (copyProblem) {
     return copyProblem;
   }
-  return lastCopy
-    ? t("Uma por dia, automática. Última: {time}.", { time: copyTime(lastCopy) })
+  if (lastCopy) {
+    return t("Uma por dia, automática. Última: {time}.", { time: copyTime(lastCopy) });
+  }
+  return onAndroid
+    ? t("Uma por dia, automática, em Download/Mizu.")
     : t("Uma por dia, automática, em Documentos.");
 }
 
@@ -80,7 +83,7 @@ async function saveCopy(now, beforeRestore) {
   const path = await invoke("write_copy", { day: today, contents });
   lastCopy = Date.now();
   copyProblem = "";
-  return t("Salva em {path}", { path });
+  return t("Salva em {path}", { path: shownPath(path) });
 }
 
 async function requestCopy() {
@@ -273,8 +276,11 @@ function copyMenu() {
       <span><b>${time}</b><small>${detail}</small></span>`;
     return menuRow(`copy-${index}`, false, contents);
   });
-  const title = rows.length ? t("O que mudou até cada cópia") : t("Nenhuma cópia em Documentos.");
-  const other = `${copyMark(icon("plus", 16))}<span><b>${t("Outro arquivo…")}</b></span>`;
+  const none = onAndroid ? t("Nenhuma cópia em Download/Mizu.") : t("Nenhuma cópia em Documentos.");
+  const title = rows.length ? t("O que mudou até cada cópia") : none;
+  // Android hides the files of an earlier installation from the app, but not from its file chooser.
+  const hint = onAndroid ? `<small>${t("Também abre as de outra instalação.")}</small>` : "";
+  const other = `${copyMark(icon("plus", 16))}<span><b>${t("Outro arquivo…")}</b>${hint}</span>`;
   const older = `${copyMark(icon("down", 16))}<span><b>${t("Mais antigas")}</b></span>`;
   return `<h3>${title}</h3>${rows.join("")}
     ${olderCopies ? menuRow("older-copies", false, older) : ""}

@@ -180,6 +180,10 @@ function readAppearance(shown) {
     // Without storage every layout starts from its own defaults, and the read below warns.
   }
   const initial = { ...defaults };
+  // Bending the backdrop slows the scrolling of a phone. Liquid is still there to choose.
+  if (onAndroid) {
+    initial.glass = "frosted";
+  }
   if (layout === "caderno") {
     initial.palette = "Musgo";
     initial.distribution = "islands";
@@ -354,6 +358,7 @@ function paintTheme(settings) {
   document.body.classList.toggle("solid", settings.glass === "opaque" || plainSurfaces.matches);
   document.body.classList.toggle("liquid", settings.glass === "liquid");
   document.querySelector('meta[name="theme-color"]').content = tokens.paper;
+  paintBars();
 }
 
 // Center offsets and diameters relative to a 100-unit header height.
@@ -381,13 +386,15 @@ const positions = {
 // Moving light keeps a core busy, so it rests while nobody is looking at the window.
 let restedTime = 0;
 let restingSince = null;
+// Set where every movement costs a redraw of the whole screen: see android.js.
+let untouched = false;
 
 function lightTime() {
   return (restingSince ?? performance.now()) - restedTime;
 }
 
 function restLight() {
-  const resting = document.hidden || !document.hasFocus();
+  const resting = untouched || document.hidden || !document.hasFocus();
   if (resting === (restingSince !== null)) {
     return;
   }

@@ -28,6 +28,10 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
   const sort = (list, ids) => list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   const commands = {
     frameless: () => state.frameless,
+    paint_bars: ({ dark }) => state.bars.push(dark),
+    leave: () => {
+      state.left += 1;
+    },
     load: () => records,
     save_habit: ({ habit }) => upsert(records.habits, { ...habit, logs: {} }),
     save_log: ({ habitId, day, value }) => {
@@ -107,10 +111,19 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     },
   };
   const state = { records, failing: "", frameless: true, copies: [], pictures: [], opened: [] };
-  Object.assign(state, { daily: {}, notes: {}, written: [], inbox: "", guide: "" });
+  Object.assign(state, {
+    problem: "disk full",
+    bars: [],
+    left: 0,
+    daily: {},
+    notes: {},
+    written: [],
+    inbox: "",
+    guide: "",
+  });
   state.invoke = (command, args) => {
     if (command === state.failing) {
-      throw new Error("disk full");
+      throw new Error(state.problem);
     }
     return commands[command](args);
   };
@@ -210,6 +223,11 @@ async function withPage({ store = backend(), prepare, ...options }, check) {
       window.windowCalls = [];
       const call = (_, name) => () => window.windowCalls.push(name);
       window.__TAURI__ = {
+        app: {
+          onBackButtonPress: async (handler) => {
+            window.pressBack = handler;
+          },
+        },
         core: { invoke: (...call) => window.callBackend(...call) },
         window: { getCurrentWindow: () => new Proxy({}, { get: call }) },
       };
