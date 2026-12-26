@@ -1,7 +1,11 @@
+#[cfg(target_os = "android")]
+mod android;
 mod folder;
 mod store;
 
-use std::{collections::BTreeMap, error::Error, path::PathBuf, process::Command, sync::Mutex};
+#[cfg(not(target_os = "android"))]
+use std::process::Command;
+use std::{collections::BTreeMap, error::Error, path::PathBuf, sync::Mutex};
 
 use store::{Habit, Picture, Records, SavedCopy, Series, Store, Task};
 use tauri::{AppHandle, Manager, State};
@@ -121,12 +125,14 @@ fn delete_picture(shared: State<Shared>, id: String) -> Result<(), String> {
     change(&shared, |store| store.delete_picture(&id))
 }
 
+/// Anything else could name a file, another app or an option of the program that opens it.
+fn is_web(url: &str) -> bool {
+    url.starts_with("https://") || url.starts_with("http://")
+}
+
 /// The program of the system that opens an address in the default browser.
+#[cfg(not(target_os = "android"))]
 fn browser(url: &str) -> Result<Command, String> {
-    // Anything else could name a file or an option of the program.
-    if !url.starts_with("https://") && !url.starts_with("http://") {
-        return Err("invalid address".into());
-    }
     let mut command = if cfg!(target_os = "windows") {
         let mut command = Command::new("rundll32");
         command.arg("url.dll,FileProtocolHandler");
@@ -142,9 +148,25 @@ fn browser(url: &str) -> Result<Command, String> {
     Ok(command)
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+async fn open_link(
+    system: State<'_, android::System<tauri::Wry>>,
+    url: String,
+) -> Result<(), String> {
+    if !is_web(&url) {
+        return Err("invalid address".into());
+    }
+    system.open_link(url).await
+}
+
 /// Waits apart from the interface, since the program may last as long as the browser.
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 async fn open_link(url: String) -> Result<(), String> {
+    if !is_web(&url) {
+        return Err("invalid address".into());
+    }
     let mut command = browser(&url)?;
     let status = tauri::async_runtime::spawn_blocking(move || command.status())
         .await
@@ -157,7 +179,18 @@ async fn open_link(url: String) -> Result<(), String> {
     }
 }
 
+/// The place for copies and notes. Android erases the documents that Tauri names together with the
+/// app, so there it is in the shared downloads, which need no permission.
+#[cfg(target_os = "android")]
+fn documents(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .home_dir()
+        .map(|storage| storage.join("Download").join("Mizu"))
+        .map_err(|error| error.to_string())
+}
+
 /// The place in the documents of the user for copies and notes.
+#[cfg(not(target_os = "android"))]
 fn documents(app: &AppHandle) -> Result<PathBuf, String> {
     let paths = app.path();
     paths
@@ -250,9 +283,16 @@ fn order_by_time(shared: State<Shared>, day: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android::init());
+    builder
         .manage(Shared::default())
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "android")]
+            android::paint_bars,
+            #[cfg(target_os = "android")]
+            android::leave,
             frameless,
             load,
             save_habit,
@@ -292,8 +332,9 @@ mod tests {
     #[test]
     fn only_web_addresses_reach_the_system() {
         for url in ["file:///etc/passwd", "--help", "javascript:alert(1)", ""] {
-            assert!(browser(url).is_err());
+            assert!(!is_web(url));
         }
+        assert!(is_web("https://example.com"));
         let command = browser("https://example.com/a b").unwrap();
         assert_eq!(
             command.get_args().last().unwrap(),

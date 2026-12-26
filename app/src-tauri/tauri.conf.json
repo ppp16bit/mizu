@@ -36,6 +36,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "android": { "minSdkVersion": 30, "debugApplicationIdSuffix": ".debug" },
     "linux": {
       "deb": {
         "files": { "/usr/share/icons/hicolor/scalable/apps/mizu.svg": "icons/icon.svg" }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colors of the interface, for the launch and the clock and calendar of the system. -->
+    <color name="paper">#F5F5F1</color>
+    <color name="ink">#1C1C1A</color>
+</resources>
