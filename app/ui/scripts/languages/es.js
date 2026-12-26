@@ -504,4 +504,32 @@ translations.es = {
     "La meta y la unidad se cambian en el propio hábito.",
   "Imagens de {name}": "Imágenes de {name}",
   "Expandir imagem": "Ampliar imagen",
+  Sincronização: "Sincronización",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "Une los registros del móvil y del ordenador con Syncthing.",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "En Syncthing, comparte {path} con el otro dispositivo.",
+  "Último arquivo do outro aparelho: {time}.": "Último archivo del otro dispositivo: {time}.",
+  "Imagens a caminho: {count}.": "Imágenes en camino: {count}.",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "El otro dispositivo usa una versión más nueva de Mizu. Actualiza este.",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "El archivo del otro dispositivo llegó incompleto. Mizu lo intentará de nuevo.",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "Elige la carpeta {path} para que Mizu lea el archivo del otro dispositivo.",
+  "Essa não é a pasta do Mizu. Escolha {path}.": "Esa no es la carpeta de Mizu. Elige {path}.",
+  "Escolher pasta": "Elegir carpeta",
+  "Não foi possível abrir o seletor de pastas.": "No se pudo abrir el selector de carpetas.",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "No se pudo usar la carpeta Sync. Mizu sigue intentándolo.",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "No se pudieron volver a leer tus registros. Cierra y abre Mizu.",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "Texto escrito en los dos dispositivos. Mizu unió: {days}.",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "La copia previa a la unión falló, así que nada cambió. Mizu lo intentará de nuevo.",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "No se pudieron unir los registros del otro dispositivo. Nada cambió.",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "Esto también cambia el otro dispositivo. Lo que aún no ha enviado entra después.",
 };

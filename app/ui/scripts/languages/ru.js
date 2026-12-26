@@ -504,4 +504,32 @@ translations.ru = {
   "A meta e a unidade mudam no próprio hábito.": "Цель и единица меняются в самой привычке.",
   "Imagens de {name}": "Изображения «{name}»",
   "Expandir imagem": "Развернуть изображение",
+  Sincronização: "Синхронизация",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "Объединяйте записи телефона и компьютера с помощью Syncthing.",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "В Syncthing откройте доступ к {path} другому устройству.",
+  "Último arquivo do outro aparelho: {time}.": "Последний файл с другого устройства: {time}.",
+  "Imagens a caminho: {count}.": "Изображений в пути: {count}.",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "На другом устройстве более новая версия Mizu. Обновите эту.",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "Файл с другого устройства пришёл не полностью. Mizu попробует ещё раз.",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "Выберите папку {path}, чтобы Mizu мог прочитать файл с другого устройства.",
+  "Essa não é a pasta do Mizu. Escolha {path}.": "Это не папка Mizu. Выберите {path}.",
+  "Escolher pasta": "Выбрать папку",
+  "Não foi possível abrir o seletor de pastas.": "Не удалось открыть выбор папки.",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "Не удалось использовать папку Sync. Mizu продолжает попытки.",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "Не удалось перечитать записи. Закройте и снова откройте Mizu.",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "Текст написан на обоих устройствах. Mizu объединил: {days}.",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "Копия перед объединением не удалась, поэтому ничего не изменилось. Mizu попробует ещё раз.",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "Не удалось объединить записи другого устройства. Ничего не изменилось.",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "Это изменит и другое устройство. То, что оно ещё не отправило, добавится позже.",
 };

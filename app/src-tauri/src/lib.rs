@@ -1,12 +1,16 @@
 #[cfg(target_os = "android")]
 mod android;
+mod exchange;
 mod folder;
+mod history;
+mod state;
 mod store;
 
 #[cfg(not(target_os = "android"))]
 use std::process::Command;
 use std::{collections::BTreeMap, error::Error, path::PathBuf, sync::Mutex};
 
+use exchange::{Exchange, Folder, Report};
 use store::{Habit, Picture, Records, SavedCopy, Series, Store, Task};
 use tauri::{AppHandle, Manager, State};
 
@@ -89,10 +93,16 @@ fn save_series(
     series: Series,
     removed: Vec<String>,
     tasks: Vec<Task>,
+    cut: Option<String>,
 ) -> Result<(), String> {
     change(&shared, |store| {
-        store.save_series(&series, &removed, &tasks)
+        store.save_series(&series, &removed, &tasks, cut.as_deref())
     })
+}
+
+#[tauri::command]
+fn extend_series(shared: State<Shared>, series: Series, tasks: Vec<Task>) -> Result<(), String> {
+    change(&shared, |store| store.extend_series(&series, &tasks))
 }
 
 #[tauri::command]
@@ -180,12 +190,19 @@ async fn open_link(url: String) -> Result<(), String> {
 }
 
 /// The place for copies and notes. Android erases the documents that Tauri names together with the
-/// app, so there it is in the shared downloads, which need no permission.
+/// app, so there it is in the shared downloads, which need no permission. The test app has its own.
 #[cfg(target_os = "android")]
 fn documents(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .home_dir()
-        .map(|storage| storage.join("Download").join("Mizu"))
+        .map(|storage| {
+            let name = if cfg!(debug_assertions) {
+                "Mizu (teste)"
+            } else {
+                "Mizu"
+            };
+            storage.join("Download").join(name)
+        })
         .map_err(|error| error.to_string())
 }
 
@@ -266,6 +283,59 @@ fn mark_inbox(app: AppHandle, before: String, after: String) -> Result<bool, Str
     folder::mark_inbox(&documents(&app)?, &before, &after).map_err(|error| error.to_string())
 }
 
+/// The folder to share with the other devices, inside the one of Mizu.
+fn shared_folder(app: AppHandle) -> Result<Folder, String> {
+    Ok(Folder {
+        path: documents(&app)?.join("Sync"),
+        #[cfg(target_os = "android")]
+        app,
+    })
+}
+
+type Exchanging = tauri::async_runtime::Mutex<Exchange>;
+
+#[tauri::command]
+async fn look_at_devices(
+    app: AppHandle,
+    shared: State<'_, Shared>,
+    exchange: State<'_, Exchanging>,
+) -> Result<Report, String> {
+    let folder = shared_folder(app)?;
+    exchange.lock().await.look(&folder, &shared).await
+}
+
+#[tauri::command]
+async fn join_devices(
+    shared: State<'_, Shared>,
+    exchange: State<'_, Exchanging>,
+) -> Result<Vec<String>, String> {
+    exchange.lock().await.join(&shared)
+}
+
+#[tauri::command]
+async fn leave_devices(exchange: State<'_, Exchanging>) -> Result<(), String> {
+    *exchange.lock().await = Exchange::default();
+    Ok(())
+}
+
+/// Sends the last changes before the app closes, since the next look would be too late.
+#[cfg(desktop)]
+fn say_goodbye(app: &AppHandle) {
+    let look = async {
+        let folder = shared_folder(app.clone())?;
+        let exchange = app.state::<Exchanging>();
+        let mut exchange = exchange.lock().await;
+        if exchange.is_on() {
+            exchange.look(&folder, &app.state::<Shared>()).await?;
+        }
+        Ok::<_, String>(())
+    };
+    // The next start sends them, so a failure here loses nothing.
+    if let Err(error) = tauri::async_runtime::block_on(look) {
+        eprintln!("the last changes were not sent: {error}");
+    }
+}
+
 #[tauri::command]
 fn order_habits(shared: State<Shared>, ids: Vec<String>) -> Result<(), String> {
     change(&shared, |store| store.order_habits(&ids))
@@ -288,11 +358,14 @@ pub fn run() {
     let builder = builder.plugin(android::init());
     builder
         .manage(Shared::default())
+        .manage(Exchanging::default())
         .invoke_handler(tauri::generate_handler![
             #[cfg(target_os = "android")]
             android::paint_bars,
             #[cfg(target_os = "android")]
             android::leave,
+            #[cfg(target_os = "android")]
+            android::choose_shared_folder,
             frameless,
             load,
             save_habit,
@@ -301,6 +374,7 @@ pub fn run() {
             save_task,
             delete_task,
             save_series,
+            extend_series,
             save_memo,
             picture_days,
             load_pictures,
@@ -317,12 +391,21 @@ pub fn run() {
             write_days,
             read_inbox,
             mark_inbox,
+            look_at_devices,
+            join_devices,
+            leave_devices,
             order_habits,
             order_tasks,
             order_by_time
         ])
-        .run(tauri::generate_context!())
-        .expect("failed to start Mizu");
+        .build(tauri::generate_context!())
+        .expect("failed to start Mizu")
+        .run(|_app, _event| {
+            #[cfg(desktop)]
+            if let tauri::RunEvent::Exit = _event {
+                say_goodbye(_app);
+            }
+        });
 }
 
 #[cfg(test)]

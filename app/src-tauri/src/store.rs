@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     error::Error,
     ffi::OsStr,
     fs::File,
@@ -8,18 +8,23 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 
-use crate::folder;
+use crate::{
+    folder,
+    history::{self, FROM_COPY, HABITS, MANUAL_DAYS, PICTURES, SERIES, TASKS, Table},
+    state::{self, Joining, State},
+};
 
 /// Each file takes the database from the previous version to its own.
-const MIGRATIONS: [&str; 5] = [
+const MIGRATIONS: [&str; 6] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
     include_str!("schema/4.sql"),
     include_str!("schema/5.sql"),
+    include_str!("schema/6.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -98,115 +103,240 @@ pub struct Store {
     db: Connection,
 }
 
-/// Creates the habit at the end of the list or updates it in place.
-fn put_habit(db: &Connection, habit: &Habit) -> rusqlite::Result<()> {
+/// Creates the habit at the end of the list or updates it in place. As in every function below, `now`
+/// dates what changes.
+fn put_habit(db: &Connection, now: &str, habit: &Habit) -> rusqlite::Result<()> {
     let icon = &habit.icon;
-    db.execute(
-        "INSERT INTO habits (id, name, symbol, tone, unit, step, position)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6,
-                 (SELECT coalesce(max(position), -1) + 1 FROM habits))
-         ON CONFLICT (id) DO UPDATE SET
-           name = excluded.name, symbol = excluded.symbol, tone = excluded.tone, unit = excluded.unit,
-           step = excluded.step",
-        params![
-            habit.id,
-            habit.name,
-            icon.symbol,
-            icon.tone,
-            habit.unit,
-            habit.step
-        ],
-    )?;
-    db.execute("DELETE FROM plans WHERE habit_id = ?1", [&habit.id])?;
-    for plan in &habit.plans {
+    history::track(db, &HABITS, &habit.id, now, || {
         db.execute(
-            "INSERT INTO plans (habit_id, since, goal, days, active) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![habit.id, plan.since, plan.goal, plan.days, plan.active],
+            "INSERT INTO habits (id, name, symbol, tone, unit, step, position)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6,
+                     (SELECT coalesce(max(position), -1) + 1 FROM habits))
+             ON CONFLICT (id) DO UPDATE SET
+               name = excluded.name, symbol = excluded.symbol, tone = excluded.tone,
+               unit = excluded.unit, step = excluded.step",
+            params![
+                habit.id,
+                habit.name,
+                icon.symbol,
+                icon.tone,
+                habit.unit,
+                habit.step
+            ],
         )?;
-    }
-    Ok(())
+        db.execute("DELETE FROM plans WHERE habit_id = ?1", [&habit.id])?;
+        for plan in &habit.plans {
+            db.execute(
+                "INSERT INTO plans (habit_id, since, goal, days, active) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![habit.id, plan.since, plan.goal, plan.days, plan.active],
+            )?;
+        }
+        Ok(())
+    })
 }
 
-fn put_log(db: &Connection, habit_id: &str, day: &str, value: i64) -> rusqlite::Result<()> {
+/// Makes the total of the day be `value`, by changing only what this device added to it.
+fn put_log(
+    db: &Connection,
+    now: &str,
+    habit_id: &str,
+    day: &str,
+    value: i64,
+) -> rusqlite::Result<()> {
+    if !(0..=9999).contains(&value) {
+        return Err(rusqlite::Error::IntegralValueOutOfRange(2, value));
+    }
+    let total: Option<i64> = db
+        .query_row(
+            "SELECT value FROM logs WHERE habit_id = ?1 AND day = ?2",
+            [habit_id, day],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if total == Some(value) {
+        return Ok(());
+    }
     db.execute(
-        "INSERT INTO logs (habit_id, day, value) VALUES (?1, ?2, ?3)
-         ON CONFLICT (habit_id, day) DO UPDATE SET value = excluded.value",
-        params![habit_id, day, value],
+        "INSERT INTO shares (habit_id, day, device, value, moment)
+         SELECT ?1, ?2, id, ?3 - (SELECT coalesce(sum(value), 0) FROM shares
+                                  WHERE habit_id = ?1 AND day = ?2 AND device <> device.id), ?4
+         FROM device WHERE true
+         ON CONFLICT (habit_id, day, device) DO UPDATE SET
+           value = excluded.value, moment = excluded.moment",
+        params![habit_id, day, value, now],
     )?;
     Ok(())
 }
 
 /// Creates the task at the end of the list or updates it in place.
-fn put_task(db: &Connection, task: &Task) -> rusqlite::Result<()> {
+fn put_task(db: &Connection, now: &str, task: &Task) -> rusqlite::Result<()> {
     let icon = &task.icon;
-    db.execute(
-        "INSERT INTO tasks (id, name, symbol, tone, day, time, done, series_id, position)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
-                 (SELECT coalesce(max(position), -1) + 1 FROM tasks))
-         ON CONFLICT (id) DO UPDATE SET
-           name = excluded.name, symbol = excluded.symbol, tone = excluded.tone, day = excluded.day,
-           time = excluded.time, done = excluded.done, series_id = excluded.series_id",
-        params![
-            task.id,
-            task.name,
-            icon.symbol,
-            icon.tone,
-            task.day,
-            task.time,
-            task.done,
-            task.series
-        ],
-    )?;
-    Ok(())
+    history::track(db, &TASKS, &task.id, now, || {
+        db.execute(
+            "INSERT INTO tasks (id, name, symbol, tone, day, time, done, series_id, position)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+                     (SELECT coalesce(max(position), -1) + 1 FROM tasks))
+             ON CONFLICT (id) DO UPDATE SET
+               name = excluded.name, symbol = excluded.symbol, tone = excluded.tone,
+               day = excluded.day, time = excluded.time, done = excluded.done,
+               series_id = excluded.series_id",
+            params![
+                task.id,
+                task.name,
+                icon.symbol,
+                icon.tone,
+                task.day,
+                task.time,
+                task.done,
+                task.series
+            ],
+        )?;
+        Ok(())
+    })
 }
 
-fn put_series(db: &Connection, series: &Series) -> rusqlite::Result<()> {
+/// With `cut`, the rule changed and replaced what was still to be done from that day on.
+fn put_series(
+    db: &Connection,
+    now: &str,
+    series: &Series,
+    cut: Option<&str>,
+) -> rusqlite::Result<()> {
     let icon = &series.icon;
-    db.execute(
-        "INSERT INTO series (id, name, symbol, tone, time, days, month_day, until, active)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
-         ON CONFLICT (id) DO UPDATE SET
-           name = excluded.name, symbol = excluded.symbol, tone = excluded.tone, time = excluded.time,
-           days = excluded.days, month_day = excluded.month_day, until = excluded.until,
-           active = excluded.active",
-        params![
-            series.id,
-            series.name,
-            icon.symbol,
-            icon.tone,
-            series.time,
-            series.days,
-            series.month_day,
-            series.until,
-            series.active
-        ],
-    )?;
-    Ok(())
+    history::track(db, &SERIES, &series.id, now, || {
+        db.execute(
+            "INSERT INTO series (id, name, symbol, tone, time, days, month_day, until, active)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT (id) DO UPDATE SET
+               name = excluded.name, symbol = excluded.symbol, tone = excluded.tone,
+               time = excluded.time, days = excluded.days, month_day = excluded.month_day,
+               until = excluded.until, active = excluded.active",
+            params![
+                series.id,
+                series.name,
+                icon.symbol,
+                icon.tone,
+                series.time,
+                series.days,
+                series.month_day,
+                series.until,
+                series.active
+            ],
+        )?;
+        if let Some(day) = cut {
+            db.execute(
+                "UPDATE series SET cut_day = ?2, cut_moment = ?3 WHERE id = ?1",
+                [&series.id, day, now],
+            )?;
+        }
+        Ok(())
+    })
 }
 
-fn put_manual_day(db: &Connection, day: &str) -> rusqlite::Result<()> {
-    db.execute(
-        "INSERT INTO manual_days (day) VALUES (?1) ON CONFLICT (day) DO NOTHING",
-        [day],
-    )?;
-    Ok(())
+fn put_manual_day(db: &Connection, now: &str, day: &str) -> rusqlite::Result<()> {
+    history::track(db, &MANUAL_DAYS, day, now, || {
+        db.execute(
+            "INSERT INTO manual_days (day) VALUES (?1) ON CONFLICT (day) DO NOTHING",
+            [day],
+        )?;
+        Ok(())
+    })
 }
 
+/// Stores the text of the day. A blank one stays as an empty text, which marks that it was erased.
 fn put_memo(db: &Connection, day: &str, text: &str) -> rusqlite::Result<()> {
+    let text = if text.trim().is_empty() { "" } else { text };
+    let before: Option<String> = db
+        .query_row("SELECT text FROM memos WHERE day = ?1", [day], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    if before.as_deref().unwrap_or_default() == text {
+        return Ok(());
+    }
     db.execute(
-        "INSERT INTO memos (day, text) VALUES (?1, ?2)
-         ON CONFLICT (day) DO UPDATE SET text = excluded.text",
+        "INSERT INTO memos (day, text, versions) SELECT ?1, ?2, json_object(id, clock) FROM device
+         WHERE true
+         ON CONFLICT (day) DO UPDATE SET
+           text = excluded.text, versions = json_patch(versions, excluded.versions)",
         [day, text],
     )?;
     Ok(())
 }
 
-fn put_picture(db: &Connection, picture: &Picture) -> rusqlite::Result<()> {
-    db.execute(
-        "INSERT INTO pictures (id, day, image, task) VALUES (?1, ?2, ?3, ?4)",
-        params![picture.id, picture.day, picture.image, picture.task],
-    )?;
+fn put_picture(db: &Connection, now: &str, picture: &Picture) -> rusqlite::Result<()> {
+    history::track(db, &PICTURES, &picture.id, now, || {
+        // An image never changes, only what it is about.
+        db.execute(
+            "INSERT INTO pictures (id, day, image, task, position)
+             VALUES (?1, ?2, ?3, ?4, (SELECT coalesce(max(position), -1) + 1 FROM pictures))
+             ON CONFLICT (id) DO UPDATE SET day = excluded.day, task = excluded.task",
+            params![picture.id, picture.day, picture.image, picture.task],
+        )?;
+        Ok(())
+    })
+}
+
+/// Deletes the record and, with a habit, its whole history.
+fn remove(db: &Connection, now: &str, table: &Table, id: &str) -> rusqlite::Result<()> {
+    history::track(db, table, id, now, || {
+        if table.name == HABITS.name {
+            db.execute("DELETE FROM shares WHERE habit_id = ?1", [id])?;
+            db.execute("DELETE FROM plans WHERE habit_id = ?1", [id])?;
+        }
+        db.execute(
+            &format!("DELETE FROM {} WHERE {} = ?1", table.name, table.key),
+            [id],
+        )?;
+        Ok(())
+    })
+}
+
+/// Puts the records in the order of `ids`, in the places they already have among the others.
+fn arrange(db: &Connection, now: &str, table: &Table, ids: &[&str]) -> rusqlite::Result<()> {
+    let mut read = db.prepare(&format!(
+        "SELECT position FROM {} WHERE id = ?1",
+        table.name
+    ))?;
+    let mut places = Vec::new();
+    for id in ids {
+        places.push(read.query_row([id], |row| row.get::<_, i64>(0))?);
+    }
+    places.sort_unstable();
+    let mut next = i64::MIN;
+    for (id, place) in ids.iter().zip(places) {
+        // Records created apart can share a place.
+        let position = place.max(next);
+        next = position + 1;
+        db.execute(
+            &format!("UPDATE {} SET position = ?2 WHERE id = ?1", table.name),
+            params![id, position],
+        )?;
+        // The last arrangement counts as a whole, even for what stayed in place.
+        history::touch(db, table, id, "position", now)?;
+    }
     Ok(())
+}
+
+/// Arranges the whole list only when it has another order.
+fn arrange_as(db: &Connection, now: &str, table: &Table, ids: &[&str]) -> rusqlite::Result<()> {
+    let current: Vec<String> = db
+        .prepare(&format!(
+            "SELECT id FROM {} ORDER BY position, id",
+            table.name
+        ))?
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    if current == ids {
+        return Ok(());
+    }
+    arrange(db, now, table, ids)
+}
+
+fn ids(db: &Connection, table: &Table) -> rusqlite::Result<Vec<String>> {
+    db.prepare(&format!("SELECT {} FROM {}", table.key, table.name))?
+        .query_map([], |row| row.get(0))?
+        .collect()
 }
 
 fn icon(row: &rusqlite::Row) -> rusqlite::Result<Icon> {
@@ -250,7 +380,7 @@ impl Store {
     pub fn load(&self) -> rusqlite::Result<Records> {
         let mut habits = self
             .db
-            .prepare("SELECT * FROM habits ORDER BY position")?
+            .prepare("SELECT * FROM habits ORDER BY position, id")?
             .query_map([], |row| {
                 Ok(Habit {
                     id: row.get("id")?,
@@ -286,7 +416,7 @@ impl Store {
         }
         let tasks = self
             .db
-            .prepare("SELECT * FROM tasks ORDER BY position")?
+            .prepare("SELECT * FROM tasks ORDER BY position, id")?
             .query_map([], |row| {
                 Ok(Task {
                     id: row.get("id")?,
@@ -301,7 +431,11 @@ impl Store {
             .collect::<rusqlite::Result<_>>()?;
         let series = self
             .db
-            .prepare("SELECT * FROM series ORDER BY id")?
+            // An ended series is only of use to the tasks it left.
+            .prepare(
+                "SELECT * FROM series
+                 WHERE active OR id IN (SELECT series_id FROM tasks) ORDER BY id",
+            )?
             .query_map([], |row| {
                 Ok(Series {
                     id: row.get("id")?,
@@ -322,7 +456,7 @@ impl Store {
             .collect::<rusqlite::Result<_>>()?;
         let memos = self
             .db
-            .prepare("SELECT day, text FROM memos")?
+            .prepare("SELECT day, text FROM memos WHERE text <> ''")?
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?;
         Ok(Records {
@@ -338,7 +472,8 @@ impl Store {
     pub fn load_pictures(&self, day: Option<&str>) -> rusqlite::Result<Vec<Picture>> {
         self.db
             .prepare(
-                "SELECT id, day, image, task FROM pictures WHERE ?1 IS NULL OR day = ?1 ORDER BY rowid",
+                "SELECT id, day, image, task FROM pictures WHERE ?1 IS NULL OR day = ?1
+                 ORDER BY position, id",
             )?
             .query_map([day], |row| {
                 Ok(Picture {
@@ -358,146 +493,279 @@ impl Store {
             .collect()
     }
 
-    pub fn save_picture(&self, picture: &Picture) -> rusqlite::Result<()> {
-        put_picture(&self.db, picture)
+    /// Runs one change, all of it or nothing, with the moment that dates it.
+    fn change(
+        &mut self,
+        apply: impl FnOnce(&Transaction, &str) -> rusqlite::Result<()>,
+    ) -> rusqlite::Result<()> {
+        let change = self.db.transaction()?;
+        let now = history::next_moment(&change)?;
+        apply(&change, &now)?;
+        change.commit()
     }
 
-    pub fn link_picture(&self, id: &str, task: Option<&str>) -> rusqlite::Result<()> {
-        self.db.execute(
-            "UPDATE pictures SET task = ?2 WHERE id = ?1",
-            params![id, task],
-        )?;
-        Ok(())
+    pub fn save_picture(&mut self, picture: &Picture) -> rusqlite::Result<()> {
+        self.change(|db, now| put_picture(db, now, picture))
     }
 
-    pub fn delete_picture(&self, id: &str) -> rusqlite::Result<()> {
-        self.db
-            .execute("DELETE FROM pictures WHERE id = ?1", [id])?;
-        Ok(())
+    pub fn link_picture(&mut self, id: &str, task: Option<&str>) -> rusqlite::Result<()> {
+        self.change(|db, now| {
+            history::track(db, &PICTURES, id, now, || {
+                db.execute(
+                    "UPDATE pictures SET task = ?2 WHERE id = ?1",
+                    params![id, task],
+                )?;
+                Ok(())
+            })
+        })
     }
 
-    /// Stores the text of the day. A blank one leaves nothing behind.
-    pub fn save_memo(&self, day: &str, text: &str) -> rusqlite::Result<()> {
-        if text.trim().is_empty() {
-            self.db.execute("DELETE FROM memos WHERE day = ?1", [day])?;
-            return Ok(());
-        }
-        put_memo(&self.db, day, text)
+    pub fn delete_picture(&mut self, id: &str) -> rusqlite::Result<()> {
+        self.change(|db, now| remove(db, now, &PICTURES, id))
+    }
+
+    pub fn save_memo(&mut self, day: &str, text: &str) -> rusqlite::Result<()> {
+        self.change(|db, _| put_memo(db, day, text))
     }
 
     pub fn save_habit(&mut self, habit: &Habit) -> rusqlite::Result<()> {
-        let change = self.db.transaction()?;
-        put_habit(&change, habit)?;
-        change.commit()
+        self.change(|db, now| put_habit(db, now, habit))
     }
 
-    /// Deletes the habit and its whole history.
     pub fn delete_habit(&mut self, id: &str) -> rusqlite::Result<()> {
-        let change = self.db.transaction()?;
-        change.execute("DELETE FROM logs WHERE habit_id = ?1", [id])?;
-        change.execute("DELETE FROM plans WHERE habit_id = ?1", [id])?;
-        change.execute("DELETE FROM habits WHERE id = ?1", [id])?;
-        change.commit()
+        self.change(|db, now| remove(db, now, &HABITS, id))
     }
 
-    pub fn save_log(&self, habit_id: &str, day: &str, value: i64) -> rusqlite::Result<()> {
-        put_log(&self.db, habit_id, day, value)
+    pub fn save_log(&mut self, habit_id: &str, day: &str, value: i64) -> rusqlite::Result<()> {
+        self.change(|db, now| put_log(db, now, habit_id, day, value))
     }
 
-    pub fn save_task(&self, task: &Task) -> rusqlite::Result<()> {
-        put_task(&self.db, task)
+    pub fn save_task(&mut self, task: &Task) -> rusqlite::Result<()> {
+        self.change(|db, now| put_task(db, now, task))
     }
 
-    pub fn delete_task(&self, id: &str) -> rusqlite::Result<()> {
-        self.db.execute("DELETE FROM tasks WHERE id = ?1", [id])?;
-        Ok(())
+    pub fn delete_task(&mut self, id: &str) -> rusqlite::Result<()> {
+        self.change(|db, now| remove(db, now, &TASKS, id))
     }
 
-    /// Saves the series and replaces the `removed` occurrences with `tasks`.
+    /// Saves the series and replaces the `removed` occurrences with `tasks`. When its rule changed,
+    /// `cut` is the day from which nothing of the old one is left to be done.
     pub fn save_series(
         &mut self,
         series: &Series,
         removed: &[String],
         tasks: &[Task],
+        cut: Option<&str>,
     ) -> rusqlite::Result<()> {
+        self.change(|db, now| {
+            put_series(db, now, series, cut)?;
+            for id in removed {
+                if !tasks.iter().any(|task| task.id == *id) {
+                    remove(db, now, &TASKS, id)?;
+                }
+            }
+            for task in tasks {
+                put_task(db, now, task)?;
+                if cut.is_some() {
+                    // The new rule keeps this one, even if nothing in it changed.
+                    history::touch(db, &TASKS, &task.id, "series_id", now)?;
+                }
+            }
+            Ok(())
+        })
+    }
+
+    /// Adds the next occurrences of the series. They are part of its rule and not a new change, so
+    /// they take its date and never bring back one that was deleted.
+    pub fn extend_series(&mut self, series: &Series, tasks: &[Task]) -> rusqlite::Result<()> {
         let change = self.db.transaction()?;
-        put_series(&change, series)?;
-        for id in removed {
-            change.execute("DELETE FROM tasks WHERE id = ?1", [id])?;
-        }
+        change.execute(
+            "UPDATE series SET until = ?2 WHERE id = ?1",
+            [&series.id, &series.until],
+        )?;
+        let born: Option<String> = change
+            .query_row(
+                "SELECT moment FROM moments WHERE kind = 'series' AND id = ?1 AND field = ''",
+                [&series.id],
+                |row| row.get(0),
+            )
+            .optional()?;
         for task in tasks {
-            put_task(&change, task)?;
+            if !history::is_known(&change, &TASKS, &task.id)? {
+                put_task(&change, born.as_deref().unwrap_or_default(), task)?;
+            }
         }
         change.commit()
     }
 
-    /// Replaces every record with the ones of a copy, or changes nothing if any is invalid.
+    /// Makes the records be the ones of a copy, or changes nothing if any is invalid. What differs
+    /// counts as changed now, and what was never on this device has no date, so a newer version of
+    /// it on another device wins.
     pub fn restore(&mut self, records: &Records, pictures: &[Picture]) -> rusqlite::Result<()> {
-        let change = self.db.transaction()?;
-        for table in [
-            "logs",
-            "plans",
-            "habits",
-            "tasks",
-            "series",
-            "manual_days",
-            "memos",
-            "pictures",
-        ] {
-            change.execute(&format!("DELETE FROM {table}"), [])?;
-        }
-        for habit in &records.habits {
-            put_habit(&change, habit)?;
-            for (day, value) in &habit.logs {
-                put_log(&change, &habit.id, day, *value)?;
+        let before = self.load()?;
+        self.change(|db, now| {
+            let habits: HashSet<_> = records.habits.iter().map(|item| &item.id).collect();
+            let tasks: HashSet<_> = records.tasks.iter().map(|item| &item.id).collect();
+            let days: HashSet<_> = records.manual_days.iter().collect();
+            let kept: HashSet<_> = pictures.iter().map(|item| &item.id).collect();
+            for (table, kept) in [
+                (&HABITS, habits),
+                (&TASKS, tasks),
+                (&MANUAL_DAYS, days),
+                (&PICTURES, kept),
+            ] {
+                for id in ids(db, table)? {
+                    if !kept.contains(&id) {
+                        remove(db, now, table, &id)?;
+                    }
+                }
             }
-        }
-        for series in &records.series {
-            put_series(&change, series)?;
-        }
-        for task in &records.tasks {
-            put_task(&change, task)?;
-        }
-        for day in &records.manual_days {
-            put_manual_day(&change, day)?;
-        }
-        for (day, text) in &records.memos {
-            put_memo(&change, day, text)?;
-        }
-        for picture in pictures {
-            put_picture(&change, picture)?;
-        }
-        change.commit()
+            for series in &before.series {
+                if !records.series.iter().any(|item| item.id == series.id) {
+                    let ended = Series {
+                        active: false,
+                        ..series.clone()
+                    };
+                    put_series(db, now, &ended, None)?;
+                }
+            }
+            let undated = |table: &Table, id: &str, put: &dyn Fn() -> rusqlite::Result<()>| {
+                let known = history::is_known(db, table, id)?;
+                put()?;
+                if !known {
+                    history::forget(db, table, id)?;
+                }
+                Ok::<_, rusqlite::Error>(known)
+            };
+            for habit in &records.habits {
+                let known = undated(&HABITS, &habit.id, &|| put_habit(db, now, habit))?;
+                for (day, value) in &habit.logs {
+                    put_log(db, now, &habit.id, day, *value)?;
+                }
+                if !known {
+                    db.execute(
+                        "UPDATE shares SET device = ?2, moment = '' WHERE habit_id = ?1",
+                        [&habit.id, FROM_COPY],
+                    )?;
+                    continue;
+                }
+                let logged = before.habits.iter().find(|item| item.id == habit.id);
+                for day in logged.iter().flat_map(|item| item.logs.keys()) {
+                    if !habit.logs.contains_key(day) {
+                        put_log(db, now, &habit.id, day, 0)?;
+                    }
+                }
+            }
+            for series in &records.series {
+                undated(&SERIES, &series.id, &|| put_series(db, now, series, None))?;
+            }
+            for task in &records.tasks {
+                undated(&TASKS, &task.id, &|| put_task(db, now, task))?;
+            }
+            for day in &records.manual_days {
+                undated(&MANUAL_DAYS, day, &|| put_manual_day(db, now, day))?;
+            }
+            for picture in pictures {
+                undated(&PICTURES, &picture.id, &|| put_picture(db, now, picture))?;
+            }
+            for day in before.memos.keys() {
+                if !records.memos.contains_key(day) {
+                    put_memo(db, day, "")?;
+                }
+            }
+            for (day, text) in &records.memos {
+                let known = db
+                    .prepare_cached("SELECT 1 FROM memos WHERE day = ?1")?
+                    .exists([day])?;
+                put_memo(db, day, text)?;
+                if !known {
+                    db.execute("UPDATE memos SET versions = '{}' WHERE day = ?1", [day])?;
+                }
+            }
+            let order: Vec<_> = records.habits.iter().map(|item| item.id.as_str()).collect();
+            arrange_as(db, now, &HABITS, &order)?;
+            let order: Vec<_> = records.tasks.iter().map(|item| item.id.as_str()).collect();
+            arrange_as(db, now, &TASKS, &order)
+        })
     }
 
     pub fn order_habits(&mut self, ids: &[String]) -> rusqlite::Result<()> {
-        let change = self.db.transaction()?;
-        for (position, id) in ids.iter().enumerate() {
-            change.execute(
-                "UPDATE habits SET position = ?2 WHERE id = ?1",
-                params![id, position as i64],
-            )?;
-        }
-        change.commit()
+        let ids: Vec<_> = ids.iter().map(String::as_str).collect();
+        self.change(|db, now| arrange(db, now, &HABITS, &ids))
     }
 
-    /// Stores the order of the whole task list and keeps `day` out of clock order.
+    /// Takes the order of the whole task list, stores the one of `day` and keeps that day out of
+    /// clock order.
     pub fn order_tasks(&mut self, ids: &[String], day: &str) -> rusqlite::Result<()> {
-        let change = self.db.transaction()?;
-        for (position, id) in ids.iter().enumerate() {
-            change.execute(
-                "UPDATE tasks SET position = ?2 WHERE id = ?1",
-                params![id, position as i64],
-            )?;
-        }
-        put_manual_day(&change, day)?;
-        change.commit()
+        self.change(|db, now| {
+            let mut on_day = db.prepare("SELECT 1 FROM tasks WHERE id = ?1 AND day = ?2")?;
+            let mut list = Vec::new();
+            for id in ids {
+                if on_day.exists([id, day])? {
+                    list.push(id.as_str());
+                }
+            }
+            arrange(db, now, &TASKS, &list)?;
+            put_manual_day(db, now, day)
+        })
     }
 
-    pub fn order_by_time(&self, day: &str) -> rusqlite::Result<()> {
-        self.db
-            .execute("DELETE FROM manual_days WHERE day = ?1", [day])?;
+    pub fn order_by_time(&mut self, day: &str) -> rusqlite::Result<()> {
+        self.change(|db, now| remove(db, now, &MANUAL_DAYS, day))
+    }
+
+    /// Everything the other devices need to know.
+    pub fn state(&self) -> rusqlite::Result<State> {
+        State::read(&self.db)
+    }
+
+    /// Joins the records of other devices with the ones here, all of them or nothing.
+    pub fn join(
+        &mut self,
+        others: &[&State],
+        images: &BTreeMap<String, String>,
+    ) -> rusqlite::Result<Joining> {
+        let change = self.db.transaction()?;
+        let joining = Joining::new(State::read(&change)?, others, images);
+        joining.apply(&change, images)?;
+        change.commit()?;
+        Ok(joining)
+    }
+
+    pub fn image(&self, id: &str) -> rusqlite::Result<Option<String>> {
+        state::image(&self.db, id)
+    }
+
+    pub fn rename_device(&self) -> rusqlite::Result<()> {
+        state::rename_device(&self.db)
+    }
+
+    /// Grows with every change, from the interface or from another device.
+    pub fn changes(&self) -> u64 {
+        self.db.total_changes()
+    }
+
+    #[cfg(test)]
+    pub fn in_memory() -> Self {
+        Self::prepare(Connection::open_in_memory().unwrap()).unwrap()
+    }
+
+    /// Makes this database look like a copy of the one of another device.
+    #[cfg(test)]
+    pub fn take_name(&mut self, device: &str) -> rusqlite::Result<()> {
+        self.db.execute("UPDATE device SET id = ?1", [device])?;
         Ok(())
+    }
+
+    /// Records written by the last version without synchronization.
+    #[cfg(test)]
+    pub fn upgraded(records: &str) -> Self {
+        let db = Connection::open_in_memory().unwrap();
+        for migration in &MIGRATIONS[..5] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.execute_batch(records).unwrap();
+        Self::prepare(db).unwrap()
     }
 }
 
@@ -603,7 +871,7 @@ mod tests {
     use super::*;
 
     fn store() -> Store {
-        Store::prepare(Connection::open_in_memory().unwrap()).unwrap()
+        Store::in_memory()
     }
 
     fn icon() -> Icon {
@@ -811,7 +1079,7 @@ mod tests {
         };
         assert!(store.save_task(&occurrence("orphan")).is_err());
         store
-            .save_series(&series("s"), &[], &[occurrence("a"), occurrence("b")])
+            .save_series(&series("s"), &[], &[occurrence("a"), occurrence("b")], None)
             .unwrap();
         store.save_task(&task("single")).unwrap();
 
@@ -820,14 +1088,14 @@ mod tests {
         let removed = ["a", "b"].map(String::from);
         assert!(
             store
-                .save_series(&series("s"), &removed, &[invalid])
+                .save_series(&series("s"), &removed, &[invalid], None)
                 .is_err()
         );
         assert_eq!(store.load().unwrap().tasks.len(), 3);
 
         let mut ended = series("s");
         ended.active = false;
-        store.save_series(&ended, &removed[1..], &[]).unwrap();
+        store.save_series(&ended, &removed[1..], &[], None).unwrap();
         store.delete_task("single").unwrap();
         let records = store.load().unwrap();
         assert_eq!(records.tasks, [occurrence("a")]);
@@ -836,7 +1104,7 @@ mod tests {
 
     #[test]
     fn a_day_keeps_its_text_and_pictures() {
-        let store = store();
+        let mut store = store();
         store.save_memo("2026-12-23", "Um").unwrap();
         store
             .save_memo("2026-12-23", "Dois\nhttps://a.com")
@@ -847,7 +1115,7 @@ mod tests {
         assert_eq!(memos.len(), 1);
         assert_eq!(memos["2026-12-23"], "Dois\nhttps://a.com");
         assert!(store.save_memo("2026-02-30", "x").is_err());
-        assert!(store.save_memo("2026-12-23", &"x".repeat(20_001)).is_err());
+        assert!(store.save_memo("2026-12-23", &"x".repeat(200_001)).is_err());
 
         let [b, a, c] = [("b", 23), ("a", 23), ("c", 25)]
             .map(|(id, day)| picture(id, &format!("2026-12-{day}")));
@@ -876,7 +1144,9 @@ mod tests {
         first.save_log("a", "2026-12-23", 5).unwrap();
         let mut occurrence = task("t");
         occurrence.series = Some("s".into());
-        first.save_series(&series("s"), &[], &[occurrence]).unwrap();
+        first
+            .save_series(&series("s"), &[], &[occurrence], None)
+            .unwrap();
         first.order_tasks(&["t".into()], "2026-12-23").unwrap();
         first.save_memo("2026-12-23", "Um dia calmo").unwrap();
         let mut pictures = [picture("p", "2026-12-23")];

@@ -176,6 +176,7 @@ function hideToast() {
 
 function showToast(message, undo) {
   toast.querySelector("span").textContent = message;
+  toast.querySelector("button").hidden = !undo;
   undoChange = undo;
   toast.hidden = false;
   clearTimeout(toastTimer);
@@ -226,7 +227,7 @@ function removeTask(task, following) {
   dialog.close();
   if (following && item) {
     const removed = [...new Set([task, ...pendingFrom(item, task.day)])];
-    endSeries(item, removed);
+    endSeries(item, removed, task.day);
     render();
     showToast(t("Repetição encerrada."), () => {
       item.active = true;

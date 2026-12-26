@@ -509,4 +509,32 @@ translations.de = {
     "Ziel und Einheit änderst du in der Gewohnheit selbst.",
   "Imagens de {name}": "Bilder von {name}",
   "Expandir imagem": "Bild vergrößern",
+  Sincronização: "Synchronisierung",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "Führe die Einträge von Handy und Computer mit Syncthing zusammen.",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "Teile {path} in Syncthing mit dem anderen Gerät.",
+  "Último arquivo do outro aparelho: {time}.": "Letzte Datei vom anderen Gerät: {time}.",
+  "Imagens a caminho: {count}.": "Bilder unterwegs: {count}.",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "Das andere Gerät nutzt eine neuere Version von Mizu. Aktualisiere dieses.",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "Die Datei vom anderen Gerät kam unvollständig an. Mizu versucht es erneut.",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "Wähle den Ordner {path}, damit Mizu die Datei des anderen Geräts lesen kann.",
+  "Essa não é a pasta do Mizu. Escolha {path}.": "Das ist nicht der Ordner von Mizu. Wähle {path}.",
+  "Escolher pasta": "Ordner wählen",
+  "Não foi possível abrir o seletor de pastas.": "Die Ordnerauswahl konnte nicht geöffnet werden.",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "Der Ordner Sync konnte nicht verwendet werden. Mizu versucht es weiter.",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "Deine Einträge konnten nicht neu geladen werden. Schließe und öffne Mizu.",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "Text auf beiden Geräten geschrieben. Mizu hat zusammengeführt: {days}.",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "Die Kopie vor dem Zusammenführen ist fehlgeschlagen, daher hat sich nichts geändert. Mizu versucht es erneut.",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "Die Einträge des anderen Geräts konnten nicht zusammengeführt werden. Nichts hat sich geändert.",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "Das ändert auch das andere Gerät. Was es noch nicht gesendet hat, kommt später dazu.",
 };

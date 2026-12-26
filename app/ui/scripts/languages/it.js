@@ -505,4 +505,32 @@ translations.it = {
     "L’obiettivo e l’unità si cambiano nell’abitudine stessa.",
   "Imagens de {name}": "Immagini di {name}",
   "Expandir imagem": "Ingrandisci immagine",
+  Sincronização: "Sincronizzazione",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "Unisci i dati del telefono e del computer con Syncthing.",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "In Syncthing, condividi {path} con l’altro dispositivo.",
+  "Último arquivo do outro aparelho: {time}.": "Ultimo file dell’altro dispositivo: {time}.",
+  "Imagens a caminho: {count}.": "Immagini in arrivo: {count}.",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "L’altro dispositivo usa una versione più recente di Mizu. Aggiorna questo.",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "Il file dell’altro dispositivo è arrivato incompleto. Mizu riproverà.",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "Scegli la cartella {path} perché Mizu legga il file dell’altro dispositivo.",
+  "Essa não é a pasta do Mizu. Escolha {path}.": "Non è la cartella di Mizu. Scegli {path}.",
+  "Escolher pasta": "Scegli cartella",
+  "Não foi possível abrir o seletor de pastas.": "Impossibile aprire il selettore di cartelle.",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "Impossibile usare la cartella Sync. Mizu continua a provare.",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "Impossibile rileggere i tuoi dati. Chiudi e riapri Mizu.",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "Testo scritto su entrambi i dispositivi. Mizu ha unito: {days}.",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "La copia prima dell’unione non è riuscita, quindi nulla è cambiato. Mizu riproverà.",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "Impossibile unire i dati dell’altro dispositivo. Nulla è cambiato.",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "Questo cambia anche l’altro dispositivo. Ciò che non ha ancora inviato arriva dopo.",
 };

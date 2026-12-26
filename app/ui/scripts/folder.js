@@ -267,7 +267,7 @@ function applyRequest(text) {
 
 // A form, a menu or a drag points to the records on screen, so requests wait for it to end.
 function busy() {
-  return dialog.open || picker.open || shownMenu || sorting || dragged !== null;
+  return dialog.open || picker.open || shownMenu || sorting || dragged !== null || joining;
 }
 
 async function answerInbox() {

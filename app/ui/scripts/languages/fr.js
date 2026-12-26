@@ -508,4 +508,33 @@ translations.fr = {
     "L’objectif et l’unité se changent dans l’habitude elle-même.",
   "Imagens de {name}": "Images de {name}",
   "Expandir imagem": "Agrandir l’image",
+  Sincronização: "Synchronisation",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "Réunissez les données du téléphone et de l’ordinateur avec Syncthing.",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "Dans Syncthing, partagez {path} avec l’autre appareil.",
+  "Último arquivo do outro aparelho: {time}.": "Dernier fichier de l’autre appareil : {time}.",
+  "Imagens a caminho: {count}.": "Images en route : {count}.",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "L’autre appareil utilise une version plus récente de Mizu. Mettez celui-ci à jour.",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "Le fichier de l’autre appareil est arrivé incomplet. Mizu va réessayer.",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "Choisissez le dossier {path} pour que Mizu lise le fichier de l’autre appareil.",
+  "Essa não é a pasta do Mizu. Escolha {path}.":
+    "Ce n’est pas le dossier de Mizu. Choisissez {path}.",
+  "Escolher pasta": "Choisir le dossier",
+  "Não foi possível abrir o seletor de pastas.": "Impossible d’ouvrir le sélecteur de dossiers.",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "Impossible d’utiliser le dossier Sync. Mizu continue d’essayer.",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "Impossible de relire vos données. Fermez puis rouvrez Mizu.",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "Texte écrit sur les deux appareils. Mizu a réuni : {days}.",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "La copie faite avant la réunion a échoué, donc rien n’a changé. Mizu va réessayer.",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "Impossible de réunir les données de l’autre appareil. Rien n’a changé.",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "Cela change aussi l’autre appareil. Ce qu’il n’a pas encore envoyé arrivera ensuite.",
 };

@@ -499,4 +499,33 @@ translations.ja = {
   "A meta e a unidade mudam no próprio hábito.": "目標と単位は習慣の画面で変更してください。",
   "Imagens de {name}": "「{name}」の画像",
   "Expandir imagem": "画像を拡大",
+  Sincronização: "同期",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "Syncthing でスマートフォンとパソコンの記録をまとめます。",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "Syncthing で {path} をもう一方の端末と共有してください。",
+  "Último arquivo do outro aparelho: {time}.": "もう一方の端末の最新ファイル：{time}。",
+  "Imagens a caminho: {count}.": "受信待ちの画像：{count}。",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "もう一方の端末の Mizu の方が新しいバージョンです。この端末を更新してください。",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "もう一方の端末のファイルが不完全です。Mizu がもう一度試します。",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "もう一方の端末のファイルを読むため、フォルダー {path} を選んでください。",
+  "Essa não é a pasta do Mizu. Escolha {path}.":
+    "Mizu のフォルダーではありません。{path} を選んでください。",
+  "Escolher pasta": "フォルダーを選ぶ",
+  "Não foi possível abrir o seletor de pastas.": "フォルダー選択を開けませんでした。",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "Sync フォルダーを使えませんでした。Mizu は試行を続けます。",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "記録を読み直せませんでした。Mizu を閉じて開き直してください。",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "両方の端末で書かれたテキストを Mizu がまとめました：{days}。",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "まとめる前のコピーに失敗したため、何も変わっていません。Mizu がもう一度試します。",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "もう一方の端末の記録をまとめられませんでした。何も変わっていません。",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "もう一方の端末にも反映されます。まだ送られていない変更は後から加わります。",
 };

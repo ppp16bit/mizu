@@ -486,4 +486,32 @@ translations.zh = {
   "A meta e a unidade mudam no próprio hábito.": "目标和单位请在习惯中修改。",
   "Imagens de {name}": "“{name}”的图片",
   "Expandir imagem": "放大图片",
+  Sincronização: "同步",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "用 Syncthing 合并手机和电脑上的记录。",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "在 Syncthing 中与另一台设备共享 {path}。",
+  "Último arquivo do outro aparelho: {time}.": "另一台设备的最新文件：{time}。",
+  "Imagens a caminho: {count}.": "正在传输的图片：{count}。",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "另一台设备使用更新版本的 Mizu。请更新本机。",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "另一台设备的文件不完整。Mizu 会重试。",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "请选择文件夹 {path}，以便 Mizu 读取另一台设备的文件。",
+  "Essa não é a pasta do Mizu. Escolha {path}.": "这不是 Mizu 的文件夹。请选择 {path}。",
+  "Escolher pasta": "选择文件夹",
+  "Não foi possível abrir o seletor de pastas.": "无法打开文件夹选择器。",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "无法使用 Sync 文件夹。Mizu 会继续尝试。",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "无法重新读取记录。请关闭并重新打开 Mizu。",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "两台设备上都写了文字。Mizu 已合并：{days}。",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "合并前的备份失败，因此没有任何更改。Mizu 会重试。",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "无法合并另一台设备的记录。没有任何更改。",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "这也会更改另一台设备。它尚未发送的内容稍后会加入。",
 };

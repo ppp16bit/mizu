@@ -300,6 +300,7 @@ function generalSettings() {
     [vector("chats"), "Idioma", t("Vale para todo o aplicativo."), languageButton()],
     [vector("book-open"), ...["Cópia dos registros", copyStatus(), copy]],
     [vector("folder"), "Pasta do Mizu", folderDetail(), toggle],
+    [vector("wifi-high"), "Sincronização", syncDetail(), syncControls()],
   ]);
 }
 

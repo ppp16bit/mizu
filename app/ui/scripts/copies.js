@@ -315,6 +315,7 @@ async function openCopy(read) {
       ? `<p>${t("Cópia de {day} · Ao restaurar, muda isto:", { day })}</p>
         <div class="changes">${groups.map(changeGroup).join("")}</div>
         <p>${t("Se ainda não houver uma cópia dos registros de agora, o Mizu salva uma antes.")}</p>
+        ${syncChoice === "off" ? "" : `<p>${t("Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.")}</p>`}
         <p class="error" role="alert"></p>
         <button class="primary submit" data-action="restore">${t("Restaurar")}</button>`
       : `<p>${t("Cópia de {day}", { day })}</p><p>${t("Esta cópia é igual ao que você tem agora.")}</p>`,

@@ -501,4 +501,32 @@ translations.en = {
     "The goal and the unit change in the habit itself.",
   "Imagens de {name}": "Pictures of {name}",
   "Expandir imagem": "Expand picture",
+  Sincronização: "Sync",
+  "Junte os registros do celular e do computador com o Syncthing.":
+    "Join the records of your phone and computer with Syncthing.",
+  "No Syncthing, compartilhe {path} com o outro aparelho.":
+    "In Syncthing, share {path} with the other device.",
+  "Último arquivo do outro aparelho: {time}.": "Latest file from the other device: {time}.",
+  "Imagens a caminho: {count}.": "Pictures on the way: {count}.",
+  "O outro aparelho usa uma versão mais nova do Mizu. Atualize este.":
+    "The other device uses a newer version of Mizu. Update this one.",
+  "O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.":
+    "The file from the other device arrived incomplete. Mizu will try again.",
+  "Escolha a pasta {path} para o Mizu ler o arquivo do outro aparelho.":
+    "Choose the folder {path} so that Mizu can read the file from the other device.",
+  "Essa não é a pasta do Mizu. Escolha {path}.": "That is not the Mizu folder. Choose {path}.",
+  "Escolher pasta": "Choose folder",
+  "Não foi possível abrir o seletor de pastas.": "Could not open the folder chooser.",
+  "Não foi possível usar a pasta Sync. O Mizu continua tentando.":
+    "Could not use the Sync folder. Mizu keeps trying.",
+  "Não foi possível reler seus registros. Feche e abra o Mizu.":
+    "Could not reload your records. Close and reopen Mizu.",
+  "Texto escrito nos dois aparelhos. O Mizu juntou: {days}.":
+    "Text written on both devices. Mizu joined: {days}.",
+  "A cópia de antes de juntar falhou, então nada mudou. O Mizu tenta de novo.":
+    "The copy made before joining failed, so nothing changed. Mizu will try again.",
+  "Não foi possível juntar os registros do outro aparelho. Nada mudou.":
+    "Could not join the records of the other device. Nothing changed.",
+  "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
+    "This also changes the other device. What it has not sent yet comes in later.",
 };

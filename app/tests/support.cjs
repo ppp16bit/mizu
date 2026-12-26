@@ -40,9 +40,14 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     delete_habit: ({ id }) => remove(records.habits, [id]),
     save_task: ({ task }) => upsert(records.tasks, task),
     delete_task: ({ id }) => remove(records.tasks, [id]),
-    save_series: ({ series, removed, tasks }) => {
+    save_series: ({ series, removed, tasks, cut }) => {
+      state.cuts.push(cut);
       upsert(records.series, series);
       remove(records.tasks, removed);
+      tasks.forEach((task) => upsert(records.tasks, task));
+    },
+    extend_series: ({ series, tasks }) => {
+      upsert(records.series, series);
       tasks.forEach((task) => upsert(records.tasks, task));
     },
     write_copy: ({ day, contents }) => {
@@ -101,6 +106,22 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
       }
       return unchanged;
     },
+    // `arriving` stands for the changes of the other device, applied when the page asks for them.
+    look_at_devices: () => {
+      state.looks += 1;
+      return { ...state.report, pending: Boolean(state.arriving) };
+    },
+    join_devices: () => {
+      const days = state.arriving(records) ?? [];
+      state.arriving = null;
+      return days;
+    },
+    leave_devices: () => {
+      state.looks = 0;
+    },
+    choose_shared_folder: () => {
+      state.failing = "";
+    },
     order_habits: ({ ids }) => sort(records.habits, ids),
     order_tasks: ({ ids, day }) => {
       sort(records.tasks, ids);
@@ -120,6 +141,10 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     written: [],
     inbox: "",
     guide: "",
+    cuts: [],
+    looks: 0,
+    arriving: null,
+    report: { missing: 0, problems: [], last: null, path: "/home/ana/Documentos/Mizu/Sync" },
   });
   state.invoke = (command, args) => {
     if (command === state.failing) {

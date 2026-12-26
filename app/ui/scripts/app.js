@@ -251,6 +251,8 @@ const commands = {
   "copy-file": chooseCopyFile,
   "older-copies": showOlderCopies,
   folder: toggleFolder,
+  sync: toggleSync,
+  "shared-folder": chooseSharedFolder,
   "page-today": () => selectDay(today, "day"),
   "read-note": () => readNote(),
   "edit-note": () => readNote(true),
@@ -314,7 +316,7 @@ document.querySelector(".skip").addEventListener("click", (event) => {
 function refreshDay() {
   const day = localDay();
   const writing = document.activeElement.matches("textarea");
-  if (day === today || sorting || dragged !== null || writing) {
+  if (day === today || sorting || dragged !== null || writing || joining) {
     return;
   }
   if (selectedDay === today) {
@@ -350,6 +352,8 @@ async function start() {
   if (folderOn) {
     tendFolder();
   }
+  document.addEventListener("visibilitychange", meetDevices);
+  meetDevices();
 }
 
 start();

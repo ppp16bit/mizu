@@ -21,18 +21,27 @@ function occurrenceDays({ days, monthDay }, from, until) {
   return found;
 }
 
-function occurrence({ id, name, symbol, tone, time }, day) {
-  return { id: newId(), name, symbol, tone, time, day, done: false, series: id };
+// Comes from the series and the day, so that two devices create the same occurrence and not two.
+function occurrenceId({ id }, day) {
+  const start = parseInt(id.slice(0, 8), 16) ^ (Date.parse(day) / 86_400_000);
+  return (start >>> 0).toString(16).padStart(8, "0") + id.slice(8);
+}
+
+function occurrence(item, day) {
+  const { id, name, symbol, tone, time } = item;
+  return { id: occurrenceId(item, day), name, symbol, tone, time, day, done: false, series: id };
 }
 
 function seriesOf(task) {
   return series.find(({ id, active }) => active && id === task?.series);
 }
 
-function saveSeries(item, removed, added) {
+// When the rule changes, `cut` is the day from which it replaces what is still to be done.
+function saveSeries(item, removed, added, cut = null) {
   tasks = tasks.filter((task) => !removed.includes(task));
   tasks.push(...added.filter((task) => !tasks.includes(task)));
-  save("save_series", { series: item, removed: removed.map(({ id }) => id), tasks: added });
+  const ids = removed.map(({ id }) => id);
+  save("save_series", { series: item, removed: ids, tasks: added, cut });
 }
 
 // What is already done stays, even when the series changes or ends.
@@ -56,16 +65,19 @@ function repeatTask(task, rule, previousDay) {
   const [first, ...next] = occurrenceDays(item, task.day, item.until);
   task.day = first;
   task.series = item.id;
+  // An occurrence that was moved to another day keeps its identifier.
+  const taken = new Set([task, ...kept].map(({ id }) => id));
   const added = next
     .filter((day) => !kept.some((other) => other.day === day))
-    .map((day) => occurrence(item, day));
+    .map((day) => occurrence(item, day))
+    .map((other) => (taken.has(other.id) ? { ...other, id: newId() } : other));
   series = [...series.filter(({ id }) => id !== item.id), item];
-  saveSeries(item, removed, [task, ...added]);
+  saveSeries(item, removed, [task, ...added], previousDay);
 }
 
-function endSeries(item, removed) {
+function endSeries(item, removed, day) {
   item.active = false;
-  saveSeries(item, removed, []);
+  saveSeries(item, removed, [], day);
 }
 
 function extendSeries() {
@@ -73,8 +85,12 @@ function extendSeries() {
     if (item.active && item.until < shift(today, horizon - 30)) {
       const from = shift(item.until, 1);
       item.until = shift(today, horizon);
-      const added = occurrenceDays(item, from, item.until).map((day) => occurrence(item, day));
-      saveSeries(item, [], added);
+      const known = new Set(tasks.map(({ id }) => id));
+      const added = occurrenceDays(item, from, item.until)
+        .map((day) => occurrence(item, day))
+        .filter(({ id }) => !known.has(id));
+      tasks.push(...added);
+      save("extend_series", { series: item, tasks: added });
     }
   }
 }

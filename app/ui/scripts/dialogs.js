@@ -313,7 +313,7 @@ dialog.addEventListener("submit", (event) => {
     } else {
       if (item && repeat === "none") {
         task.series = null;
-        endSeries(item, pendingFrom(item, previousDay));
+        endSeries(item, pendingFrom(item, previousDay), previousDay);
       }
       if (index === "") {
         tasks.push(task);
