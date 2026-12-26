@@ -490,8 +490,10 @@ translations.zh = {
   "Imagens de {name}": "“{name}”的图片",
   "Expandir imagem": "放大图片",
   Sincronização: "同步",
-  "Junte os registros do celular e do computador com o Syncthing.":
-    "用 Syncthing 合并手机和电脑上的记录。",
+  "Junte os registros e a aparência do celular e do computador com o Syncthing.":
+    "用 Syncthing 合并手机和电脑上的记录和外观。",
+  "A aparência do outro aparelho não serviu aqui. Atualize o Mizu nos dois.":
+    "另一台设备的外观无法在此使用。请更新两台设备上的 Mizu。",
   "No Syncthing, compartilhe {path} com o outro aparelho.":
     "在 Syncthing 中与另一台设备共享 {path}。",
   "Último arquivo do outro aparelho: {time}.": "另一台设备的最新文件：{time}。",

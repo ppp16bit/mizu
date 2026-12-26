@@ -179,6 +179,8 @@ function sharesLook() {
 function toggleSharedLook() {
   try {
     localStorage.setItem("mizu.look", sharesLook() ? "each" : concept);
+    dateLook(["owner"]);
+    lookSent = false;
     storageWarning = "";
   } catch {
     storageWarning = t("Sem acesso ao armazenamento. A escolha vale só até fechar.");
@@ -187,13 +189,7 @@ function toggleSharedLook() {
   showAppearance();
 }
 
-function readAppearance(shown) {
-  let layout = shown;
-  try {
-    layout = lookOwner(shown);
-  } catch {
-    // Without storage every layout starts from its own defaults, and the read below warns.
-  }
+function initialAppearance(layout) {
   const initial = { ...defaults };
   // Bending the backdrop slows the scrolling of a phone. Liquid is still there to choose.
   if (onAndroid) {
@@ -206,75 +202,88 @@ function readAppearance(shown) {
     initial.palette = "Aurora";
     initial.distribution = "orbit";
   }
+  return initial;
+}
+
+// Completes what was stored, or throws when this app would not know how to show it.
+function checkedAppearance(stored, shown, initial) {
+  // Options added after a save start from their initial value.
+  const saved = { ...initial, ...stored };
+  // The position was once measured between the edges, in the opposite direction. This is exact for
+  // the side that fills the frame, and leaves no gap beside the other one.
+  if (!stored.framing) {
+    const room = 1 - 100 / (1.12 * Math.max(saved.zoom, 100));
+    saved.x = 50 + (50 - saved.x) * room;
+    saved.y = 50 + (50 - saved.y) * room;
+  }
+  // Glass was once a switch.
+  if (typeof saved.glass === "boolean") {
+    saved.glass = saved.glass ? "liquid" : "opaque";
+  }
+  // These modes were replaced. Their pictures continue in Horizon, which starts at full size.
+  if (["spotlight", "ambient", "gallery", "tide", "reed", "mizue", "riso"].includes(saved.mode)) {
+    saved.mode = "horizon";
+    saved.zoom = Math.max(saved.zoom, 100);
+  }
+  const choices = {
+    theme: ["system", "paper", "ink"],
+    typography: Object.keys(typefaces),
+    glass: ["liquid", "frosted", "opaque"],
+    source: ["prism", "image"],
+    palette: Object.keys(palettes),
+    mode: Object.keys(photoModes),
+    distribution: ["flow", "islands", "orbit"],
+    effect: Object.keys(photoEffects),
+    particles: Object.keys(particleKinds),
+    accent: ["auto", ...Object.keys(accents)],
+    iconStyle: Object.keys(iconStyles),
+  };
+  for (const [key, allowed] of Object.entries(choices)) {
+    if (!allowed.includes(saved[key])) {
+      throw new Error("Invalid option");
+    }
+  }
+  for (const [key, value] of Object.entries(initial)) {
+    if (typeof value !== typeof saved[key]) {
+      throw new Error("Invalid setting");
+    }
+    if (typeof value === "number" && !inRange(key, saved[key])) {
+      throw new Error("Invalid range");
+    }
+  }
+  for (const place of Object.values(saved.framing)) {
+    if (!placeKeys.every((key) => inRange(key, place[key]))) {
+      throw new Error("Invalid framing");
+    }
+  }
+  Object.assign(saved, saved.framing[shown]);
+  if (
+    !(
+      ["auto", ...Object.keys(accents)].includes(saved.iconColor) ||
+      /^#[0-9a-f]{6}$/i.test(saved.iconColor)
+    ) ||
+    !Array.isArray(saved.hues) ||
+    ![0, 4].includes(saved.hues.length) ||
+    !saved.hues.every((value) => Number.isInteger(value) && value >= 0 && value < 360) ||
+    (saved.source === "image" && !saved.image) ||
+    (saved.image && !/^data:image\/(webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(saved.image))
+  ) {
+    throw new Error("Invalid composition");
+  }
+  return saved;
+}
+
+function readAppearance(shown) {
+  let layout = shown;
+  try {
+    layout = lookOwner(shown);
+  } catch {
+    // Without storage every layout starts from its own defaults, and the read below warns.
+  }
+  const initial = initialAppearance(layout);
   try {
     const stored = storedAppearance(layout);
-    if (!stored) {
-      return initial;
-    }
-    // Options added after a save start from their initial value.
-    const saved = { ...initial, ...stored };
-    // The position was once measured between the edges, in the opposite direction. This is exact for
-    // the side that fills the frame, and leaves no gap beside the other one.
-    if (!stored.framing) {
-      const room = 1 - 100 / (1.12 * Math.max(saved.zoom, 100));
-      saved.x = 50 + (50 - saved.x) * room;
-      saved.y = 50 + (50 - saved.y) * room;
-    }
-    // Glass was once a switch.
-    if (typeof saved.glass === "boolean") {
-      saved.glass = saved.glass ? "liquid" : "opaque";
-    }
-    // These modes were replaced. Their pictures continue in Horizon, which starts at full size.
-    if (["spotlight", "ambient", "gallery", "tide", "reed", "mizue", "riso"].includes(saved.mode)) {
-      saved.mode = "horizon";
-      saved.zoom = Math.max(saved.zoom, 100);
-    }
-    const choices = {
-      theme: ["system", "paper", "ink"],
-      typography: Object.keys(typefaces),
-      glass: ["liquid", "frosted", "opaque"],
-      source: ["prism", "image"],
-      palette: Object.keys(palettes),
-      mode: Object.keys(photoModes),
-      distribution: ["flow", "islands", "orbit"],
-      effect: Object.keys(photoEffects),
-      particles: Object.keys(particleKinds),
-      accent: ["auto", ...Object.keys(accents)],
-      iconStyle: Object.keys(iconStyles),
-    };
-    for (const [key, allowed] of Object.entries(choices)) {
-      if (!allowed.includes(saved[key])) {
-        throw new Error("Invalid option");
-      }
-    }
-    for (const [key, value] of Object.entries(initial)) {
-      if (typeof value !== typeof saved[key]) {
-        throw new Error("Invalid setting");
-      }
-      if (typeof value === "number" && !inRange(key, saved[key])) {
-        throw new Error("Invalid range");
-      }
-    }
-    for (const place of Object.values(saved.framing)) {
-      if (!placeKeys.every((key) => inRange(key, place[key]))) {
-        throw new Error("Invalid framing");
-      }
-    }
-    Object.assign(saved, saved.framing[shown]);
-    if (
-      !(
-        ["auto", ...Object.keys(accents)].includes(saved.iconColor) ||
-        /^#[0-9a-f]{6}$/i.test(saved.iconColor)
-      ) ||
-      !Array.isArray(saved.hues) ||
-      ![0, 4].includes(saved.hues.length) ||
-      !saved.hues.every((value) => Number.isInteger(value) && value >= 0 && value < 360) ||
-      (saved.source === "image" && !saved.image) ||
-      (saved.image && !/^data:image\/(webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(saved.image))
-    ) {
-      throw new Error("Invalid composition");
-    }
-    return saved;
+    return stored ? checkedAppearance(stored, shown, initial) : initial;
   } catch {
     storageWarning = t("Não foi possível ler as preferências locais. Usando a aparência inicial.");
     return initial;
@@ -282,11 +291,15 @@ function readAppearance(shown) {
 }
 
 function saveAppearance(changes) {
+  const before = appearance;
   appearance = { ...appearance, ...changes };
   try {
     const { shared, own } = splitAppearance(appearance);
+    const owner = lookOwner(concept);
     localStorage.setItem("mizu.appearance", JSON.stringify(shared));
-    localStorage.setItem(`mizu.appearance.${lookOwner(concept)}`, JSON.stringify(own));
+    localStorage.setItem(`mizu.appearance.${owner}`, JSON.stringify(own));
+    dateChanges(before, appearance, owner);
+    lookSent = false;
     storageWarning = "";
   } catch {
     storageWarning = t("Sem espaço ou acesso ao armazenamento. Alterações válidas só nesta aba.");

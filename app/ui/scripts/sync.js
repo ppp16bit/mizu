@@ -1,4 +1,4 @@
-// Joins the records with the ones of other devices, through a folder that another program, like
+// Joins the records and the look with the ones of other devices, through a folder that another program, like
 // Syncthing, keeps equal on all of them. Rust owns the files and decides what wins. The page chooses
 // when, because what arrives replaces the records on screen.
 const syncPause = onAndroid ? 5000 : 2000;
@@ -15,6 +15,7 @@ function savedSync() {
 let syncChoice = savedSync();
 let syncReport = null;
 let syncProblem = "";
+let lookProblem = "";
 let meeting = false;
 let missedMeeting = false;
 let joining = false;
@@ -43,7 +44,7 @@ const folderProblems = {
 
 function syncDetail() {
   if (syncChoice === "off") {
-    return t("Junte os registros do celular e do computador com o Syncthing.");
+    return t("Junte os registros e a aparência do celular e do computador com o Syncthing.");
   }
   if (Object.hasOwn(folderProblems, syncProblem)) {
     return folderProblems[syncProblem]();
@@ -60,6 +61,9 @@ function syncDetail() {
   }
   if (problems.includes("unreadable")) {
     return t("O arquivo do outro aparelho chegou incompleto. O Mizu tenta de novo.");
+  }
+  if (lookProblem) {
+    return lookProblem;
   }
   if (last === null) {
     return t("No Syncthing, compartilhe {path} com o outro aparelho.", {
@@ -100,6 +104,8 @@ function toggleSync() {
   rememberSync(syncChoice === "off" ? "new" : "off");
   syncReport = null;
   syncProblem = "";
+  lookProblem = "";
+  lookSent = false;
   render();
   if (syncChoice === "off") {
     clearTimeout(syncTimer);
@@ -168,13 +174,19 @@ async function meetDevices() {
   let pause = syncPause;
   try {
     await writes;
-    syncReport = await invoke("look_at_devices");
+    const look = lookSent ? null : sharedLook();
+    lookSent = true;
+    syncReport = await invoke("look_at_devices", { look });
     if (syncReport.pending && !using()) {
       problem = await takeRecords();
       // Pictures come some at a time, and the other devices wait for the answer.
       pause = problem ? syncPause : 100;
     }
+    if (syncReport.look && !using()) {
+      await takeLooks();
+    }
   } catch (error) {
+    lookSent = false;
     const known = Object.keys(folderProblems).find((name) => String(error).includes(name));
     problem = known ?? t("Não foi possível usar a pasta Sync. O Mizu continua tentando.");
     if (problem !== syncProblem) {
@@ -192,6 +204,23 @@ async function meetDevices() {
     meetDevices();
   } else if (!document.hidden) {
     syncTimer = setTimeout(meetDevices, pause);
+  }
+}
+
+async function takeLooks() {
+  let changed = false;
+  lookProblem = "";
+  for (const contents of await invoke("take_looks")) {
+    try {
+      changed = takeLook(contents) || changed;
+    } catch (error) {
+      console.error("take_looks", error);
+      lookProblem = t("A aparência do outro aparelho não serviu aqui. Atualize o Mizu nos dois.");
+    }
+  }
+  if (changed) {
+    appearance = readAppearance(concept);
+    showAppearance();
   }
 }
 

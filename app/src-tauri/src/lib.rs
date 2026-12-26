@@ -299,9 +299,20 @@ async fn look_at_devices(
     app: AppHandle,
     shared: State<'_, Shared>,
     exchange: State<'_, Exchanging>,
+    look: Option<String>,
 ) -> Result<Report, String> {
     let folder = shared_folder(app)?;
-    exchange.lock().await.look(&folder, &shared).await
+    let mut exchange = exchange.lock().await;
+    if let Some(look) = look {
+        exchange.show(look);
+    }
+    exchange.look(&folder, &shared).await
+}
+
+/// The looks of the other devices that arrived since the last time.
+#[tauri::command]
+async fn take_looks(exchange: State<'_, Exchanging>) -> Result<Vec<String>, String> {
+    Ok(exchange.lock().await.take_looks())
 }
 
 #[tauri::command]
@@ -393,6 +404,7 @@ pub fn run() {
             mark_inbox,
             look_at_devices,
             join_devices,
+            take_looks,
             leave_devices,
             order_habits,
             order_tasks,

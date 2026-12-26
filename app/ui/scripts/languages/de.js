@@ -513,8 +513,10 @@ translations.de = {
   "Imagens de {name}": "Bilder von {name}",
   "Expandir imagem": "Bild vergrößern",
   Sincronização: "Synchronisierung",
-  "Junte os registros do celular e do computador com o Syncthing.":
-    "Führe die Einträge von Handy und Computer mit Syncthing zusammen.",
+  "Junte os registros e a aparência do celular e do computador com o Syncthing.":
+    "Führe Einträge und Aussehen von Handy und Computer mit Syncthing zusammen.",
+  "A aparência do outro aparelho não serviu aqui. Atualize o Mizu nos dois.":
+    "Das Aussehen des anderen Geräts passt hier nicht. Aktualisiere Mizu auf beiden.",
   "No Syncthing, compartilhe {path} com o outro aparelho.":
     "Teile {path} in Syncthing mit dem anderen Gerät.",
   "Último arquivo do outro aparelho: {time}.": "Letzte Datei vom anderen Gerät: {time}.",

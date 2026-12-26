@@ -503,8 +503,10 @@ translations.ja = {
   "Imagens de {name}": "「{name}」の画像",
   "Expandir imagem": "画像を拡大",
   Sincronização: "同期",
-  "Junte os registros do celular e do computador com o Syncthing.":
-    "Syncthing でスマートフォンとパソコンの記録をまとめます。",
+  "Junte os registros e a aparência do celular e do computador com o Syncthing.":
+    "Syncthing でスマートフォンとパソコンの記録と外観をまとめます。",
+  "A aparência do outro aparelho não serviu aqui. Atualize o Mizu nos dois.":
+    "もう一方の端末の外観はここでは使えませんでした。両方の Mizu を更新してください。",
   "No Syncthing, compartilhe {path} com o outro aparelho.":
     "Syncthing で {path} をもう一方の端末と共有してください。",
   "Último arquivo do outro aparelho: {time}.": "もう一方の端末の最新ファイル：{time}。",

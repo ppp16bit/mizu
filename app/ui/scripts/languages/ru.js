@@ -509,8 +509,10 @@ translations.ru = {
   "Imagens de {name}": "Изображения «{name}»",
   "Expandir imagem": "Развернуть изображение",
   Sincronização: "Синхронизация",
-  "Junte os registros do celular e do computador com o Syncthing.":
-    "Объединяйте записи телефона и компьютера с помощью Syncthing.",
+  "Junte os registros e a aparência do celular e do computador com o Syncthing.":
+    "Объединяйте записи и оформление телефона и компьютера с помощью Syncthing.",
+  "A aparência do outro aparelho não serviu aqui. Atualize o Mizu nos dois.":
+    "Оформление с другого устройства здесь не подошло. Обновите Mizu на обоих.",
   "No Syncthing, compartilhe {path} com o outro aparelho.":
     "В Syncthing откройте доступ к {path} другому устройству.",
   "Último arquivo do outro aparelho: {time}.": "Последний файл с другого устройства: {time}.",

@@ -32,7 +32,126 @@ const rename = (id, name) => (records) => {
   records.tasks.find((task) => task.id === id).name = name;
 };
 
+// Two devices, and what the folder would do between them.
+function withDevices(check) {
+  return withSync(async (computer, computerStore) => {
+    await withSync(
+      async (phone, phoneStore) => {
+        const send = async (from, to, store, other) => {
+          await turn(from);
+          other.arrivingLooks = store.look ? [store.look] : [];
+          await turn(to);
+        };
+        await check({
+          computer,
+          phone,
+          computerStore,
+          phoneStore,
+          toPhone: () => send(computer, phone, computerStore, phoneStore),
+          toComputer: () => send(phone, computer, phoneStore, computerStore),
+        });
+      },
+      { viewport: { width: 384, height: 800 } },
+    );
+  });
+}
+
+const look = (page) => page.evaluate(() => appearance);
+const change = (page, changes) => page.evaluate((changes) => saveAppearance(changes), changes);
+const picture = (color) => ({
+  source: "image",
+  image: `data:image/webp;base64,${color}`,
+  hues: [10, 100, 190, 280],
+});
+
 describe("sync", { concurrency: 3 }, () => {
+  it("shares the look and lets each device frame the picture", () =>
+    withDevices(async ({ computer, phone, computerStore, phoneStore, toPhone, toComputer }) => {
+      // What was chosen before is only sent once it changes, so nothing is replaced by surprise.
+      await toPhone();
+      assert.equal(computerStore.look, null);
+      await change(phone, { glass: "frosted" });
+      await change(computer, { zoom: 120 });
+      await toPhone();
+      assert.equal(computerStore.look, null);
+
+      // The other device shows this picture even if it was showing the one of another layout.
+      await phone.evaluate(() => localStorage.setItem("mizu.look", "mare"));
+      await change(computer, { ...picture("AAAA"), theme: "ink", x: 30 });
+      await toPhone();
+      let shown = await look(phone);
+      assert.equal(shown.image, picture("AAAA").image);
+      assert.deepEqual([shown.theme, shown.x, shown.zoom], ["ink", 30, 120]);
+      assert.equal(shown.glass, "frosted");
+      assert.equal(await phone.getAttribute("body", "data-theme"), "ink");
+
+      await change(phone, { x: 70, zoom: 180.5 });
+      await toComputer();
+      assert.equal((await look(computer)).x, 30);
+      await change(computer, { effect: "dither" });
+      await toPhone();
+      shown = await look(phone);
+      assert.deepEqual([shown.effect, shown.x, shown.zoom], ["dither", 70, 180.5]);
+
+      // Another picture starts from the place it has on the other device.
+      await change(phone, { ...picture("BBBB"), x: 10 });
+      await toComputer();
+      shown = await look(computer);
+      assert.deepEqual([shown.image, shown.x], [picture("BBBB").image, 10]);
+      assert.equal(shown.glass, "liquid");
+      assert.equal(phoneStore.look.includes("glass"), false);
+    }));
+
+  it("ends with the same look after changes made apart", () =>
+    withDevices(async ({ computer, phone, toPhone, toComputer }) => {
+      await change(computer, { ...picture("AAAA"), theme: "ink" });
+      await change(phone, { ...picture("BBBB"), accent: "blue" });
+      await toPhone();
+      await toComputer();
+      await toPhone();
+      const [one, other] = [await look(computer), await look(phone)];
+      for (const key of ["image", "theme", "accent"]) {
+        assert.equal(one[key], other[key], key);
+      }
+      // A device with a slow clock still replaces what it has seen.
+      await phone.clock.setFixedTime(new Date(`2026-01-01T12:00:00-03:00`));
+      await change(phone, { theme: "system" });
+      await toComputer();
+      assert.equal((await look(computer)).theme, "system");
+      await phone.evaluate(() => toggleSharedLook());
+      await toComputer();
+      assert.equal(await computer.evaluate(() => sharesLook()), false);
+    }));
+
+  it("keeps its look while the editor is open or the other one does not fit", () =>
+    withDevices(async ({ computer, phone, phoneStore, toPhone }) => {
+      await phone.evaluate(() => atmosphereDialog("prism"));
+      await change(computer, picture("AAAA"));
+      await toPhone();
+      assert.equal((await look(phone)).image, "");
+      await phone.keyboard.press("Escape");
+      await turn(phone);
+      assert.equal((await look(phone)).image, picture("AAAA").image);
+
+      const stored = () => phone.evaluate(() => JSON.stringify(localStorage));
+      const before = await stored();
+      const moment = "009999999999999-00000000";
+      const app = { moment, value: { theme: "ink" } };
+      for (const contents of [
+        { app: "mizu-look", version: 2, parts: { app } },
+        { app: "mizu-look", version: 1, parts: { app, lago: { moment, value: { mode: "new" } } } },
+        { app: "mizu-look", version: 1, parts: { owner: { moment, value: "new" } } },
+      ]) {
+        phoneStore.arrivingLooks = [JSON.stringify(contents)];
+        await turn(phone);
+        assert.match(
+          await detail(phone).textContent(),
+          /^A aparência do outro aparelho não serviu/,
+        );
+        assert.equal(await stored(), before);
+      }
+    }));
+
   it("shows what arrives and keeps a copy before the first time", () =>
     withSync(async (page, store) => {
       assert.equal(

@@ -1,5 +1,6 @@
 //! The folder that another program, like Syncthing, keeps equal on every device. Each device writes
-//! one file with its own state and reads the ones of the others. Images are files of their own.
+//! one file with its own state and reads the ones of the others. Images are files of their own, and so
+//! is the look of the app, which the interface stores and joins.
 
 use std::{
     collections::BTreeMap,
@@ -9,7 +10,7 @@ use std::{
     sync::Mutex,
 };
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 
 use crate::{
     state::{Joining, Problem, State},
@@ -19,6 +20,7 @@ use crate::{
 /// The images read or written at a time, so that many of them never fill the memory.
 const BATCH: usize = 8;
 const IMAGE: &str = ".picture";
+const LOOK: &str = ".look";
 /// What the interface recognizes to ask for the folder again. The other case, "folder not chosen",
 /// comes from `SystemPlugin.kt`.
 const ANOTHER: &str = "another folder";
@@ -43,6 +45,12 @@ pub struct Exchange {
     others: BTreeMap<String, (Entry, Result<State, Problem>)>,
     images: BTreeMap<String, String>,
     published: String,
+    /// The look of this device, once it has one to send.
+    look: Option<String>,
+    look_sent: bool,
+    seen_looks: BTreeMap<String, Entry>,
+    /// The looks of the others that the interface did not take yet.
+    new_looks: BTreeMap<String, String>,
     settled: Option<(Vec<Entry>, u64, Report)>,
 }
 
@@ -50,6 +58,8 @@ pub struct Exchange {
 pub struct Report {
     /// Whether the other devices have something new for this one.
     pending: bool,
+    /// Whether another device sent its look.
+    look: bool,
     /// Images that did not arrive yet.
     missing: usize,
     problems: Vec<Problem>,
@@ -148,6 +158,10 @@ fn file_of(state: &State) -> String {
     format!("mizu-{}.json", state.device)
 }
 
+fn look_of(state: &State) -> String {
+    format!("mizu-{}{LOOK}", state.device)
+}
+
 impl Exchange {
     /// Sends what changed here and reads what changed there, without touching the records.
     pub async fn look(
@@ -168,6 +182,8 @@ impl Exchange {
         let state = self.publish(folder, shared, &entries).await?;
         let own = file_of(&state);
         self.read_others(folder, &entries, &own).await;
+        self.send_look(folder, &entries, &state).await?;
+        let mut half = self.read_looks(folder, &entries, &state).await;
         let more = self.send_images(folder, shared, &entries, &state).await?;
         let mut joining = self.joining(state.clone());
         self.read_images(folder, &entries, &joining.missing).await;
@@ -180,22 +196,37 @@ impl Exchange {
             .filter_map(|(_, file)| file.as_ref().err());
         let mut report = Report {
             pending: joining.changes_records(),
+            look: !self.new_looks.is_empty(),
             missing: joining.missing.len(),
             problems: problems.copied().collect(),
             last: self.others.values().map(|(entry, _)| entry.modified).max(),
             path: folder.path.display().to_string(),
         };
+        report.problems.append(&mut half);
         report.problems.sort_unstable();
         report.problems.dedup();
         // A file that could not be read is worth another try.
         let whole = !report.problems.contains(&Problem::Unreadable);
-        if !report.pending && !more && whole {
+        if !report.pending && !report.look && !more && whole {
             // The files written just now are part of what stays the same.
             let mut entries = folder.list().await?;
             entries.sort_by(|a, b| a.name.cmp(&b.name));
             self.settled = Some((entries, changes, report.clone()));
         }
         Ok(report)
+    }
+
+    /// Receives the look of this device, to be sent by the next look at the folder.
+    pub fn show(&mut self, look: String) {
+        if self.look.as_ref() != Some(&look) {
+            self.look = Some(look);
+            self.look_sent = false;
+            self.settled = None;
+        }
+    }
+
+    pub fn take_looks(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.new_looks).into_values().collect()
     }
 
     /// Whether the user turned the exchange on since the app started.
@@ -280,6 +311,53 @@ impl Exchange {
             self.others
                 .insert(entry.name.clone(), (entry.clone(), file));
         }
+    }
+
+    /// Writes the look of this device when it is missing or no longer the one in use.
+    async fn send_look(
+        &mut self,
+        folder: &Folder,
+        entries: &[Entry],
+        state: &State,
+    ) -> Result<(), String> {
+        let Some(look) = &self.look else {
+            return Ok(());
+        };
+        let name = look_of(state);
+        let there = entries
+            .iter()
+            .any(|entry| entry.name == name && entry.size == look.len() as u64);
+        let same = there && (self.look_sent || folder.read(&name).await.as_ref() == Ok(look));
+        if !same {
+            folder.put(&name, look).await?;
+        }
+        self.look_sent = true;
+        Ok(())
+    }
+
+    /// Reads the looks of the others that changed, and tells when one is not whole yet.
+    async fn read_looks(
+        &mut self,
+        folder: &Folder,
+        entries: &[Entry],
+        state: &State,
+    ) -> Vec<Problem> {
+        let own = look_of(state);
+        let mut problems = Vec::new();
+        for entry in entries {
+            let known = self.seen_looks.get(&entry.name) == Some(entry);
+            if known || !entry.name.ends_with(LOOK) || entry.name == own {
+                continue;
+            }
+            match folder.read(&entry.name).await {
+                Ok(look) if serde_json::from_str::<IgnoredAny>(&look).is_ok() => {
+                    self.seen_looks.insert(entry.name.clone(), entry.clone());
+                    self.new_looks.insert(entry.name.clone(), look);
+                }
+                _ => problems.push(Problem::Unreadable),
+            }
+        }
+        problems
     }
 
     /// Puts the images of this device in the folder and takes out the deleted ones. Returns whether
@@ -444,6 +522,50 @@ mod tests {
         assert!(!a.folder.path.join("p3.picture").exists());
         let drafts = fs::read_dir(&home).unwrap().count();
         assert_eq!(drafts, 1);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn looks_travel_apart_from_the_records() {
+        let home = folder("looks");
+        let (mut a, mut b) = (Device::new(&home), Device::new(&home));
+        a.meet();
+        b.meet();
+        // Without a look there is no file, and an older app only knows the ones of the records.
+        assert_eq!(fs::read_dir(home.join("Sync")).unwrap().count(), 2);
+
+        a.exchange.show(r#"{"look":1}"#.into());
+        assert!(!a.look().unwrap().look);
+        let report = b.look().unwrap();
+        assert!(report.look && !report.pending && report.problems.is_empty());
+        // It waits until the interface can take it, and comes once.
+        assert!(b.look().unwrap().look);
+        assert_eq!(b.exchange.take_looks(), [r#"{"look":1}"#]);
+        assert!(!b.meet().look);
+
+        // The same look is not written again after a restart, and an erased one is.
+        let file = a.file().with_extension("look");
+        let written = || fs::metadata(&file).unwrap().modified().unwrap();
+        let before = written();
+        a.exchange = Exchange::default();
+        a.exchange.show(r#"{"look":1}"#.into());
+        a.meet();
+        assert_eq!(written(), before);
+        fs::remove_file(&file).unwrap();
+        a.meet();
+        assert!(file.exists());
+
+        fs::write(&file, r#"{"loo"#).unwrap();
+        b.exchange.take_looks();
+        let report = b.look().unwrap();
+        assert_eq!(
+            (report.look, report.problems),
+            (false, vec![Problem::Unreadable])
+        );
+        a.exchange.show(r#"{"look":2}"#.into());
+        a.meet();
+        assert!(b.look().unwrap().look);
+        assert_eq!(b.exchange.take_looks(), [r#"{"look":2}"#]);
         fs::remove_dir_all(&home).unwrap();
     }
 

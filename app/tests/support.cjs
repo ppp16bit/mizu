@@ -107,10 +107,16 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
       return unchanged;
     },
     // `arriving` stands for the changes of the other device, applied when the page asks for them.
-    look_at_devices: () => {
+    look_at_devices: ({ look }) => {
       state.looks += 1;
-      return { ...state.report, pending: Boolean(state.arriving) };
+      state.look = look ?? state.look;
+      return {
+        ...state.report,
+        pending: Boolean(state.arriving),
+        look: state.arrivingLooks.length > 0,
+      };
     },
+    take_looks: () => state.arrivingLooks.splice(0),
     join_devices: () => {
       const days = state.arriving(records) ?? [];
       state.arriving = null;
@@ -144,6 +150,8 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     cuts: [],
     looks: 0,
     arriving: null,
+    look: null,
+    arrivingLooks: [],
     report: { missing: 0, problems: [], last: null, path: "/home/ana/Documentos/Mizu/Sync" },
   });
   state.invoke = (command, args) => {
