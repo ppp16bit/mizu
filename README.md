@@ -185,6 +185,10 @@ app/
 └── tests/              the interface, tested in a real browser
 ```
 
+## License
+
+Mizu is available under the [MIT License](LICENSE). The fonts and symbols keep their own licenses.
+
 ## Credits
 
 The symbols come from [Phosphor Icons](https://phosphoricons.com), under the MIT license. The

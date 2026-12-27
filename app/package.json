@@ -2,6 +2,7 @@
   "name": "mizu",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "tauri": "tauri",
     "test": "node --test --test-concurrency=3 tests/*.test.cjs"
