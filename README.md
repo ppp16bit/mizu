@@ -68,7 +68,8 @@ Three layouts show the same records in different ways: **Panorama**, above, **Rh
 - **42 themes**, light and dark, with palettes known from code editors, or colors taken from your
   own picture.
 - **Your picture** can dissolve into the header, be repainted in a single ink or only lend its
-  colors. Dither, ASCII, halftone and scanlines are optional. It is processed on your device.
+  colors. Drag it into place, or use two fingers to zoom, and each layout keeps its own framing.
+  Dither, ASCII, halftone and scanlines are optional. It is processed on your device.
 - **Seven typefaces** and **60 symbols** in four styles.
 - **Nine languages**: Portuguese, English, Spanish, French, German, Italian, Russian, Japanese and
   Simplified Chinese.
@@ -91,6 +92,10 @@ The layout also adapts to small windows and touch screens.
 - **Copies.** Mizu writes one copy a day to `Mizu` in your documents folder, when something
   changed, and keeps the last 14.
   Before restoring one, it shows what would change.
+- **Two devices, if you want.** Mizu can join the records and the look of your phone and computer
+  through a folder that [Syncthing](https://syncthing.net) keeps equal on both. It is off at
+  first, and Mizu does not have to be open on both at once. Changes made apart are joined: logs of
+  the same habit add up, and a day written on both keeps the two texts.
 - **Works with other tools.** The optional Markdown folder has one read-only note per day for
   Obsidian, scripts or agents. They can ask for changes in the inbox file, `Entrada.md`:
 
@@ -105,8 +110,16 @@ its code. Mizu applies the requests while it is open, and they can be undone.
 
 ## Install
 
-There are no published downloads yet, so build the package from source. Linux is the platform in
-use today. Windows, macOS, Android and iOS are planned, and none of them has been tested.
+There are no published downloads yet, so build the app from source.
+
+| Platform      | State                                  |
+| ------------- | -------------------------------------- |
+| Linux         | In use, on Debian                      |
+| Android       | In use, on one phone. Needs Android 11 |
+| Windows       | Next, not tested yet                   |
+| macOS and iOS | Planned, not tested                    |
+
+### Linux
 
 You need [Node.js](https://nodejs.org) 20 or later, a recent stable
 [Rust](https://rustup.rs) and, on Debian or Ubuntu, these libraries:
@@ -126,15 +139,37 @@ sudo apt install ./src-tauri/target/release/bundle/deb/Mizu_0.1.0_amd64.deb
 
 Mizu then appears among your applications.
 
+### Android
+
+Besides Node.js and Rust, you need JDK 21 and the Android SDK with platform 37, build-tools 36.0.0
+and NDK 28.2.13676358. The `Makefile` looks for them in their usual places, and `JAVA_HOME`,
+`ANDROID_HOME` and `NDK_HOME` change that.
+
+Android only installs signed apps, so create a key once. Keep the file and its password: without
+them you cannot update the app you installed.
+
+```bash
+rustup target add aarch64-linux-android
+keytool -genkeypair -keystore ~/Android/mizu.jks -alias mizu -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Run `npm ci` in `app/` once, then build it and install it on a phone with USB debugging on:
+
+```bash
+make android
+adb install -r app/src-tauri/target/mizu.apk
+```
+
 ## Development
 
 Run `npm ci` in `app/` once. The other commands run from the root of the repository.
 
-| Command       | What it does                                                          |
-| ------------- | --------------------------------------------------------------------- |
-| `make dev`    | Opens the app and reloads it when a file changes                      |
-| `make check`  | Checks formatting and lint, runs the Rust and interface tests, builds |
-| `make bundle` | Creates the packages for Linux                                        |
+| Command        | What it does                                                          |
+| -------------- | --------------------------------------------------------------------- |
+| `make dev`     | Opens the app and reloads it when a file changes                      |
+| `make check`   | Checks formatting and lint, runs the Rust and interface tests, builds |
+| `make bundle`  | Creates the packages for Linux                                        |
+| `make android` | Creates the signed app for Android                                    |
 
 The interface tests need Google Chrome or another Chromium browser, set with `CHROME_PATH`.
 
@@ -144,7 +179,9 @@ app/
 │   ├── scripts/        screens, records, atmosphere, effects and languages
 │   ├── styles/         one stylesheet for each part, with shared tokens
 │   └── assets/         logo, fonts and symbols, all local
-├── src-tauri/src/      Rust: the database, its migrations and the Markdown folder
+├── src-tauri/
+│   ├── src/            Rust: the database, its migrations, the Markdown folder and sync
+│   └── gen/android/    the Android project
 └── tests/              the interface, tested in a real browser
 ```
 
