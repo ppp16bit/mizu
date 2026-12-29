@@ -32,8 +32,8 @@ nothing, a skipped task never piles up, and changing a goal never rewrites the d
 
 ### Habits that fill up
 
-Log pages, minutes, times or a simple yes. Each habit has its own goal and weekdays, and you can
-change, archive or resume it without losing its history.
+Log pages, hours, times or a simple yes, and write a note about each day. Each habit has its own goal
+and weekdays, and you can change, archive or resume it without losing its history.
 
 ![Five habits fill with water until each one reaches its goal](assets/readme/habits.svg)
 
@@ -69,7 +69,8 @@ Three layouts show the same records in different ways: **Panorama**, above, **Rh
   own picture.
 - **Your picture** can dissolve into the header, be repainted in a single ink or only lend its
   colors. Drag it into place, or use two fingers to zoom, and each layout keeps its own framing.
-  Dither, ASCII, halftone and scanlines are optional. It is processed on your device.
+  Six optional effects go from dither and ASCII to a drawing made with the names of your habits.
+  It is processed on your device.
 - **Seven typefaces** and **60 symbols** in four styles.
 - **Nine languages**: Portuguese, English, Spanish, French, German, Italian, Russian, Japanese and
   Simplified Chinese.
