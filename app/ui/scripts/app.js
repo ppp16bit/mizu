@@ -25,6 +25,7 @@ function render(previous = document.activeElement) {
   app.dataset.screen = `${concept}/${screenId}`;
   keepPhoto();
   fitLenses();
+  fitLetters();
   updateParticles();
   if (previous === null) {
     enterScreen();

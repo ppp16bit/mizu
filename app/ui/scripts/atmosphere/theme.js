@@ -29,6 +29,7 @@ const defaults = {
   focusY: 50,
   extent: 70,
   dissolve: 54,
+  textRoom: 100,
   brightness: 100,
   saturation: 100,
   blur: 8,
@@ -39,6 +40,7 @@ const defaults = {
   strength: 100,
   accent: "auto",
   particles: "snow",
+  titleStyle: "plain",
   iconStyle: "soft",
   iconColor: "auto",
   image: "",
@@ -47,7 +49,7 @@ const defaults = {
 };
 
 // The header has another shape in each layout, so each one keeps its own framing of the picture.
-const placeKeys = ["zoom", "x", "y", "focusX", "focusY"];
+const placeKeys = ["zoom", "x", "y", "focusX", "focusY", "textRoom"];
 
 function placeOf(settings) {
   return Object.fromEntries(placeKeys.map((key) => [key, settings[key]]));
@@ -62,7 +64,9 @@ function inRange(key, value) {
 
 // One look for the whole app. The picture and the Prism can also belong to each layout.
 const sharedSettings =
-  "theme paperTheme inkTheme accent typography glass particles iconStyle iconColor".split(" ");
+  "theme paperTheme inkTheme accent typography glass particles titleStyle iconStyle iconColor".split(
+    " ",
+  );
 
 function splitAppearance(settings) {
   const { true: shared, false: own } = Object.groupBy(Object.entries(settings), ([key]) =>
@@ -113,6 +117,15 @@ const accents = {
   green: { name: "Verde", hue: 145 },
   cyan: { name: "Ciano", hue: 188 },
   blue: { name: "Azul", hue: 214 },
+};
+
+// How Hoje writes its title, date or progress.
+const titleStyles = {
+  plain: "Simples",
+  glass: "Janela",
+  crystal: "Cristal",
+  water: "Água",
+  aurora: "Aurora",
 };
 
 const photoModes = {
@@ -235,6 +248,7 @@ function checkedAppearance(stored, shown, initial) {
     distribution: ["flow", "islands", "orbit"],
     effect: Object.keys(photoEffects),
     particles: Object.keys(particleKinds),
+    titleStyle: Object.keys(titleStyles),
     accent: ["auto", ...Object.keys(accents)],
     iconStyle: Object.keys(iconStyles),
   };
@@ -252,6 +266,8 @@ function checkedAppearance(stored, shown, initial) {
     }
   }
   for (const place of Object.values(saved.framing)) {
+    // Older versions always kept all of the room.
+    place.textRoom ??= initial.textRoom;
     if (!placeKeys.every((key) => inRange(key, place[key]))) {
       throw new Error("Invalid framing");
     }
@@ -393,6 +409,7 @@ function paintTheme(settings) {
   });
   document.body.dataset.theme = theme;
   document.body.dataset.typography = settings.typography;
+  document.body.dataset.title = settings.titleStyle;
   document.body.classList.toggle("solid", settings.glass === "opaque" || plainSurfaces.matches);
   document.body.classList.toggle("liquid", settings.glass === "liquid");
   document.querySelector('meta[name="theme-color"]').content = tokens.paper;

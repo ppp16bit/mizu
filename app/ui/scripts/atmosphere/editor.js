@@ -22,6 +22,17 @@ const panelNames = {
   extras: "Extras",
 };
 
+const panelIcons = {
+  frame: "crop",
+  focus: "focus",
+  color: "light",
+  effect: "texture",
+  picture: "picture",
+  tint: "drop",
+  prism: "discs",
+  extras: "spark",
+};
+
 const glassKinds = { liquid: "Líquido", frosted: "Fosco", opaque: "Opaco" };
 
 // Extras belong to the whole app, so every background offers them.
@@ -43,7 +54,7 @@ function shownBackground() {
 }
 
 function sliderPosition(value, min, max) {
-  return ((value - min) / (max - min)) * 100 + "%";
+  return (value - min) / (max - min);
 }
 
 function setSlider(input, value) {
@@ -60,7 +71,7 @@ function slider(key, title, unit = "%") {
   const value = draft[key];
   const shown = Math.round(value) + unit;
   const step = placeKeys.includes(key) ? "any" : 1;
-  return `<label class="range">${t(title)}
+  return `<label class="range"><span>${t(title)}</span>
     <output>${shown}</output>
     <input type="range" style="--at:${sliderPosition(value, min, max)}" name="${key}" min="${min}" max="${max}" data-unit="${unit}"
       step="${step}" aria-valuetext="${shown}" value="${value}"></label>`;
@@ -108,7 +119,8 @@ async function paintSamples() {
     return;
   }
   for (const canvas of samples) {
-    if (!canvas.isConnected) {
+    // The window may have closed, or shown other samples, while the picture was being read.
+    if (!canvas.clientWidth) {
       return;
     }
     const { value, dataset } = canvas.closest("button");
@@ -121,6 +133,8 @@ async function paintSamples() {
       y: 50,
       blur: 0,
       dissolve: 0,
+      textRoom: 100,
+      titleStyle: "plain",
       grain: 5,
       strength: 100,
     };
@@ -151,8 +165,9 @@ function prismControls() {
       ${slider("opacity", "Opacidade")}
       ${slider("glow", "Desfoque")}
       ${slider("count", "Formas", "")}
-      <label class="arrangement">${t("Distribuição")}
-        <select name="distribution">${options.join("")}</select>
+      <label class="arrangement">
+        <select name="distribution" aria-label="${t("Distribuição")}"
+          title="${t("Distribuição")}">${options.join("")}</select>
       </label>
     </div>
     <button type="button" role="switch" aria-checked="${draft.motion}" data-motion>
@@ -162,14 +177,19 @@ function prismControls() {
 
 function pictureInput(label) {
   return `<label class="file-select">
-    <input type="file" accept="${pictureTypes}">${icon("plus")} ${t(label)}</label>`;
+    <input type="file" accept="${pictureTypes}">${icon("picture")} ${t(label)}</label>`;
+}
+
+function toolButton(data, label, symbol) {
+  return `<button type="button" class="tool" ${data} title="${label}"
+    aria-label="${label}">${icon(symbol)}</button>`;
 }
 
 function pictureActions() {
   return `<div class="photo-actions">
       ${pictureInput("Trocar imagem")}
-      <button type="button" class="plain" data-remove>${t("Remover imagem")}</button>
-      <button type="button" class="plain" data-restore>${t("Redefinir ajustes")}</button>
+      ${toolButton("data-restore", t("Redefinir ajustes"), "reset")}
+      ${toolButton("data-remove", t("Remover imagem"), "trash")}
     </div>`;
 }
 
@@ -179,10 +199,11 @@ function frameControls() {
       ${slider("dissolve", "Dissolução")}
       ${slider("x", "Horizontal")}
       ${slider("y", "Vertical")}
+      ${draft.titleStyle === "glass" ? "" : slider("textRoom", "Espaço do texto")}
     </div>
     <div class="fits">
-      <button type="button" class="pill" data-fit="whole">${t("Foto inteira")}</button>
-      <button type="button" class="pill" data-fit="fill">${t("Preencher")}</button>
+      <button type="button" data-fit="whole">${icon("whole", 18)} ${t("Foto inteira")}</button>
+      <button type="button" data-fit="fill">${icon("fill", 18)} ${t("Preencher")}</button>
     </div>`;
 }
 
@@ -190,8 +211,8 @@ function focusControls() {
   return `<div class="ranges">
       ${slider("blur", "Desfoque", " px")}
       ${slider("extent", "Área nítida")}
-      ${slider("focusX", "Foco horizontal")}
-      ${slider("focusY", "Foco vertical")}
+      ${slider("focusX", "Horizontal")}
+      ${slider("focusY", "Vertical")}
     </div>`;
 }
 
@@ -230,6 +251,9 @@ function extraSample(key, value) {
   if (key === "glass") {
     return `<span class="pane ${value}"><i></i></span>`;
   }
+  if (key === "titleStyle") {
+    return `<b class="title-sample ${value}-title">${Number(today.slice(-2))}</b>`;
+  }
   if (value === "none") {
     return icon("close", 16);
   }
@@ -244,29 +268,24 @@ function extraSample(key, value) {
     preserveAspectRatio="xMidYMid slice">${dots.join("")}</svg>`;
 }
 
-function extraChoices(key, title, options, note) {
+function extraChoices(key, title, options, note = "") {
   const buttons = Object.entries(options).map(
     ([value, label]) => `<button type="button" data-choice="${key}" value="${value}"
       aria-pressed="${value === draft[key]}">
       <span class="miniature">${extraSample(key, value)}</span>${t(label)}</button>`,
   );
   return `<div role="group" aria-label="${title}"><h3>${title}</h3>
-    <div class="samples">${buttons.join("")}</div><p>${note}</p></div>`;
+    <div class="samples ${key === "titleStyle" ? "title-samples" : ""}">${buttons.join("")}</div>
+    ${note ? `<p>${note}</p>` : ""}</div>`;
 }
 
 function extraControls() {
   const particles = particlesAvailable()
-    ? extraChoices(
-        "particles",
-        t("Partículas"),
-        particleKinds,
-        t("Flutuam no fundo de Hoje e reagem ao mouse."),
-      )
+    ? extraChoices("particles", t("Partículas"), particleKinds)
     : "";
-  const clarity = bendsBackdrop
-    ? t("Transparência dos controles.")
-    : t("Neste sistema, o Líquido não distorce o fundo.");
-  return `<div class="extras">${particles}
+  const clarity = bendsBackdrop ? "" : t("Neste sistema, o Líquido não distorce o fundo.");
+  const title = extraChoices("titleStyle", t("Título de Hoje"), titleStyles);
+  return `<div class="extras">${title}${particles}
     ${extraChoices("glass", t("Vidro"), glassKinds, clarity)}</div>`;
 }
 
@@ -285,7 +304,8 @@ const panelControls = {
 function controlPanels() {
   const panels = shownPanels();
   const tabs = panels.map(
-    (name) => `<button type="button" data-panel="${name}">${t(panelNames[name])}</button>`,
+    (name) => `<button type="button" data-panel="${name}">
+      ${icon(panelIcons[name])}<span>${t(panelNames[name])}</span></button>`,
   );
   const stack = panels.map((name) => `<div data-controls="${name}">${panelControls[name]()}</div>`);
   return `<div class="photo-panels">${tabs.join("")}</div>
@@ -307,11 +327,10 @@ function showPanel() {
       : "Arraste a prévia para enquadrar.",
     focus: "Toque na prévia para escolher o foco.",
   };
-  let hint = t(hints[gesture] || "");
-  if (draft.source === "image" && draft.image && !draft.hues.length) {
-    hint = t("Imagem sem cor dominante. Paleta neutra.");
-  }
-  dialog.querySelector(".mode-note").textContent = `${t(backgrounds[shownBackground()])} ${hint}`;
+  const colorless = draft.source === "image" && draft.image && !draft.hues.length;
+  dialog.querySelector(".mode-note").textContent = colorless
+    ? t("Imagem sem cor dominante. Paleta neutra.")
+    : t(hints[gesture] ?? backgrounds[shownBackground()]);
   for (const panel of dialog.querySelectorAll("[data-controls]")) {
     panel.inert = panel.dataset.controls !== shownPanel;
   }
@@ -321,7 +340,7 @@ function showPanel() {
 }
 
 const framingKeys = [
-  ...["zoom", "x", "y", "focusX", "focusY", "extent", "dissolve", "blur"],
+  ...["zoom", "x", "y", "focusX", "focusY", "extent", "dissolve", "textRoom", "blur"],
   ...["brightness", "saturation", "visibility", "intensity"],
 ];
 
@@ -346,10 +365,10 @@ function withPicture(settings, { aspect, ...picture }) {
 const touches = new Map();
 let grab;
 
-// Measured in pixels of the canvas, like the framing.
-function canvasPoint({ canvas }, { x, y }) {
-  const bounds = canvas.getBoundingClientRect();
-  const density = canvas.width / bounds.width;
+// Measured in pixels of the canvas from the corner of the area, like the framing.
+function canvasPoint(photo, { x, y }) {
+  const bounds = photo.getBoundingClientRect();
+  const density = photo.area.width / bounds.width;
   return { x: (x - bounds.left) * density, y: (y - bounds.top) * density };
 }
 
@@ -362,18 +381,18 @@ function touchPoint(photo) {
   };
 }
 
-function partAt({ image, canvas }, place, point) {
-  const { x, y, width, height } = fitPhoto(image, place, canvas.width, canvas.height);
+function partAt({ image, area }, place, point) {
+  const { x, y, width, height } = fitPhoto(image, place, area.width, area.height);
   return { x: (point.x - x) / width, y: (point.y - y) / height };
 }
 
 // The place that shows this part of the picture at a point.
-function placeWith({ image, canvas }, part, point, zoom) {
+function placeWith({ image, area }, part, point, zoom) {
   const [least, most] = ranges.zoom;
   const place = { ...draft, zoom: Math.min(most, Math.max(least, zoom)) };
-  const { width, height, travel } = fitPhoto(image, place, canvas.width, canvas.height);
-  const x = point.x - part.x * width - (canvas.width - width) / 2;
-  const y = point.y - part.y * height - (canvas.height - height) / 2;
+  const { width, height, travel } = fitPhoto(image, place, area.width, area.height);
+  const x = point.x - part.x * width - (area.width - width) / 2;
+  const y = point.y - part.y * height - (area.height - height) / 2;
   const share = (distance, range) => Math.min(100, Math.max(0, 50 + (distance / range) * 100));
   return { zoom: place.zoom, x: share(x, travel.x), y: share(y, travel.y) };
 }
@@ -430,8 +449,8 @@ function movePicture(photo) {
   setPlace(placeWith(photo, grab.part, point, zoom));
 }
 
-function moveFocus({ canvas }) {
-  const bounds = canvas.getBoundingClientRect();
+function moveFocus(photo) {
+  const bounds = photo.getBoundingClientRect();
   const [{ x, y }] = touches.values();
   setPlace({
     focusX: ((x - bounds.left) / bounds.width) * 100,
@@ -511,8 +530,8 @@ dialog.addEventListener(
 
 // Centers the picture, whole or covering its area.
 function fitPicture(fit) {
-  const { image, canvas } = dialog.querySelector(".stage .photo");
-  const zoom = fit === "whole" ? wholeZoom(image, canvas.width, canvas.height) : 100;
+  const { image, area } = dialog.querySelector(".stage .photo");
+  const zoom = fit === "whole" ? wholeZoom(image, area.width, area.height) : 100;
   moveFraming({ zoom, x: 50, y: 50 });
 }
 
@@ -587,6 +606,8 @@ function previewDraft(moving = false) {
   }
   header.querySelector(".photo")?.update(settings, moving);
   previewParticles(dialog.querySelector(".particles"), settings);
+  fitLenses();
+  fitLetters();
   fitStage();
 }
 
@@ -600,6 +621,8 @@ function fitStage() {
   const width = document.documentElement.clientWidth;
   const fit = frame.clientWidth / width;
   stage.style.width = width + "px";
+  // A preview taller than the page would end before its own edge.
+  stage.style.minHeight = frame.clientHeight / fit + "px";
   const header = stage.querySelector(":is(.lake, .pond, .journal-head)");
   const { y } = pagePosition(header, stage);
   const hidden = y + header.offsetHeight + 20 - frame.clientHeight / fit;
@@ -638,7 +661,12 @@ dialog.addEventListener("click", (event) => {
     if (key === "background") {
       chooseBackground(button.value);
     } else {
+      const drawn = [draft.effect, button.value].map((name) => Object.hasOwn(subjectMarks, name));
       draft[key] = button.value;
+      // A weak strength suits the other effects, but would hide a drawing.
+      if (key === "effect" && drawn[1] && !drawn[0]) {
+        draft.strength = 100;
+      }
     }
     refreshControls();
     dialog

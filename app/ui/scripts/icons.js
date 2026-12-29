@@ -24,6 +24,20 @@ const symbols = {
   arrow: '<path d="M5 19 19 5m-12 0h12v12"/>',
   drop: '<path d="M12 2c-2 4-8 9-8 12a8 8 0 1 0 16 0c0-3-6-8-8-12Z"/><path d="M8 15q0 2 2 3"/>',
   tasks: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7 12 3 3 7-7"/>',
+  crop: '<path d="M7 2v12a3 3 0 0 0 3 3h12M2 7h12a3 3 0 0 1 3 3v12"/>',
+  focus:
+    '<circle cx="12" cy="12" r="3"/><path d="M3 8V6a3 3 0 0 1 3-3h2m8 0h2a3 3 0 0 1 3 3v2m0 8v2a3 3 0 0 1-3 3h-2m-8 0H6a3 3 0 0 1-3-3v-2"/>',
+  light:
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"/>',
+  texture:
+    '<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="3.4"/>',
+  spark:
+    '<path d="M10 4c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7Zm9 11v5m-2.5-2.5h5"/>',
+  discs: '<circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/>',
+  whole: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M4 5v14M20 5v14"/>',
+  fill: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h10M9 10l-2 2 2 2m6-4 2 2-2 2"/>',
+  reset: '<path d="M4 4v5h5M4.6 9A8 8 0 1 1 4 13"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 };
 

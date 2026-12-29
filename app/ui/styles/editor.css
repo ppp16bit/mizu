@@ -1,15 +1,15 @@
-/* Atmosfera: a miniature of Hoje on top, the choices below and fixed actions. */
+/* Atmosfera: Hoje itself beside the choices, or above them when the window is narrow. */
 dialog:has(.editor) {
-  width: min(760px, 100% - 20px);
+  width: min(1120px, 100% - 40px);
   /* One height for every mode and panel, so nothing moves under the pointer. */
-  height: min(796px, 100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+  height: min(720px, 100dvh - 40px - var(--safe-top) - var(--safe-bottom));
   max-height: none;
   overflow: hidden;
 }
 
 dialog[open]:has(.editor) {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 396px;
 }
 
 /* Solid, because the page behind also changes while the draft is edited. */
@@ -19,23 +19,33 @@ body[data-theme] dialog:has(.editor) {
   backdrop-filter: none;
 }
 
+.sheet:has(.editor),
+.editor,
+.parameters {
+  display: flex;
+  flex-direction: column;
+}
+
 .sheet:has(.editor) {
-  flex: 1;
   min-height: 0;
   overflow: hidden auto;
-  padding-block: 10px 6px;
+  padding: 14px 24px 12px;
+}
+
+.editor,
+.parameters {
+  flex: 1 0 auto;
 }
 
 .sheet:has(.editor) .section-title {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .atmosphere-preview {
   position: relative;
-  flex: none;
-  height: clamp(130px, 26dvh, 290px);
+  grid-row: 1 / 3;
   overflow: hidden;
-  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
 }
 
 .atmosphere-preview[data-gesture]:not([data-gesture=""]) {
@@ -51,11 +61,19 @@ body[data-theme] dialog:has(.editor) {
   cursor: grabbing;
 }
 
+.tool {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
 .stage {
   position: absolute;
   left: 0;
   top: 0;
-  min-height: 100dvh;
   isolation: isolate;
   overflow: hidden;
   background: var(--paper);
@@ -87,15 +105,15 @@ body[data-theme] dialog:has(.editor) {
 
 .samples.backgrounds {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 4px 3px 0;
+  padding: 3px 3px 0;
 }
 
 .samples button {
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   border-radius: 14px;
   color: var(--quiet);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .samples [aria-pressed="true"] {
@@ -125,37 +143,56 @@ body[data-theme] dialog:has(.editor) {
 }
 
 .sheet .mode-note {
-  margin: 8px 0 6px;
-  font-size: var(--small);
+  margin: 10px 0 12px;
+  font-size: 12px;
   text-align: center;
+  text-wrap: balance;
 }
 
 .photo-panels {
   display: flex;
-  gap: 24px;
-  border-bottom: 1px solid var(--line);
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--control);
 }
 
 .photo-panels button {
-  font-size: 14px;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 5px 0;
+  border-radius: 14px;
   color: var(--quiet);
-  border-bottom: 2px solid transparent;
+  font-size: 11px;
+}
+
+.photo-panels span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .photo-panels button[aria-pressed="true"] {
   font-weight: 650;
   color: var(--ink);
-  border-color: currentColor;
+  background: var(--panel);
+  box-shadow: 0 1px 4px #0000001f;
 }
 
 .panel-stack {
   display: grid;
-  margin-top: 6px;
+  margin-block: 14px;
 }
 
 .panel-stack > * {
   grid-area: 1 / 1;
   align-content: start;
+  min-width: 0;
 }
 
 .panel-stack > [inert] {
@@ -163,15 +200,8 @@ body[data-theme] dialog:has(.editor) {
 }
 
 .panel-stack .samples {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 3px;
-}
-
-.panel-stack .samples button {
-  gap: 3px;
-}
-
-.panel-stack .miniature {
-  height: 40px;
 }
 
 /* Without an effect its sliders only keep their space. */
@@ -180,20 +210,37 @@ body[data-theme] dialog:has(.editor) {
   visibility: hidden;
 }
 
+.panel-stack .samples + .ranges {
+  margin-top: 14px;
+}
+
+.fits {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fits button {
+  flex: 1 1 0;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 13px;
+}
+
 .photo-actions {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .photo-actions .file-select {
-  margin-right: auto;
+  flex: 1;
 }
 
-.photo-actions .plain {
-  padding: 0;
-  font-weight: 500;
+.photo-actions .tool {
+  border: 1px solid var(--line);
 }
 
 .no-picture {
@@ -250,9 +297,12 @@ label.file-select {
 }
 
 dialog > .apply-row {
-  flex: none;
-  padding: 10px 26px 16px;
+  padding: 12px 24px 16px;
   border-top: 1px solid var(--line);
+}
+
+dialog > .apply-row > * {
+  flex: 1;
 }
 
 .apply-row .primary {
@@ -272,7 +322,7 @@ dialog > .apply-row {
 
 .palettes button {
   border-radius: 24px;
-  padding: 0 12px 0 16px;
+  padding: 0 4px 0 9px;
   flex: 1;
 }
 
@@ -290,100 +340,106 @@ dialog > .apply-row {
 
 .ranges {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px 24px;
-  margin: 7px 0;
-}
-
-label.range {
-  font-size: 13px;
-}
-
-.range output {
-  float: right;
-  font-size: 12px;
-  color: var(--quiet);
-}
-
-.range input {
-  display: block;
-  min-height: 36px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  --track: linear-gradient(to right, var(--indicator) var(--at), var(--line) var(--at));
-}
-
-.range input::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 6px;
-  background: var(--track);
-}
-
-.range input::-moz-range-track {
-  height: 6px;
-  border-radius: 6px;
-  background: var(--track);
-}
-
-.range input::-webkit-slider-thumb {
-  appearance: none;
-  box-sizing: border-box;
-  width: 28px;
-  height: 20px;
-  margin-top: -7px;
-  border: 0;
-  border-radius: 12px;
-  background: white;
-  box-shadow:
-    0 0 0 1px #0000001f,
-    0 2px 6px #0003;
-}
-
-.range input::-moz-range-thumb {
-  appearance: none;
-  box-sizing: border-box;
-  width: 28px;
-  height: 20px;
-  border: 0;
-  border-radius: 12px;
-  background: white;
-  box-shadow:
-    0 0 0 1px #0000001f,
-    0 2px 6px #0003;
+  gap: 8px;
 }
 
 .prism-ranges {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.fits {
-  display: flex;
-  gap: 8px;
-  margin-block: 4px 10px;
+/* The whole bar is the slider, with its name and value written over it. */
+label.range {
+  display: grid;
+  grid-template: 44px / 1fr auto;
+  align-items: center;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--control);
+  font-size: 13px;
 }
 
-.arrangement {
+.range :is(span, output) {
+  grid-area: 1 / 1;
+  z-index: 1;
+  min-width: 0;
+  padding-inline: 14px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  pointer-events: none;
+}
+
+.range output {
+  grid-column: 2;
+  padding-left: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.range input {
+  --thumb: 16px;
+  grid-area: 1 / 1 / 2 / 3;
+  appearance: none;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--indicator) 46%, transparent)
+      calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at)),
+    transparent 0
+  );
+  cursor: ew-resize;
+}
+
+.range:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.range input:focus-visible {
+  outline: none;
+}
+
+.range input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+
+/* The end of the fill is the mark. A line there would cross the names. */
+.range input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: 100%;
+}
+
+.range input::-moz-range-thumb {
+  width: var(--thumb);
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+label.arrangement {
+  margin: 0;
   font-size: 13px;
 }
 
 .arrangement select {
-  min-height: 40px;
-  margin-top: 4px;
+  min-height: 44px;
+  margin: 0;
 }
 
 #picker {
   width: min(488px, 100% - 20px);
 }
 
-/* Particles and glass, side by side when there is room. */
 .extras {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 10px 32px;
-  padding-block: 4px 14px;
+  gap: 14px;
 }
 
 .extras h3 {
@@ -397,7 +453,7 @@ label.range {
   font-size: 12px;
 }
 
-.extras .samples {
+.panel-stack .extras .samples {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -445,32 +501,105 @@ label.range {
   z-index: -2;
 }
 
-@media (max-width: 660px) {
+/* Above the choices, the preview takes the space they leave. */
+@media (max-width: 900px) {
+  dialog:has(.editor) {
+    width: min(620px, 100% - 40px);
+    height: min(860px, 100dvh - 40px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  dialog[open]:has(.editor) {
+    grid-template: minmax(150px, 38fr) minmax(0, 62fr) auto / minmax(0, 1fr);
+  }
+
   .atmosphere-preview {
-    height: clamp(120px, 27dvh, 220px);
+    grid-row: auto;
+    border-right: 0;
+  }
+
+  /* Hoje goes on below, so it dissolves into the choices instead of being cut. */
+  .atmosphere-preview::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 44px;
+    background: linear-gradient(transparent, var(--panel));
+    pointer-events: none;
+  }
+
+  .ranges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .range:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On a phone the editor is the screen, so the preview shows Hoje at its real size. */
+@media (max-width: 660px) {
+  dialog:has(.editor) {
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  dialog[open]:has(.editor) {
+    grid-template-rows: minmax(150px, 36fr) minmax(0, 64fr) auto;
   }
 
   .sheet:has(.editor) {
-    padding-inline: 16px;
+    padding: 8px 16px 10px;
+  }
+
+  .sheet:has(.editor) .section-title {
+    margin-bottom: 4px;
   }
 
   dialog > .apply-row {
-    padding: 8px 16px 12px;
+    padding: 10px 16px calc(10px + var(--safe-bottom));
   }
 
   .samples,
   .samples.backgrounds {
-    gap: 7px;
+    gap: 8px;
   }
 
   .samples button {
-    gap: 5px;
+    gap: 4px;
     font-size: 11px;
   }
 
-  .miniature {
+  .miniature,
+  .extras .miniature {
     height: 42px;
-    border-radius: 11px;
+    border-radius: 12px;
+  }
+
+  /* Three rows of choices take the height of the other panels. */
+  .extras {
+    gap: 10px;
+  }
+
+  .extras h3 {
+    margin-bottom: 4px;
+  }
+
+  .panel-stack .extras .miniature {
+    height: 34px;
+  }
+
+  .extras .title-sample {
+    font-size: 23px;
+  }
+
+  /* The tallest panel must not push the actions of the others out of sight. */
+  .panel-stack > [data-controls="extras"][inert] {
+    display: none;
   }
 
   .miniature .color-sample i {
@@ -478,50 +607,20 @@ label.range {
     height: 12px;
   }
 
-  .prism-ranges {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .sheet .mode-note {
-    min-height: 3em;
+    margin-block: 6px 8px;
   }
 
-  .photo-panels {
-    gap: 14px;
-    overflow: auto hidden;
-    scrollbar-width: none;
+  .panel-stack {
+    margin-block: 10px;
   }
 
-  .photo-panels button {
-    flex: 1 0 auto;
-  }
-
-  .photo-panels button,
-  .range output,
   label.range,
-  .arrangement {
+  label.arrangement {
     font-size: 12px;
   }
 
-  .ranges {
-    gap: 4px 16px;
-  }
-
-  .photo-actions {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 12px;
-  }
-
-  .photo-actions .file-select {
-    flex: 1 0 100%;
-  }
-
-  .photo-actions .plain {
-    font-size: 12px;
-  }
-
-  .palettes button {
-    padding: 0 4px 0 9px;
+  .range :is(span, output) {
+    padding-inline: 15px;
   }
 }

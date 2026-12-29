@@ -18,6 +18,37 @@ main .photo {
 
 .photo canvas {
   display: block;
-  width: 100%;
   height: 100%;
+}
+
+/* The less room the picture leaves to the text, the stronger the halo that keeps it readable. */
+:is(.lake, .pond, .journal-head):has(> .photo) {
+  --plain-quiet: var(--quiet);
+  --plain-ink: var(--ink);
+  --strongest: black;
+  --glow: color-mix(in srgb, var(--paper) var(--halo), transparent);
+}
+
+[data-theme="ink"] :is(.lake, .pond, .journal-head) {
+  --strongest: white;
+}
+
+:has(> .photo) > :is(.greeting, h1) {
+  /* Some themes write in a soft gray, too soft over a picture. */
+  --ink: color-mix(in srgb, var(--strongest) calc(var(--halo) * 0.5), var(--plain-ink));
+  --quiet: color-mix(in srgb, var(--ink) var(--halo), var(--plain-quiet));
+  color: var(--ink);
+  text-shadow:
+    0 0 1px var(--glow),
+    0 0 2px var(--glow),
+    0 0 4px var(--glow),
+    0 0 4px var(--glow),
+    0 0 9px var(--glow),
+    0 0 18px var(--glow);
+}
+
+:has(> .photo) > .greeting .trail {
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px var(--glow);
+  background: var(--glow);
 }

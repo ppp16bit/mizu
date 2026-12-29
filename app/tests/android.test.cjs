@@ -93,9 +93,16 @@ describe("android", { concurrency: 3 }, () => {
       const liquid = () => page.evaluate(() => document.body.classList.contains("liquid"));
       assert.equal(await page.evaluate(() => appearance.glass), "frosted");
       assert.equal(await liquid(), false);
+      // Building the lens of a glass that is not in use would only delay the form.
+      const lenses = page.locator("[data-lens]");
+      await page.locator("[data-action=new]").click();
+      await page.locator("dialog [data-action=add-task]").click();
+      assert.equal(await lenses.count(), 0);
+      await back(page);
       await page.evaluate(() => saveAppearance({ glass: "liquid" }));
       await page.reload();
       await page.locator("h1").waitFor();
       assert.equal(await liquid(), true);
+      assert.notEqual(await lenses.count(), 0);
     }));
 });

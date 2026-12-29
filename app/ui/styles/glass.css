@@ -17,7 +17,8 @@
   --rim-soft: #ffffff14;
 }
 /* Light enters at the top left and leaves through the opposite rim. */
-.glass::after {
+.glass::after,
+[data-title="glass"]:not(.solid) .plate::after {
   content: "";
   position: absolute;
   inset: 0;

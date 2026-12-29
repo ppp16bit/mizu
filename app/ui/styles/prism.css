@@ -289,6 +289,8 @@ main .prism {
   position: fixed;
   inset: 0;
   pointer-events: none;
+  /* A dense screen enlarges each pixel, and keeps it crisp. */
+  image-rendering: pixelated;
   /* Below the picture, which sits at -1. */
   z-index: -2;
 }

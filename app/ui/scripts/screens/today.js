@@ -1,9 +1,9 @@
 function lakeDashboard() {
-  const { total, done } = homeSummary();
+  const { total, done, percent } = homeSummary();
   return `<div class="lake">
     ${scene()}
-    <div class="greeting">
-      <h1>${t("Hoje")}</h1>
+    <div class="greeting plate">
+      <h1 class="headline" style="--level:${percent}">${t("Hoje")}</h1>
       <p>${longDate(today)}</p>
       <a class="daily-score" href="#lago/progresso">
         ${dayTrail(done, total)}
@@ -23,10 +23,10 @@ function tideDashboard() {
   const { total, done, percent } = homeSummary();
   return `<div class="pond">
       ${scene()}
-      <div class="greeting">
+      <div class="greeting plate">
         <h1>${t("Hoje")}</h1>
         <p>${longDate(today)}</p>
-        <strong>${percent}<small>%</small></strong>
+        <strong class="headline" style="--level:${percent}">${percent}<small>%</small></strong>
         ${dayTrail(done, total)}
         <span class="score">${t("{done} de {total}", { done, total })} ${t("atividades")}</span>
       </div>
@@ -66,7 +66,7 @@ function weekTide() {
 
 function journalDashboard() {
   return `<div class="journal-head">
-      <h1><b>${today.slice(-2)}</b><span>${dateText(today, { weekday: "long" })}
+      <h1 class="plate"><b class="headline" style="--level:${homeSummary().percent}">${today.slice(-2)}</b><span>${dateText(today, { weekday: "long" })}
         <small>${monthLabel(today)}</small></span></h1>
       ${scene()}
     </div>

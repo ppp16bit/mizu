@@ -1,9 +1,11 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const {
+  adjust,
   openAtmosphere,
   openSettings,
   openToday,
+  painted,
   pngFile,
   reload,
   squarePicture,
@@ -15,21 +17,6 @@ const storageKey = "mizu.appearance.lago";
 async function rendered(page, selector) {
   await page.waitForFunction((selector) => document.querySelector(selector)?.travel, selector);
   return page.locator(selector + " canvas");
-}
-
-// Changes are painted on the next frame.
-function painted(page) {
-  return page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
-}
-
-async function adjust(page, key, value) {
-  await page.locator(`[name="${key}"]`).evaluate((slider, value) => {
-    slider.value = value;
-    slider.dispatchEvent(new Event("input", { bubbles: true }));
-    slider.dispatchEvent(new Event("change", { bubbles: true }));
-  }, value);
 }
 
 async function checkEditor(page) {
@@ -237,15 +224,15 @@ async function checkPortrait(page) {
   // Faces on tall covers sit above the middle.
   assert.equal(await page.inputValue("[name=y]"), "62");
   const framed = () =>
-    page.locator(".stage .horizon").evaluate(({ image, canvas }) => {
-      const { x, y, width, height } = fitPhoto(image, draft, canvas.width, canvas.height);
+    page.locator(".stage .horizon").evaluate(({ image, area }) => {
+      const { x, y, width, height } = fitPhoto(image, draft, area.width, area.height);
       return {
         x,
         y,
         width,
         height,
-        right: canvas.width - x - width,
-        bottom: canvas.height - y - height,
+        right: area.width - x - width,
+        bottom: area.height - y - height,
       };
     });
   const filled = await framed();
@@ -263,9 +250,11 @@ async function checkPortrait(page) {
   await adjust(page, "x", 75);
   await adjust(page, "dissolve", 0);
   await painted(page);
-  const alpha = await page.locator(".stage .horizon").evaluate(({ image, canvas }) => {
-    const { x, y, width, height } = fitPhoto(image, draft, canvas.width, canvas.height);
-    const at = (x) => canvas.getContext("2d").getImageData(x, y + height / 2, 1, 1).data[3];
+  const alpha = await page.locator(".stage .horizon").evaluate(({ image, canvas, area }) => {
+    const { x, y, width, height } = fitPhoto(image, draft, area.width, area.height);
+    const margin = canvas.width - area.width;
+    const at = (x) =>
+      canvas.getContext("2d").getImageData(margin + x, y + height / 2, 1, 1).data[3];
     return [at(x + width + 2), at(x + width - 2), at(x + width * 0.6)];
   });
   assert.equal(alpha[0], 0);
@@ -341,8 +330,8 @@ async function checkFingers(page) {
     page.locator(".stage .photo").evaluate(
       (photo, [x, y]) => {
         const bounds = photo.getBoundingClientRect();
-        const density = photo.canvas.width / bounds.width;
-        const framed = fitPhoto(photo.image, draft, photo.canvas.width, photo.canvas.height);
+        const density = photo.area.width / bounds.width;
+        const framed = fitPhoto(photo.image, draft, photo.area.width, photo.area.height);
         return [
           ((x - bounds.left) * density - framed.x) / framed.width,
           ((y - bounds.top) * density - framed.y) / framed.height,
@@ -464,12 +453,12 @@ async function checkEffects(page) {
   await page.locator("dialog input[type=file]").setInputFiles(await squarePicture(page));
   await page.locator("[data-apply]").click();
   const seen = new Set([await scene()]);
-  for (const effect of ["dither", "ascii", "halftone", "scanlines"]) {
+  for (const effect of ["dither", "ascii", "halftone", "scanlines", "dots", "words"]) {
     await choose(effect);
     await page.locator("[data-apply]").click();
     seen.add(await scene());
   }
-  assert.equal(seen.size, 5);
+  assert.equal(seen.size, 7);
   const before = await scene();
   await choose("scanlines");
   await adjust(page, "grain", 14);
@@ -647,7 +636,12 @@ describe("personal images", { concurrency: 2 }, () => {
   }
   it("frames the picture with the fingers", () =>
     withExamples(
-      { viewport: { width: 384, height: 800 }, hasTouch: true, reducedMotion: "reduce" },
+      {
+        deviceScaleFactor: 2,
+        viewport: { width: 384, height: 800 },
+        hasTouch: true,
+        reducedMotion: "reduce",
+      },
       checkFingers,
     ));
   it("keeps the framing in a large window", () =>

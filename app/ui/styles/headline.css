@@ -1,0 +1,270 @@
+/* Título de Hoje: the date or the progress over the picture, plain or in one of four styles. */
+@property --level {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --drift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --flow {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+/* On paper the pastels need more ink to be read. */
+body {
+  --depth: 46%;
+  --clarity: 78%;
+}
+
+[data-theme="ink"] {
+  --depth: 8%;
+  --clarity: 58%;
+}
+
+/* The letters are a window to what moves behind them. */
+:is([data-title="water"], [data-title="aurora"]) .headline,
+.title-sample:is(.water-title, .aurora-title) {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  /* A text shadow would cover the letters. */
+  text-shadow: none;
+}
+
+:is([data-title="water"], [data-title="aurora"]) :has(> .photo) > :is(.greeting, h1) .headline {
+  filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 5px var(--glow));
+}
+
+/* Two rows of waves on the level of the day. */
+[data-title="water"] .headline,
+.water-title {
+  --surface: calc(14% + var(--level) * 0.72%);
+  --sea: color-mix(in srgb, var(--indicator) 74%, var(--tint-0));
+  --back: color-mix(in srgb, var(--sea) 55%, var(--ink));
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(50% 100% at 50% 100%, var(--sea) 96%, transparent),
+    linear-gradient(var(--sea) 0 0),
+    radial-gradient(50% 100% at 50% 100%, var(--back) 96%, transparent);
+  background-size:
+    0.42em 0.09em,
+    100% var(--surface),
+    0.56em 0.16em;
+  background-position:
+    left var(--drift) bottom var(--surface),
+    left bottom,
+    left calc(var(--drift) * -0.6) bottom var(--surface);
+  background-repeat: repeat-x;
+}
+
+[data-title="aurora"] .headline,
+.aurora-title {
+  --mist: color-mix(in srgb, var(--ink) var(--depth), var(--tint-1));
+  --light: color-mix(in srgb, var(--ink) var(--depth), var(--tint-2));
+  background-image: linear-gradient(
+    105deg,
+    var(--ink),
+    var(--mist) 22%,
+    var(--indicator) 40%,
+    var(--light) 58%,
+    var(--ink) 78%
+  );
+  background-size: 240% 100%;
+  background-position: calc(20% + var(--flow)) 0;
+}
+
+/* Glass in the shape of the letters. One layer bends the picture and another is the light. */
+[data-title="crystal"]:not(.solid) .headline {
+  position: relative;
+  color: transparent;
+  text-shadow: none;
+}
+
+[data-title="crystal"]:not(.solid) .headline::before,
+[data-title="crystal"]:not(.solid) .headline::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  pointer-events: none;
+}
+
+[data-title="crystal"]:not(.solid) .headline::before {
+  background:
+    linear-gradient(105deg, transparent 42%, #ffffffd9 50%, transparent 58%)
+      calc(100% - var(--flow)) 0 / 300% 100%,
+    color-mix(in srgb, var(--ink) var(--clarity), transparent);
+  backdrop-filter: var(--letters-lens, none);
+  mask: var(--letters) 0 0 / 100% 100%;
+}
+
+[data-title="crystal"]:not(.solid) .headline::after {
+  background: var(--letters-light) 0 0 / 100% 100%;
+}
+
+/* A plate that floats over the picture, larger than the text without moving it far. */
+[data-title="glass"] .plate {
+  --rim: #ffffffd9;
+  --rim-soft: #ffffff2e;
+  --quiet: color-mix(in srgb, var(--ink) 78%, var(--panel));
+  position: relative;
+  margin-left: -8px;
+  padding: 14px 20px 16px 18px;
+  overflow: clip;
+  border-radius: 26px;
+  background-color: var(--panel);
+  box-shadow: var(--float);
+}
+
+[data-title="glass"][data-theme="ink"] .plate {
+  --rim: #ffffff8c;
+  --rim-soft: #ffffff14;
+}
+
+[data-title="glass"]:not(.solid) .plate {
+  background-color: color-mix(in srgb, var(--panel) 34%, transparent);
+  backdrop-filter: var(--lens-filter, blur(9px) saturate(170%));
+  box-shadow:
+    inset 0 0 26px 2px color-mix(in srgb, var(--panel) 52%, transparent),
+    inset 0 -6px 12px -8px color-mix(in srgb, var(--ink) 24%, transparent),
+    var(--float);
+}
+
+[data-title="glass"] .lake {
+  min-height: 194px;
+}
+
+[data-title="glass"] .journal-head {
+  min-height: 168px;
+}
+
+[data-title="glass"] .pond {
+  min-height: 244px;
+}
+
+/* The light that crosses the plate. It rests outside. */
+[data-title="glass"]:not(.solid) .plate::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 46%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    var(--rim-soft) 40%,
+    var(--rim) 52%,
+    transparent
+  );
+  opacity: 0.5;
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-title="water"] .enter .headline {
+    animation:
+      fill-title 1500ms 120ms cubic-bezier(0.25, 0.9, 0.3, 1) backwards,
+      drift-title 4200ms cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+
+  [data-title="aurora"] .enter .headline {
+    animation: flow-title 3600ms cubic-bezier(0.3, 0.5, 0.3, 1);
+  }
+
+  [data-title="crystal"] .enter .headline {
+    animation: cross-title 1700ms 380ms cubic-bezier(0.4, 0.1, 0.3, 1);
+  }
+
+  [data-title="glass"]:not(.solid) .enter .plate::before {
+    animation: cross-plate 1500ms 420ms cubic-bezier(0.4, 0.1, 0.3, 1);
+  }
+
+  @media (hover: hover) {
+    [data-title="water"] :is(.greeting, h1):hover .headline {
+      animation: drift-title 4200ms cubic-bezier(0.2, 0.6, 0.3, 1);
+    }
+
+    [data-title="aurora"] :is(.greeting, h1):hover .headline {
+      animation: flow-title 3600ms cubic-bezier(0.3, 0.5, 0.3, 1);
+    }
+
+    [data-title="crystal"] :is(.greeting, h1):hover .headline {
+      animation: cross-title 1700ms cubic-bezier(0.4, 0.1, 0.3, 1);
+    }
+
+    [data-title="glass"]:not(.solid) .plate:hover::before {
+      animation: cross-plate 1500ms cubic-bezier(0.4, 0.1, 0.3, 1);
+    }
+  }
+}
+
+@keyframes fill-title {
+  from {
+    --level: 0;
+  }
+}
+
+@keyframes drift-title {
+  from {
+    --drift: -150px;
+  }
+}
+
+@keyframes flow-title {
+  from {
+    --flow: 170%;
+  }
+}
+
+@keyframes cross-title {
+  to {
+    --flow: 100%;
+  }
+}
+
+@keyframes cross-plate {
+  to {
+    transform: translateX(330%);
+  }
+}
+
+.title-sample {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+}
+
+.title-sample.water-title {
+  --level: 52;
+}
+
+.title-sample.glass-title {
+  padding: 3px 13px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 40%, transparent);
+  box-shadow:
+    inset 0 0 0 1px #ffffff8c,
+    0 3px 9px #0000001f;
+}
+
+.title-sample.crystal-title {
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
+  -webkit-text-stroke: 0.8px #ffffffe6;
+}
+
+.miniature:is(:has(.glass-title), :has(.crystal-title)) {
+  background:
+    radial-gradient(circle at 26% 34%, var(--tint-1) 0 15px, transparent 16px),
+    radial-gradient(circle at 74% 66%, var(--tint-2) 0 17px, transparent 18px), var(--tint-0);
+}
+
+.panel-stack .extras .samples.title-samples {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}

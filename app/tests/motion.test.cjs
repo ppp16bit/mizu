@@ -344,25 +344,17 @@ async function checkModeCards(page) {
 
 async function checkParticles(page) {
   const hidden = () => page.locator("#particles").evaluate((canvas) => canvas.hidden);
-  if (page.viewportSize().width <= 760) {
-    assert.equal(await hidden(), true);
-    await openAtmosphere(page);
-    await page.locator("[data-panel=extras]").click();
-    assert.equal(await page.locator("[data-choice=particles]").count(), 0);
-    assert.equal(await page.locator("[data-choice=glass]").count(), 3);
-    return;
-  }
   assert.equal(await hidden(), false);
   await page.mouse.move(600, 700);
   // The cursor pushes a particle beside it away. The same one ignores a distant cursor.
   const [near, far] = await page.evaluate(() => {
     const push = (x) => {
       Object.assign(breeze, { x, y: 400, pushX: 0, pushY: 0 });
-      const flake = { x: 420, y: 400, speedX: 0, speedY: 0, depth: 0.5, phase: 0 };
+      const flake = { x: 220, y: 400, speedX: 0, speedY: 0, depth: 0.5, phase: 0 };
       moveFlake(flake, 1, 0);
-      return flake.x - 420;
+      return flake.x - 220;
     };
-    return [push(400), push(900)];
+    return [push(200), push(700)];
   });
   assert.ok(near > 0.1);
   assert.equal(far, 0);
@@ -416,7 +408,66 @@ async function checkParticles(page) {
   assert.equal(await hidden(), true);
 }
 
+// A finger parts them where it lands, and nothing stays pushed when it leaves.
+async function checkTouchedParticles(page) {
+  assert.equal(await page.locator("#particles").isVisible(), true);
+  await page.evaluate(() => (breeze.at = performance.now() - patience));
+  await page.waitForFunction(() => flakeFrame === 0);
+  const [landed, left] = await page.evaluate(() => {
+    const touch = (type, x, y) =>
+      document
+        .querySelector("#main")
+        .dispatchEvent(
+          new PointerEvent(type, { clientX: x, clientY: y, pointerType: "touch", bubbles: true }),
+        );
+    touch("pointerdown", 180, 500);
+    const landed = { ...breeze, moving: flakeFrame !== 0 };
+    document.documentElement.dispatchEvent(new PointerEvent("pointerleave"));
+    return [landed, { ...breeze }];
+  });
+  assert.deepEqual([landed.x, landed.y, landed.pushX, landed.pushY], [180, 500, 0, 0]);
+  assert.equal(landed.moving, true, "A touch wakes them");
+  assert.ok(left.x < 0 && left.y < 0);
+  // The keyboard takes half of the window and gives it back.
+  const places = () => page.evaluate(() => flakes.map(({ phase }) => phase));
+  const before = await places();
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.waitForFunction(() => innerHeight === 420);
+  await page.setViewportSize({ width: 360, height: 820 });
+  await page.waitForFunction(() => innerHeight === 820);
+  assert.deepEqual(await places(), before);
+}
+
+// With reduced motion there is nothing to choose.
+async function checkCalmParticles(page) {
+  assert.equal(await page.locator("#particles").isVisible(), false);
+  await openAtmosphere(page);
+  await page.locator("[data-panel=extras]").click();
+  assert.equal(await page.locator("[data-choice=particles]").count(), 0);
+  assert.equal(await page.locator("[data-choice=glass]").count(), 3);
+}
+
 describe("glass and motion", { concurrency: 2 }, () => {
+  it("waits for the first screen when the window gains focus early", () =>
+    withExamples(
+      {
+        prepare: (page) =>
+          page.addInitScript(() => {
+            document.addEventListener("readystatechange", () => {
+              const last = document.querySelector('script[src$="effects/particles.js"]');
+              last?.addEventListener("load", () => window.dispatchEvent(new Event("focus")));
+            });
+          }),
+      },
+      async (page) => assert.equal(await page.locator("#particles").isVisible(), true),
+    ));
+  it("parts the particles around a finger", () =>
+    withExamples(
+      { viewport: { width: 360, height: 820 }, hasTouch: true, isMobile: true },
+      checkTouchedParticles,
+    ));
+  it("has no particles with reduced motion", () =>
+    withExamples({ reducedMotion: "reduce" }, checkCalmParticles));
   for (const width of [360, 1280]) {
     const run = (name, check, options = {}) =>
       it(`${name} at ${width}px`, () =>

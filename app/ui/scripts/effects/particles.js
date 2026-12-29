@@ -1,10 +1,9 @@
-// Snow or stars behind Hoje on the desktop. Nearby ones react to the mouse.
+// Snow or stars behind Hoje. Nearby ones react to the mouse or the finger.
 const particleKinds = { none: "Nenhuma", snow: "Neve", stars: "Estrelas" };
-const roomy = matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)");
 const sky = document.querySelector("#particles");
 const reach = 150;
-// Without the mouse, the motion settles so an idle window costs nothing.
-const patience = 30000;
+// Without the mouse, the motion settles so an idle window costs nothing. A phone saves its battery.
+const patience = matchMedia("(hover: hover)").matches ? 30000 : 12000;
 
 const breeze = { x: -reach, y: -reach, pushX: 0, pushY: 0, at: 0 };
 let flakes = [];
@@ -15,7 +14,9 @@ let skyTop = 0;
 function scatterFlakes() {
   sky.width = innerWidth;
   sky.height = innerHeight;
-  const amount = Math.min(900, Math.round((innerWidth * innerHeight) / 2300));
+  // The cards of a phone cover most of them.
+  const room = innerWidth <= 760 ? 1100 : 2300;
+  const amount = Math.min(900, Math.round((innerWidth * innerHeight) / room));
   flakes = Array.from({ length: amount }, () => ({
     x: Math.random() * innerWidth,
     y: Math.random() * innerHeight,
@@ -95,7 +96,7 @@ function particlesHeld() {
 }
 
 function particlesAvailable() {
-  return roomy.matches && !calm.matches;
+  return !calm.matches;
 }
 
 // The canvas stays in the window and its particles move with the page, even while they are at rest.
@@ -113,8 +114,9 @@ function scrollFlakes() {
 
 // Follows the preference, the window and the open dialogs.
 function updateParticles() {
-  const shown =
-    particlesAvailable() && screenId === "hoje" && appearance && appearance.particles !== "none";
+  // The window can gain focus while the page loads, before there is a screen.
+  const onToday = app.dataset.screen?.endsWith("/hoje");
+  const shown = particlesAvailable() && onToday && appearance.particles !== "none";
   sky.hidden = !shown;
   if (!shown || particlesHeld()) {
     stopFlakes();
@@ -125,7 +127,8 @@ function updateParticles() {
   if (!shown) {
     return;
   }
-  if (sky.width !== innerWidth || sky.height !== innerHeight || !flakes.length) {
+  // The keyboard of a phone shortens the window for a while, which must not shuffle them.
+  if (sky.width !== innerWidth || sky.height < innerHeight || !flakes.length) {
     scatterFlakes();
   }
   sky.getContext("2d").fillStyle = flakeColor(appearance);
@@ -153,7 +156,12 @@ function previewParticles(canvas, settings) {
   drawFlakes(canvas, settings.particles);
 }
 
-window.addEventListener("pointermove", (event) => {
+function feelPointer(event) {
+  // A finger lands anywhere, without the wind of a way until there.
+  if (event.type === "pointerdown") {
+    breeze.x = event.clientX;
+    breeze.y = event.clientY;
+  }
   breeze.pushX = Math.max(-30, Math.min(30, event.clientX - breeze.x));
   breeze.pushY = Math.max(-30, Math.min(30, event.clientY - breeze.y));
   breeze.x = event.clientX;
@@ -162,7 +170,11 @@ window.addEventListener("pointermove", (event) => {
   if (!flakeFrame && !sky.hidden && !particlesHeld()) {
     updateParticles();
   }
-});
+}
+
+for (const type of ["pointerdown", "pointermove"]) {
+  window.addEventListener(type, feelPointer);
+}
 window.addEventListener("scroll", scrollFlakes, { passive: true });
 document.documentElement.addEventListener("pointerleave", () => {
   breeze.x = -reach;
@@ -172,9 +184,7 @@ for (const type of ["focus", "blur", "resize"]) {
   window.addEventListener(type, updateParticles);
 }
 document.addEventListener("visibilitychange", updateParticles);
-for (const query of [roomy, calm]) {
-  query.addEventListener("change", updateParticles);
-}
+calm.addEventListener("change", updateParticles);
 for (const element of document.querySelectorAll("dialog")) {
   element.addEventListener("close", updateParticles);
 }

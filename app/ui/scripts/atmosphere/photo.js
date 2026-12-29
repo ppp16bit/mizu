@@ -19,7 +19,9 @@ const widestFrame = 3;
 const textOverlap = 90;
 
 // The frame is relative to the header and reaches the top and right edges of the page, behind the
-// floating controls. "clear" marks where the text of the header ends, and "text" the area it covers.
+// floating controls. The picture covers it at first and can move past it, over the "margin" that is
+// left until the other edge of the page. "clear" marks where the text of the header ends, and "text"
+// the area it covers.
 function photoFrame(header) {
   const title = header.querySelector(":scope > :is(.greeting, h1)");
   const textEnd = title.offsetLeft + title.offsetWidth;
@@ -33,7 +35,7 @@ function photoFrame(header) {
   const start = Math.max(-x, textEnd - textOverlap);
   const left = Math.max(start, right - height * widestFrame);
   const clear = left === start ? textEnd - left : textOverlap;
-  return { left, top: -y, width: right - left, height, clear };
+  return { left, top: -y, width: right - left, height, margin: left + x, clear };
 }
 
 // Without a card to end behind, the picture stops above the first heading. It crosses the page and
@@ -42,34 +44,41 @@ function openFrame(title, { x, y, right, bottom }) {
   const height = y + bottom + 36;
   const left = Math.max(-x, right - height * widestFrame);
   const text = {
-    x: title.offsetLeft - left,
+    x: x + title.offsetLeft,
     y: y + title.offsetTop,
     width: title.offsetWidth,
     height: title.offsetHeight,
   };
-  // In a wide window the picture starts inside the page.
-  const inset = left > -x ? 180 : 0;
-  return { left, top: -y, width: right - left, height, text, inset };
+  return { left, top: -y, width: right - left, height, margin: left + x, text };
 }
 
-// Clears a soft oval behind the text, a little larger than it so the longest line stays readable.
-function clearText(context, text, edge, scale) {
-  const core = 0.8 - edge * 0.32;
+// Clears an oval behind the text, just large enough for the longest line. Its edge is long and soft
+// even without dissolution, or it would look like a hole in the picture. With less room it shrinks
+// and lets the picture through.
+function clearText(context, text, edge, room, scale) {
+  const core = 0.66 - edge * 0.18;
+  const size = (0.7 + room * 0.3) / core;
+  const strength = 1 - (1 - room) ** 2;
   context.save();
   context.scale(scale, scale);
-  context.translate(text.x, text.y + text.height / 2);
-  context.scale((text.width * 1.15) / core, (text.height * 0.9) / core);
+  context.translate(text.x, text.y + text.height * 0.6);
+  context.scale(text.width * 1.08 * size, text.height * 0.85 * size);
   const oval = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-  oval.addColorStop(core * 0.9, "black");
-  for (let step = 1; step <= 8; step++) {
-    const amount = step / 8;
-    const alpha = 1 - amount * amount * (3 - 2 * amount);
+  oval.addColorStop(core * 0.9, `rgba(0,0,0,${strength})`);
+  for (let step = 1; step <= 12; step++) {
+    const amount = step / 12;
+    const alpha = strength * (1 - amount ** 3 * (amount * (amount * 6 - 15) + 10));
     oval.addColorStop(core * 0.9 + (1 - core * 0.9) * amount, `rgba(0,0,0,${alpha})`);
   }
   context.globalCompositeOperation = "destination-out";
   context.fillStyle = oval;
   context.fillRect(-1, -1, 2, 2);
   context.restore();
+}
+
+// The plate of glass keeps the text readable by itself, and needs the picture to bend.
+function roomForText({ titleStyle, textRoom }) {
+  return titleStyle === "glass" ? 0 : textRoom;
 }
 
 // A picture, or the light copy of it that is a canvas.
@@ -113,12 +122,11 @@ function soften(context, x, y, radiusX, radiusY, core) {
 }
 
 // Fade one side with a smooth curve, from fully clear to fully visible.
-function dissolveSide(context, startX, startY, endX, endY, floor = 0) {
+function dissolveSide(context, startX, startY, endX, endY) {
   const mask = context.createLinearGradient(startX, startY, endX, endY);
   for (let step = 0; step <= 8; step++) {
     const amount = step / 8;
-    const alpha = floor + (1 - floor) * amount * amount * (3 - 2 * amount);
-    mask.addColorStop(amount, `rgba(0,0,0,${step ? alpha : 0})`);
+    mask.addColorStop(amount, `rgba(0,0,0,${amount * amount * (3 - 2 * amount)})`);
   }
   context.save();
   context.globalCompositeOperation = "destination-in";
@@ -136,11 +144,11 @@ function wholeZoom(image, width, height) {
 
 // The sides of the picture that stand inside the frame dissolve too. The fade grows with the
 // distance to the edge, so nothing changes at once while the picture moves.
-function dissolvePicture(context, { x, y, width, height }, edge) {
-  const longest = Math.min(width, height) * (0.08 + edge * 0.3);
-  const fade = (inset) => Math.min(longest, inset * 8);
+function dissolvePicture(context, { x, y, width, height }, edge, least = 0) {
+  const longest = Math.min(width, height) * (0.1 + edge * 0.5);
+  const fade = (inset, most = longest) => Math.min(most, inset * 8);
   const [right, bottom] = [x + width, y + height];
-  const [left, top] = [fade(x), fade(y)];
+  const [left, top] = [fade(x, Math.max(longest, least)), fade(y)];
   const [rightFade, bottomFade] = [
     fade(context.canvas.width - right),
     fade(context.canvas.height - bottom),
@@ -160,16 +168,22 @@ function dissolvePicture(context, { x, y, width, height }, edge) {
 }
 
 // Every mode shares the framing, a depth of field around the focus and the dissolving edges.
-function composePhoto(canvas, image, settings, scale, frame = { clear: 0 }) {
+function composePhoto(canvas, image, choices, scale, frame = { clear: 0 }) {
   const { width, height } = canvas;
+  const margin = (frame.margin ?? 0) * scale;
+  const area = { width: width - margin, height };
+  // The effects measure the focus in the whole canvas.
+  const focusX = margin + (area.width * choices.focusX) / 100;
+  const settings = { ...choices, focusX: (focusX / width) * 100 };
   const output = canvas.getContext("2d");
   output.imageSmoothingQuality = "high";
   output.clearRect(0, 0, width, height);
-  const rect = fitPhoto(image, settings, width, height);
+  const rect = fitPhoto(image, settings, area.width, height);
+  rect.x += margin;
   const extent = settings.extent / 100;
   const edge = settings.dissolve / 100;
+  const room = roomForText(settings) / 100;
   const blur = settings.blur * scale;
-  const focusX = (width * settings.focusX) / 100;
   const focusY = (height * settings.focusY) / 100;
   const layer = document.createElement("canvas");
   const context = layer.getContext("2d");
@@ -199,7 +213,14 @@ function composePhoto(canvas, image, settings, scale, frame = { clear: 0 }) {
     context.filter = "none";
     if (focus) {
       const radius = height * (0.3 + extent * 0.95) * focus;
-      soften(context, focusX, focusY, radius + width * extent * 0.34, radius, 0.2 + extent * 0.45);
+      soften(
+        context,
+        focusX,
+        focusY,
+        radius + area.width * extent * 0.34,
+        radius,
+        0.2 + extent * 0.45,
+      );
     }
     output.drawImage(layer, 0, 0, width, height);
   }
@@ -213,22 +234,25 @@ function composePhoto(canvas, image, settings, scale, frame = { clear: 0 }) {
   // Texture first, so it dissolves together with the picture.
   texturePicture(output, settings, scale);
   if (frame.text) {
-    clearText(output, frame.text, edge, scale);
-    dissolveSide(output, 0, height, 0, height * (0.8 - edge * 0.5));
-    if (frame.inset) {
-      dissolveSide(output, 0, 0, frame.inset * scale, 0);
+    if (room) {
+      clearText(output, frame.text, edge, room, scale);
     }
-    dissolvePicture(output, rect, edge);
-    return rect.travel;
+    dissolveSide(output, 0, height, 0, height * (0.9 - edge * 0.6));
+  } else {
+    // With less room the whole fade moves out of the page.
+    const clear = margin + frame.clear * scale;
+    const end = clear + Math.max(width - clear, 0) * (0.2 + edge * 0.6);
+    const start = Math.max(0, clear - (frame.card ? 12 : 60) * scale);
+    if (room) {
+      dissolveSide(output, start - end * (1 - room), 0, end * room, 0);
+    }
+    if (!frame.card) {
+      dissolveSide(output, 0, height, 0, height * (0.9 - edge * 0.76));
+    }
   }
-  const clear = frame.clear * scale;
-  const run = Math.max(width - clear, 0) * (0.2 + edge * 0.6);
-  dissolveSide(output, Math.max(0, clear - (frame.card ? 12 : 60) * scale), 0, clear + run, 0);
-  if (!frame.card) {
-    dissolveSide(output, 0, height, 0, height * (0.8 - edge * 0.66));
-  }
-  dissolvePicture(output, rect, edge);
-  return rect.travel;
+  // In a wide window the picture starts inside the page, so that side is always soft.
+  dissolvePicture(output, rect, edge, margin && Math.min(180 * scale, rect.width * 0.4));
+  return { travel: rect.travel, area };
 }
 
 function lightCopy(image) {
@@ -259,12 +283,13 @@ class AtmospherePhoto extends HTMLElement {
       this.requestPaint();
     };
     // WebKit announces a picture before it can be drawn, and the canvas would stay empty. The ASCII
-    // effect draws with this family even when the interface uses another one.
+    // effects draw with these families even when the interface uses another one.
     this.image.onload = () =>
-      Promise.all([this.image.decode(), document.fonts.load('700 16px "Source Code Pro"')]).then(
-        repaint,
-        repaint,
-      );
+      Promise.all([
+        this.image.decode(),
+        document.fonts.load('700 16px "Source Code Pro"'),
+        document.fonts.load('500 16px "Noto Serif"'),
+      ]).then(repaint, repaint);
     this.image.onerror = () => {
       const message = t("Não foi possível ler a imagem. Escolha outra em Ajustes.");
       if (this.preview) {
@@ -299,6 +324,11 @@ class AtmospherePhoto extends HTMLElement {
     this.moving = moving;
     this.className = "photo " + settings.mode;
     this.canvas.style.opacity = settings.visibility / 100;
+    // What stands behind the text needs a halo in the color of the paper.
+    this.parentElement.style.setProperty(
+      "--halo",
+      settings.titleStyle === "glass" ? "0%" : 100 - settings.textRoom + "%",
+    );
     this.style.setProperty("--focus-x", settings.focusX + "%");
     this.style.setProperty("--focus-y", settings.focusY + "%");
     this.canvas.style.filter = `saturate(${settings.saturation}%) brightness(${settings.brightness}%)`;
@@ -322,21 +352,26 @@ class AtmospherePhoto extends HTMLElement {
     for (const side of ["left", "top", "width", "height"]) {
       this.style[side] = frame[side] + "px";
     }
-    let density = Math.min(devicePixelRatio, 1800 / Math.max(width, height));
+    const full = width + frame.margin;
+    this.canvas.style.width = full + "px";
+    this.canvas.style.marginLeft = -frame.margin + "px";
+    let density = Math.min(devicePixelRatio, 2600 / Math.max(full, height));
     if (this.moving) {
       density = Math.min(density, this.getBoundingClientRect().width / width);
       this.light ??= lightCopy(this.image);
     }
     const { image, ...choices } = this.settings;
-    const painted = JSON.stringify([choices, shownTheme(choices), density, frame, this.moving]);
+    const words = choices.effect === "words" && pictureWords();
+    const look = [choices, shownTheme(choices), density, frame, this.moving, words];
+    const painted = JSON.stringify(look);
     if (painted === this.painted) {
       return;
     }
     this.painted = painted;
-    this.canvas.width = Math.max(1, Math.round(width * density));
+    this.canvas.width = Math.max(1, Math.round(full * density));
     this.canvas.height = Math.max(1, Math.round(height * density));
     const source = this.moving ? this.light : this.image;
-    this.travel = composePhoto(this.canvas, source, this.settings, density, frame);
+    Object.assign(this, composePhoto(this.canvas, source, this.settings, density, frame));
     if (!this.shown && !this.preview && !calm.matches) {
       this.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" });
     }

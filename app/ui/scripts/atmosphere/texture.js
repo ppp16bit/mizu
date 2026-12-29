@@ -4,6 +4,8 @@ const photoEffects = {
   ascii: "ASCII",
   halftone: "Meio-tom",
   scanlines: "Linhas",
+  dots: "Pontos",
+  words: "Palavras",
 };
 
 // Every printable character. Each one is compared with the picture in two columns and three rows.
@@ -245,7 +247,9 @@ function texturePicture(context, settings, scale) {
   const cell = Math.max(3, Math.round(settings.grain * scale));
   const marks = { halftone: halftoneMarks, scanlines: scanlineMarks };
   let textured;
-  if (settings.effect === "dither") {
+  if (Object.hasOwn(subjectMarks, settings.effect)) {
+    textured = drawSubject(source, settings, cell, scale, dark);
+  } else if (settings.effect === "dither") {
     textured = ditherPicture(source, Math.max(1, Math.round(cell / 3)));
   } else if (settings.effect === "ascii") {
     // Characters read well below the size of the other marks, and more of them show more detail.

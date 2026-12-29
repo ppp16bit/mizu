@@ -62,6 +62,24 @@ function recordState(root) {
   return { marks, trail: [...root.querySelectorAll(".trail i")] };
 }
 
+function titleLevel() {
+  return app.querySelector(".headline")?.style.getPropertyValue("--level");
+}
+
+// The water of the title goes to the new level, and stirs on the way.
+function stirTitle(before) {
+  const level = titleLevel();
+  if (document.body.dataset.title === "water" && before && level !== before) {
+    app.querySelector(".headline").animate(
+      [
+        { "--level": before, "--drift": "-110px" },
+        { "--level": level, "--drift": "0px" },
+      ],
+      { duration: 1400, easing: "cubic-bezier(0.25, 0.8, 0.3, 1)" },
+    );
+  }
+}
+
 function snapshot() {
   const { marks, trail } = recordState(app);
   const records = new Map();
@@ -73,6 +91,7 @@ function snapshot() {
     selections: selectionBounds(app),
     records,
     filled: trail.filter((step) => step.matches(".filled")).length,
+    level: titleLevel(),
   };
 }
 
@@ -114,6 +133,7 @@ function playChanges(before) {
   if (!sameScreen) {
     return;
   }
+  stirTitle(before.level);
   const { marks, trail } = recordState(app);
   for (const [key, { control, done, fills }] of marks) {
     const previous = before.records.get(key);

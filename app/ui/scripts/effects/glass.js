@@ -14,6 +14,8 @@ const lenses = [
   { name: "toast", selector: "#toast:not([hidden])", blur: 4, bezel: 18, depth: 40 },
   { name: "dialog", selector: "dialog:not(#picker)[open]", blur: 20, bezel: 26, depth: 60 },
   { name: "picker", selector: "#picker[open]", blur: 20, bezel: 26, depth: 60 },
+  { name: "title", selector: "#app .plate", blur: 4, bezel: 30, depth: 84 },
+  { name: "preview", selector: ".stage .plate", blur: 4, bezel: 30, depth: 84 },
 ];
 
 // Snell's law for light entering a convex rim, from the outer edge (0) to the flat top (1).
@@ -34,8 +36,15 @@ function lensMap(width, height, radius, bezel, depth) {
   canvas.height = height;
   const context = canvas.getContext("2d");
   const map = context.createImageData(width, height);
+  // Nothing bends inside the rim, which is almost all of a dialog, so only the rim is worked out.
+  map.data.fill(128);
+  const rim = Math.ceil(Math.max(bezel, radius));
   for (let row = 0; row < height; row++) {
+    const crosses = row < rim || row >= height - rim;
     for (let column = 0; column < width; column++) {
+      if (!crosses && column === rim) {
+        column = Math.max(rim, width - rim);
+      }
       const x = column + 0.5 - width / 2;
       const y = row + 0.5 - height / 2;
       const cornerX = Math.abs(x) - (width / 2 - radius);
@@ -59,9 +68,10 @@ function lensMap(width, height, radius, bezel, depth) {
       const pixel = (row * width + column) * 4;
       map.data[pixel] = 128 + shiftX * 127;
       map.data[pixel + 1] = 128 + shiftY * 127;
-      map.data[pixel + 2] = 128;
-      map.data[pixel + 3] = 255;
     }
+  }
+  for (let alpha = 3; alpha < map.data.length; alpha += 4) {
+    map.data[alpha] = 255;
   }
   context.putImageData(map, 0, 0);
   return { image: canvas.toDataURL(), scale: strongest * 2 };
@@ -91,12 +101,19 @@ function lensFilter(id, width, height, lens, radius) {
   </filter>`;
 }
 
-// Rebuild a lens only when its control changes size.
+// Rebuild a lens only when its control changes size, and none for a glass that never bends. Building
+// one takes as long as a few frames on a phone, right when a form opens.
 function fitLenses() {
-  if (!bendsBackdrop) {
+  const { classList, dataset } = document.body;
+  if (!bendsBackdrop || classList.contains("solid")) {
     return;
   }
   for (const lens of lenses) {
+    // The title is a choice of its own, and bends even over frosted controls.
+    const plate = lens.selector.endsWith(".plate");
+    if (plate ? dataset.title !== "glass" : !classList.contains("liquid")) {
+      continue;
+    }
     const element = document.querySelector(lens.selector);
     const width = element?.offsetWidth;
     const height = element?.offsetHeight;
