@@ -22,6 +22,8 @@
 .activity-icon svg {
   width: 27px;
   height: 27px;
+  /* Steam, sparks and jumps go beyond the drawing. */
+  overflow: visible;
 }
 
 .activity-icon.soft {

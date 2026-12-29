@@ -52,7 +52,8 @@ function dayHabits(day, marking = false) {
       return marking
         ? `<div class="habit-row ${done ? "done" : ""}">
             <button class="checkbox" role="checkbox" aria-checked="${done}"
-              aria-label="${escapeText(habit.name)}" data-action="mark-${index}">
+              aria-label="${escapeText(habit.name)}" data-action="mark-${index}"
+              data-mark="${escapeText(habit.id)} ${day}">
               <span>${done ? icon("check", 14) : ""}</span></button>${row}</div>`
         : row;
     })
@@ -111,7 +112,7 @@ function weekCard(task) {
     style="--symbol-color:${symbolColor(task)}">
     ${activityIcon(task)}
     <button class="checkbox" role="checkbox" aria-checked="${task.done}" aria-label="${name}"
-      data-action="task-${index}"><span>${task.done ? icon("check", 14) : ""}</span></button>
+      data-action="task-${index}" data-mark="${escapeText(task.id)}"><span>${task.done ? icon("check", 14) : ""}</span></button>
     <button class="plan-title" data-action="edit-${index}" aria-label="${t("Editar tarefa {name}", { name })}">
       <span>${name}</span>${task.time ? `<time>${task.time}</time>` : ""}</button>
     ${laterButton(task)}

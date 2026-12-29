@@ -12,6 +12,7 @@
 }
 
 .checkbox {
+  position: relative;
   margin-left: -10px;
   width: 44px;
   flex-shrink: 0;
@@ -24,6 +25,18 @@
   height: 20px;
   border-radius: 50%;
   border: 1.5px solid var(--quiet);
+}
+
+/* Drops that leave a mark when it is made. */
+.splash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .done .checkbox span,

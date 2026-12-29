@@ -160,6 +160,127 @@ async function checkMotion(page, reduced) {
   assert.equal(days >= 14, !reduced);
 }
 
+// The dock answers to the screen and to what is marked, and the options stay still between screens.
+async function checkSymbols(page, reduced) {
+  await go(page, "#lago/hoje");
+  const moving = () =>
+    page.evaluate(() => {
+      const count = (selector) =>
+        document.querySelector(selector).getAnimations({ subtree: true }).length;
+      const symbols = [...document.querySelectorAll("nav a")].filter(
+        (link) => link.querySelector("svg").getAnimations({ subtree: true }).length,
+      );
+      return { options: count(".settings-link"), symbols: symbols.map((link) => link.hash) };
+    });
+  const visit = async (screen) => {
+    await page.evaluate(async (name) => {
+      document.querySelector(`nav a[href$="/${name}"]`).click();
+      await new Promise((resolve) => addEventListener("hashchange", resolve, { once: true }));
+    }, screen);
+    return moving();
+  };
+  for (const screen of ["agenda", "progresso", "hoje"]) {
+    const symbols = reduced ? [] : [`#lago/${screen}`];
+    assert.deepEqual(await visit(screen), { options: 0, symbols }, screen);
+  }
+  await page.waitForTimeout(900);
+
+  const press = (selector) =>
+    page.evaluate((name) => {
+      document.querySelector(name).click();
+      const control = document.querySelector(name);
+      return {
+        done: control.ariaChecked === "true",
+        drops: control.querySelectorAll(".splash").length,
+        moving: control.getAnimations({ subtree: true }).length > 0,
+      };
+    }, selector);
+  const task = "main .task:not(.done) [data-mark]";
+  const mark = await page.locator(task).first().getAttribute("data-mark");
+  const drops = reduced ? 0 : 7;
+  assert.deepEqual(await press(`[data-mark="${mark}"]`), { done: true, drops, moving: !reduced });
+  assert.deepEqual((await moving()).symbols, reduced ? [] : ["#lago/progresso"]);
+  await page.waitForFunction(() => !document.querySelector(".splash"));
+  await page.waitForTimeout(500);
+  assert.deepEqual(await press(`[data-mark="${mark}"]`), {
+    done: false,
+    drops: 0,
+    moving: !reduced,
+  });
+  assert.deepEqual((await moving()).symbols, []);
+}
+
+// Every symbol of the library has a movement of its own in each style, and rests as it was before.
+async function checkGestures(page) {
+  await go(page, "#lago/hoje");
+  const result = await page.evaluate(async () => {
+    const names = Object.keys(iconNames);
+    const seen = names.map((name) => JSON.stringify(gestures[name]));
+    const still = [];
+    const changed = [];
+    const board = document.createElement("div");
+    document.body.append(board);
+    for (const style of Object.keys(iconStyles)) {
+      board.innerHTML = names.map((symbol) => activityIcon({ symbol }, style)).join("");
+      for (const symbol of board.children) {
+        const drawing = symbol.querySelector("svg");
+        const before = drawing.innerHTML.trim();
+        playGesture(symbol);
+        const parts = drawing.getAnimations({ subtree: true });
+        // A shape the browser cannot read would leave the part at rest.
+        if (!parts.length || parts.some(({ effect }) => effect.getKeyframes().length < 2)) {
+          still.push(`${symbol.dataset.gesture} ${style}`);
+        }
+        parts.forEach((part) => part.finish());
+        await Promise.all(parts.map(({ finished }) => finished));
+        await Promise.resolve();
+        if (drawing.innerHTML.trim() !== before) {
+          changed.push(`${symbol.dataset.gesture} ${style}`);
+        }
+      }
+    }
+    board.remove();
+    return {
+      missing: names.filter((name) => !gestures[name]),
+      extra: Object.keys(gestures).filter((name) => !iconNames[name]),
+      repeated: names.filter((name, index) => seen.indexOf(seen[index]) !== index),
+      still,
+      changed,
+    };
+  });
+  assert.deepEqual(result, { missing: [], extra: [], repeated: [], still: [], changed: [] });
+
+  const moving = (selector) =>
+    page.locator(selector).evaluate((symbol) => symbol.getAnimations({ subtree: true }).length > 0);
+  await page.evaluate(() => {
+    habits[3].symbol = "barbell";
+    habits[3].logs[today] = 0;
+    render();
+    document.querySelector("#quick-3").click();
+  });
+  assert.equal(await moving('.habit [data-gesture="barbell"]'), true);
+  await page.evaluate(() => chooseSymbol({ tone: 0, symbol: "drop" }, () => {}));
+  assert.equal(await moving(".selected-symbol .activity-icon"), false);
+  await page.locator('#picker [data-symbol="book-open"]').click();
+  assert.equal(await moving('.selected-symbol [data-gesture="book-open"]'), true);
+}
+
+// Marks belong to one record of one day, so another day with the same names celebrates nothing.
+async function checkOtherDay(page) {
+  await go(page, "#lago/agenda");
+  const drops = await page.evaluate(() => {
+    const habit = habits.find(({ unit }) => unit === "once");
+    const yesterday = shift(today, -1);
+    Object.assign(habit.logs, { [yesterday]: 1, [today]: 0 });
+    selectedDay = today;
+    setAgendaMode("day");
+    selectDay(yesterday, "day");
+    return document.querySelectorAll(".splash").length;
+  });
+  assert.equal(drops, 0);
+  assert.ok(await page.locator('.habit-row.done [aria-checked="true"]').count());
+}
+
 // A narrow window on a computer is not a phone.
 async function checkNarrowWindow(page) {
   await go(page);
@@ -487,6 +608,7 @@ describe("glass and motion", { concurrency: 2 }, () => {
       const options = reduced ? { reducedMotion: "reduce" } : {};
       const suffix = reduced ? " with reduced motion" : "";
       run(`animates changes${suffix}`, (page) => checkMotion(page, reduced), options);
+      run(`moves the symbols${suffix}`, (page) => checkSymbols(page, reduced), options);
       run(`slides to Ajustes${suffix}`, (page) => checkSettings(page, reduced), options);
     }
   }
@@ -496,6 +618,8 @@ describe("glass and motion", { concurrency: 2 }, () => {
       { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true },
       checkTouchDock,
     ));
+  it("moves each symbol in its own way", () => withExamples({}, checkGestures));
+  it("celebrates nothing when only the day changes", () => withExamples({}, checkOtherDay));
   it("keeps the desktop dock in a narrow window", () => withExamples({}, checkNarrowWindow));
   it("keeps an ordinary blur in engines that cannot refract", () =>
     withExamples({ userAgent: "Mozilla/5.0 Gecko/20100101 Firefox/150.0" }, async (page) => {

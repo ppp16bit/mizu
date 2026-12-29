@@ -28,7 +28,7 @@ function render(previous = document.activeElement) {
   fitLetters();
   updateParticles();
   if (previous === null) {
-    enterScreen();
+    enterScreen(!before.screen);
   }
   playChanges(before);
   if (previous?.id === "memo") {

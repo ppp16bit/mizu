@@ -49,13 +49,11 @@ function glideSelection(before, root, only) {
 
 function recordState(root) {
   const marks = new Map();
-  for (const control of root.querySelectorAll(".log, .checkbox")) {
-    // Names survive reordering, unlike the positions in the action keys.
+  for (const control of root.querySelectorAll("[data-mark]")) {
     const card = control.closest(".habit");
-    const key = card ? card.querySelector(".habit-name").textContent : control.ariaLabel;
-    marks.set(key, {
+    marks.set(control.dataset.mark, {
       control,
-      done: control.closest(".done") !== null,
+      done: card ? card.matches(".done") : control.ariaChecked === "true",
       fills: card ? [...card.querySelectorAll(".meter i, .water")] : [],
     });
   }
@@ -95,6 +93,101 @@ function snapshot() {
   };
 }
 
+// Each symbol of the dock moves in its own way, from its resting shape and back to it.
+const iconMotions = {
+  hoje(symbol) {
+    // Around the grid, not line by line.
+    const [first, second, fourth, third] = symbol.children;
+    [first, second, third, fourth].forEach((square, index) => {
+      square.animate(
+        { transform: ["none", "scale(0.35)", "scale(1.18)", "none"] },
+        { duration: 460, delay: index * 60, easing: "ease-out" },
+      );
+    });
+  },
+  agenda(symbol) {
+    symbol.animate(
+      { transform: ["none", "rotate(-13deg)", "rotate(9deg)", "rotate(-4deg)", "none"] },
+      { duration: 620, easing: "ease-in-out" },
+    );
+    symbol
+      .querySelector(".mark")
+      .animate(
+        { transform: ["scale(0)", "scale(2.2)", "none"] },
+        { duration: 420, delay: 240, easing: "ease-out", fill: "backwards" },
+      );
+  },
+  progresso(symbol) {
+    symbol.querySelectorAll("path").forEach((bar, index) => {
+      bar.animate(
+        { transform: ["none", "scaleY(0.25)", "scaleY(1.14)", "none"] },
+        { duration: 520, delay: index * 65, easing: "ease-out" },
+      );
+    });
+  },
+};
+
+function moveIcon(id) {
+  iconMotions[id](app.querySelector(`nav a[href$="/${id}"] svg`));
+}
+
+// The name keeps the color of a resting one until the highlight reaches it.
+function arriveAt(id) {
+  const link = app.querySelector(`nav a[href$="/${id}"]`);
+  const resting = app.querySelector("nav a:not([aria-current])");
+  link.animate([{ color: getComputedStyle(resting).color }, {}], {
+    duration: 200,
+    easing: "ease-in",
+  });
+  moveIcon(id);
+}
+
+function moveSymbol(control) {
+  const symbol = control.closest(".habit, .task, .habit-row")?.querySelector(".activity-icon");
+  if (symbol) {
+    playGesture(symbol);
+  }
+}
+
+// Adding to a habit that still has some way to go.
+function nudge(control) {
+  control.animate(
+    { transform: ["none", "scale(0.86)", "scale(1.08)", "none"] },
+    { duration: 320, easing: "ease-out" },
+  );
+  moveSymbol(control);
+}
+
+// Taking a mark back is quiet.
+function release(control) {
+  const target = control.querySelector("span") ?? control;
+  target.animate(
+    { transform: ["scale(1.12)", "scale(0.92)", "none"] },
+    { duration: 260, easing: "ease-out" },
+  );
+}
+
+function splash(control, color) {
+  const drops = 7;
+  for (let index = 0; index < drops; index += 1) {
+    const drop = document.createElement("i");
+    drop.className = "splash";
+    drop.style.background = color;
+    const angle = ((index + 0.5) / drops) * 2 * Math.PI;
+    const reach = index % 2 ? 21 : 28;
+    const [x, y] = [Math.cos(angle) * reach, Math.sin(angle) * reach];
+    control.append(drop);
+    drop.animate(
+      [
+        { transform: "scale(0.4)", opacity: 0 },
+        { transform: `translate(${x * 0.7}px, ${y * 0.7}px)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(${x}px, ${y + 5}px) scale(0)`, opacity: 0.6 },
+      ],
+      { duration: 620, delay: 60, easing: "ease-out", fill: "backwards" },
+    ).onfinish = () => drop.remove();
+  }
+}
+
 function celebrate(control) {
   const target = control.matches(".checkbox") ? control.querySelector("span") : control;
   target.animate(
@@ -108,7 +201,7 @@ function celebrate(control) {
   const color = getComputedStyle(target).backgroundColor;
   target.animate(
     [
-      { boxShadow: `0 0 0 0 ${color}` },
+      { boxShadow: `0 0 0 0 color-mix(in srgb, ${color} 42%, transparent)` },
       { boxShadow: `0 0 0 14px color-mix(in srgb, ${color} 0%, transparent)` },
     ],
     { duration: 560, easing: "ease-out" },
@@ -122,6 +215,16 @@ function celebrate(control) {
     ],
     { duration: 300, delay: 90, fill: "backwards", easing: "ease-out" },
   );
+  splash(control, color);
+  moveSymbol(control);
+  // The line through a finished task comes in with the mark.
+  control
+    .closest(".task, .plan")
+    ?.querySelector(".task-title span, .plan-title span")
+    .animate(
+      [{ color: getComputedStyle(document.body).color, textDecorationColor: "transparent" }, {}],
+      { duration: 420, easing: "ease-out" },
+    );
 }
 
 function playChanges(before) {
@@ -131,10 +234,15 @@ function playChanges(before) {
   const sameScreen = before.screen === app.dataset.screen;
   glideSelection(before.selections, app, sameScreen ? "" : "nav");
   if (!sameScreen) {
+    const from = before.screen?.split("/")[1];
+    if (from && from !== screenId && screenId !== "ajustes") {
+      arriveAt(screenId);
+    }
     return;
   }
   stirTitle(before.level);
   const { marks, trail } = recordState(app);
+  let finishedOne = false;
   for (const [key, { control, done, fills }] of marks) {
     const previous = before.records.get(key);
     if (!previous) {
@@ -142,6 +250,11 @@ function playChanges(before) {
     }
     if (done && !previous.done) {
       celebrate(control);
+      finishedOne = true;
+    } else if (previous.done && !done) {
+      release(control);
+    } else if (fills.some((fill, index) => fill.style.cssText !== previous.sizes[index])) {
+      nudge(control);
     }
     fills.forEach((fill, index) => {
       const size = previous.sizes[index];
@@ -152,6 +265,9 @@ function playChanges(before) {
         fill.animate(frames, { duration: 520, easing: glide });
       }
     });
+  }
+  if (finishedOne) {
+    moveIcon("progresso");
   }
   const filled = trail.filter((step) => step.matches(".filled"));
   for (const step of filled.slice(before.filled)) {
@@ -169,7 +285,8 @@ function playChanges(before) {
 }
 
 // The entrance runs on navigation only, never after logging a habit or editing.
-function enterScreen() {
+function enterScreen(opening) {
+  app.querySelector(".settings-link").classList.toggle("arriving", opening);
   const main = app.querySelector("main");
   main.classList.add("enter");
   main

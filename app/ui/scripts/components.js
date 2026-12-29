@@ -55,7 +55,7 @@ function taskRow(task, planning = false) {
   return `<li class="task ${task.done ? "done" : ""}" style="--symbol-color:${symbolColor(task)}"
       ${planning ? `draggable="true" data-task="${index}"` : `data-sort="${index}"`}>
       <button class="checkbox" role="checkbox" aria-checked="${task.done}"
-        aria-label="${name}" data-action="task-${index}">
+        aria-label="${name}" data-action="task-${index}" data-mark="${escapeText(task.id)}">
         <span>${task.done ? icon("check", 14) : ""}</span>
       </button>
       <button class="task-icon" aria-label="${t("Ícone de {name}", { name })}" data-action="taskIcon-${index}">
@@ -238,6 +238,7 @@ function habitCard(habit, index) {
       ${meter}
     </button>
     <button class="log ${mark ? "" : "pending"}" id="quick-${index}" data-action="${action}-${index}"
+      data-mark="${escapeText(habit.id)}"
       aria-label="${label}" title="${label}">
       ${mark ? icon(mark, 20) : ""}
       ${vessel && !done && step ? `<span>${step}</span>` : ""}

@@ -99,8 +99,9 @@ function symbolColor({ tone = 0 }) {
 
 function activityIcon(item, style = appearance.iconStyle) {
   const weight = style === "soft" ? "duotone" : style;
-  return `<span class="activity-icon ${style}" style="--symbol-color:${symbolColor(item)}">
-    ${vector(item.symbol || "list-checks", weight)}</span>`;
+  const key = item.symbol || "list-checks";
+  return `<span class="activity-icon ${style}" data-gesture="${key}"
+    style="--symbol-color:${symbolColor(item)}">${vector(key, weight)}</span>`;
 }
 
 function iconButton() {
@@ -223,6 +224,7 @@ picker.addEventListener("click", (event) => {
   }
   iconDraft.symbol = button.dataset.symbol;
   updatePicker();
+  playGesture(picker.querySelector(".selected-symbol .activity-icon"));
   picker.querySelector(`[data-symbol="${iconDraft.symbol}"]`).focus({ preventScroll: true });
 });
 

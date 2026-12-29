@@ -1,8 +1,9 @@
 const symbols = {
   hoje: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   agenda:
-    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2"/>',
-  progresso: '<path d="M4 19v-6m5 6V5m6 14V9m5 10V3" stroke-width="2.4"/>',
+    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/><path class="mark" d="M8 15h2"/>',
+  progresso:
+    '<g stroke-width="2.4"><path d="M4 19v-6"/><path d="M9 19V5"/><path d="M15 19V9"/><path d="M20 19V3"/></g>',
   ajustes:
     '<path d="m10 3 .6-1h2.8l.8 2.3 2.2.9 2.2-1 2 2-1 2.3.9 2.1 2.3.8v2.8l-2.3.8-.9 2.1 1 2.2-2 2-2.2-1-2.2.9-.8 2.3h-2.8l-.8-2.3-2.2-.9-2.2 1-2-2 1-2.2-.9-2.1-2.3-.8v-2.8l2.3-.8.9-2.1-1-2.3 2-2 2.2 1 2.2-.9Z" transform="translate(1 .2) scale(.92)"/><circle cx="12" cy="12" r="3.5"/>',
   later:
