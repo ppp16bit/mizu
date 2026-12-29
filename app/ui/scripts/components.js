@@ -155,8 +155,9 @@ function habitCard(habit, index) {
   const value = habit.logs[today] || 0;
   const name = escapeText(habit.name);
   const increment = Math.min(habit.step, goalOn(habit, today) - value);
-  const step = habit.unit === "once" ? "" : `${increment} ${unitLabel(habit, increment)}`;
+  const step = habit.unit === "once" ? "" : quantity(habit, increment);
   const vessel = concept === "mare";
+  const noted = Boolean(habit.notes[today]);
   const quick = habit.unit === "once" || (vessel && !done);
   const action = quick ? "step" : "log";
   let label = t("Registrar {name}", { name });
@@ -176,9 +177,9 @@ function habitCard(habit, index) {
     <button class="habit-icon" data-action="symbol-${index}" aria-label="${t("Ícone de {name}", { name })}">
       ${activityIcon(habit)}</button>
     <button class="habit-info" data-action="log-${index}"
-      aria-label="${name}, ${amount(habit, today)}. ${t("Editar registro")}">
+      aria-label="${name}, ${amount(habit, today)}${noted ? `, ${t("com anotação")}` : ""}. ${t("Editar registro")}">
       <span class="habit-name">${name}</span>
-      <span class="amount">${amount(habit, today)}</span>
+      <span class="amount">${amount(habit, today)}${noted ? icon("page", 14) : ""}</span>
       ${meter}
     </button>
     <button class="log ${mark ? "" : "pending"}" id="quick-${index}" data-action="${action}-${index}"

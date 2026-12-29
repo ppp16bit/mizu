@@ -78,6 +78,16 @@ fn save_log(
 }
 
 #[tauri::command]
+fn save_note(
+    shared: State<Shared>,
+    habit_id: String,
+    day: String,
+    text: String,
+) -> Result<(), String> {
+    change(&shared, |store| store.save_note(&habit_id, &day, &text))
+}
+
+#[tauri::command]
 fn save_task(shared: State<Shared>, task: Task) -> Result<(), String> {
     change(&shared, |store| store.save_task(&task))
 }
@@ -382,6 +392,7 @@ pub fn run() {
             save_habit,
             delete_habit,
             save_log,
+            save_note,
             save_task,
             delete_task,
             save_series,

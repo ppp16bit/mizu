@@ -82,6 +82,11 @@
   padding-top: 4px;
 }
 
+.amount svg {
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+
 .habit-info > :is(.meter, .steps, .week) {
   margin-top: 12px;
   width: 100%;

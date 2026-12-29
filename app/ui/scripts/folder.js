@@ -61,11 +61,25 @@ function itemCode({ id }) {
 }
 
 function habitWords(habit, day) {
-  return habit.unit === "once" ? habit.name : `${habit.name}: ${amount(habit, day)}`;
+  if (habit.unit === "once") {
+    return habit.name;
+  }
+  // Always in minutes, because `day-note.js` and the requests read the numbers back.
+  const goal = goalOn(habit, day);
+  return `${habit.name}: ${habit.logs[day] || 0} / ${goal} ${unitLabel(habit, goal)}`;
 }
 
 function taskWords({ time, name }) {
   return `${time} ${name}`.trim();
+}
+
+// Below its habit, one item for each line, whatever marks it already had.
+function noteLines(text) {
+  return text
+    .split("\n")
+    .map((line) => line.replace(/^\s*(?:[-*+]\s+|#+\s+)?/, "").trim())
+    .filter(Boolean)
+    .map((line) => `  - ${line}`);
 }
 
 function dayText(day) {
@@ -73,9 +87,10 @@ function dayText(day) {
   const line = (done, text, item) => `- [${done ? "x" : " "}] ${text} ${itemCode(item)}`;
   const section = (title, lines) =>
     `## ${title}\n\n${lines.length ? lines.join("\n") : t("Nada neste dia.")}\n`;
-  const habitLines = habitsOn(day).map((habit) =>
+  const habitLines = habitsOn(day).flatMap((habit) => [
     line(finished(habit, day), habitWords(habit, day), habit),
-  );
+    ...noteLines(habit.notes[day] ?? ""),
+  ]);
   const taskLines = tasksOn(day).map((task) => line(task.done, taskWords(task), task));
   return [
     `# ${longDate(day)}\n`,
@@ -97,7 +112,7 @@ function noteDays() {
   const days = new Set([
     ...writtenNotes.keys(),
     ...Object.keys(memos),
-    ...habits.flatMap(({ logs }) => Object.keys(logs)),
+    ...habits.flatMap(({ logs, notes }) => [...Object.keys(logs), ...Object.keys(notes)]),
     ...tasks.map(({ day }) => day).filter((day) => day <= last),
   ]);
   for (let day = [today, ...starts].sort()[0]; day <= last; day = shift(day, 1)) {

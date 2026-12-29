@@ -33,9 +33,9 @@ function titleInput(placeholder, value = "") {
     </label>`;
 }
 
-function formActions(label) {
+function formActions(label, autofocus = "") {
   return `<p class="error" role="alert"></p>
-    <button class="primary submit" type="submit">${label}</button>`;
+    <button class="primary submit" type="submit" ${autofocus}>${label}</button>`;
 }
 
 // A set of small buttons that behaves as radio buttons or check boxes.
@@ -101,15 +101,42 @@ function taskForm(index) {
   );
 }
 
+// Hours and minutes side by side. Together they make one number of minutes.
+function timeFields(minutes, autofocus = "") {
+  const field = (name, label, value, max, mark) => `<span><input name="${name}" type="number"
+    inputmode="numeric" min="0" max="${max}" value="${value}" aria-label="${label}" ${autofocus}>${mark}</span>`;
+  const hours = Math.floor(minutes / 60);
+  return `<span class="time-fields">
+    ${field("hours", t("Horas"), hours, Math.max(24, hours), t("{count}h", { count: "" }).trim())}
+    ${field("minutes", t("Minutos"), minutes % 60, 59, t(units.minutes))}</span>`;
+}
+
+function chosenMinutes(form) {
+  const fields = new FormData(form);
+  return Number(fields.get("hours")) * 60 + Number(fields.get("minutes"));
+}
+
+function goalMessage(unit) {
+  return unit === "minutes"
+    ? t("Informe uma meta entre 1 minuto e 24 horas.")
+    : t("Informe uma meta inteira entre 1 e 999.");
+}
+
 function goalField(unit, goal) {
-  return `<label ${unit === "once" ? "hidden" : ""}>${t("Meta")}<input name="goal" type="number"
-    inputmode="numeric" min="1" max="999" value="${goal}" required ${unit === "once" ? "disabled" : ""}></label>`;
+  if (unit === "once") {
+    return '<div class="goal" hidden></div>';
+  }
+  return unit === "minutes"
+    ? `<div class="goal" role="group" aria-label="${t("Meta por dia")}">${t("Meta por dia")}
+        ${timeFields(goal)}</div>`
+    : `<label class="goal">${t("Meta por dia")}<input name="goal" type="number"
+        inputmode="numeric" min="1" max="${largestGoal(unit)}" value="${goal}" required></label>`;
 }
 
 function habitForm(index) {
   const habit = habits[index];
   const plan = habit?.plans.at(-1) ?? { days: everyDay, goal: 1 };
-  const unitNames = { once: "Feito ou não", minutes: "Minutos", pages: "Páginas", times: "Vezes" };
+  const unitNames = { once: "Feito ou não", minutes: "Tempo", pages: "Páginas", times: "Vezes" };
   const options = Object.entries(unitNames).map(
     ([value, name]) => `<option value="${value}">${t(name)}</option>`,
   );
@@ -198,18 +225,21 @@ function logForm(index) {
   const binary = habit.unit === "once";
   const completed = finished(habit, day);
   const goal = goalOn(habit, day);
-  const goalText = `${goal} ${unitLabel(habit, goal)}`;
+  const timed = habit.unit === "minutes";
+  const entry = timed
+    ? timeFields(value, "autofocus")
+    : `<input id="entry" name="amount" required type="number" inputmode="numeric"
+        value="${value}" min="0" max="9999" autofocus>`;
   const controls = binary
     ? ""
     : `
-    <label class="sr-only" for="entry">${t("Total do dia em {unit}", { unit: t(units[habit.unit]) })}</label>
+    ${timed ? "" : `<label class="sr-only" for="entry">${t("Total do dia em {unit}", { unit: t(units[habit.unit]) })}</label>`}
     <div class="stepper">
       ${actionButton("less", t("Diminuir registro"), "minus", "secondary")}
-      <input id="entry" name="amount" required type="number" inputmode="numeric"
-        value="${value}" min="0" max="9999" autofocus>
+      ${entry}
       ${actionButton("more", t("Aumentar registro"), "plus", "secondary")}
     </div>
-    <p class="note">${t("Meta diária de {goal}", { goal: goalText })}</p>`;
+    <p class="note">${t("Meta diária de {goal}", { goal: quantity(habit, goal) })}</p>`;
   const submit = binary
     ? completed
       ? t("Desfazer conclusão")
@@ -224,8 +254,10 @@ function logForm(index) {
         <h3>${escapeText(habit.name)}</h3><p>${longDate(day)}</p>
       </div>
       ${controls}
+      ${formActions(submit, binary ? "autofocus" : "")}
+      ${noteField(habit, day)}
+      ${noteHistory(habit, day)}
       ${iconField(habit)}
-      ${formActions(submit)}
       <div class="form-extra"><button type="button" class="plain" data-action="habit-${index}">${t("Editar hábito")}</button></div>
     </form>`,
   );
@@ -233,10 +265,8 @@ function logForm(index) {
 
 dialog.addEventListener("change", (event) => {
   if (event.target.name === "unit") {
-    const goal = dialog.querySelector('[name="goal"]');
-    goal.disabled = event.target.value === "once";
-    goal.parentElement.hidden = goal.disabled;
-    goal.value = event.target.value === "minutes" ? 30 : 1;
+    const { value } = event.target;
+    dialog.querySelector(".goal").outerHTML = goalField(value, value === "minutes" ? 60 : 1);
   } else if (event.target.name === "repeat") {
     dialog.querySelector(".weekly").hidden = event.target.value !== "weekly";
   } else if (event.target.name === "scope") {
@@ -252,6 +282,8 @@ dialog.addEventListener(
     const messages = {
       name: "Preencha o nome.",
       goal: "Informe uma meta inteira entre 1 e 999.",
+      hours: "Informe até 24 horas e 59 minutos.",
+      minutes: "Informe até 24 horas e 59 minutos.",
       amount: "Informe um número inteiro entre 0 e 9.999.",
       date: "Informe uma data válida.",
       time: "Informe uma hora válida ou deixe o campo vazio.",
@@ -284,13 +316,12 @@ dialog.addEventListener("submit", (event) => {
     const habit = habits[index];
     // The form keeps its own day in case midnight passes while it is open.
     const { day } = form.dataset;
+    const value = habit.unit === "minutes" ? chosenMinutes(form) : Number(fields.get("amount"));
+    storeNote();
+    staleNotes = false;
     Object.assign(habit, formIcon);
     saveHabit(habit);
-    setLog(
-      habit,
-      day,
-      habit.unit === "once" ? Number(!finished(habit, day)) : Number(fields.get("amount")),
-    );
+    setLog(habit, day, habit.unit === "once" ? Number(!finished(habit, day)) : value);
     finishEdit(`${t("Registro atualizado.")} ${amount(habit, day)}.`);
   }
 
@@ -331,19 +362,27 @@ dialog.addEventListener("submit", (event) => {
       form.querySelector(".error").textContent = t("Escolha pelo menos um dia.");
       return;
     }
-    const goal = Number(fields.get("goal") || 1);
     const habit = habits[index];
+    const unit = habit?.unit ?? fields.get("unit");
+    const goal = unit === "minutes" ? chosenMinutes(form) : Number(fields.get("goal") || 1);
+    if (goal < 1 || goal > largestGoal(unit)) {
+      form.querySelector(".error").textContent = goalMessage(unit);
+      form.elements.namedItem("hours").focus();
+      return;
+    }
     if (habit) {
+      if (goal !== habit.plans.at(-1).goal) {
+        habit.step = stepFor(unit, goal);
+      }
       Object.assign(habit, formIcon, { name });
       changePlan(habit, { goal, days });
       saveHabit(habit);
       finishEdit(t("Hábito salvo."));
       return;
     }
-    const unit = fields.get("unit");
-    const step = unitSteps[unit];
+    const step = stepFor(unit, goal);
     const plans = [{ since: today, goal, days, active: true }];
-    habits.push({ id: newId(), name, unit, step, plans, logs: {}, ...formIcon });
+    habits.push({ id: newId(), name, unit, step, plans, logs: {}, notes: {}, ...formIcon });
     saveHabit(habits.at(-1));
     finishEdit(t("Hábito criado."), "hoje");
     document.querySelector(".habit:last-child")?.scrollIntoView({ block: "nearest" });

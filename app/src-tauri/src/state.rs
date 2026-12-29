@@ -12,7 +12,7 @@ use crate::history::{
 };
 
 /// Raise it whenever an older app could not read the file or show what is in it.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 const APP: &str = "mizu-sync";
 const TABLES: [Table; 5] = [SERIES, HABITS, TASKS, PICTURES, MANUAL_DAYS];
 
@@ -30,6 +30,9 @@ struct Item {
     values: Map<String, Value>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     logs: BTreeMap<String, Shares>,
+    /// What was written about a habit on each day.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    notes: BTreeMap<String, Memo>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -127,12 +130,12 @@ impl Item {
     }
 
     /// The last time anything in the record changed.
-    fn newest(&self) -> &str {
+    fn newest(&self) -> String {
         let logs = self.logs.values().flat_map(|shares| shares.values());
-        self.later
-            .values()
-            .chain(logs.map(|(_, moment)| moment))
-            .fold(&self.born, |newest, moment| newest.max(moment))
+        let changes = self.later.values().chain(logs.map(|(_, moment)| moment));
+        let newest = changes.fold(&self.born, |newest, moment| newest.max(moment));
+        let notes = self.notes.values().map(Memo::newest);
+        notes.fold(newest.clone(), String::max)
     }
 
     fn is_done(&self) -> bool {
@@ -142,12 +145,12 @@ impl Item {
     /// Whether the record changed after it was deleted, or was already done elsewhere when it was
     /// deleted as something still to do.
     fn outlives(&self, mark: &Mark) -> bool {
-        self.newest() >= mark.moment.as_str() || (mark.pending && self.is_done())
+        self.newest() >= mark.moment || (mark.pending && self.is_done())
     }
 
     /// The last change of each field wins. Without a difference in time, the greater value does,
-    /// so both devices choose the same.
-    fn join(&mut self, other: &Self) {
+    /// so both devices choose the same. The notes written apart add their days to `joined`.
+    fn join(&mut self, other: &Self, joined: &mut BTreeSet<String>) {
         let born = self.born.clone().max(other.born.clone());
         let mut later = BTreeMap::new();
         for (field, theirs) in &other.values {
@@ -169,11 +172,14 @@ impl Item {
             let mine = self.logs.entry(day.clone()).or_default();
             join_shares(mine, theirs);
         }
-        // A habit that was deleted and made again starts without its old logs.
+        join_memos(&mut self.notes, &other.notes, joined);
+        // A habit that was deleted and made again starts without its old logs and notes.
         for shares in self.logs.values_mut() {
             shares.retain(|_, (_, moment)| *moment >= self.born || self.born.is_empty());
         }
         self.logs.retain(|_, shares| !shares.is_empty());
+        self.notes
+            .retain(|_, note| self.born.is_empty() || note.newest() >= self.born);
     }
 
     /// The rule of a series only makes sense whole, so its last change wins as one. The end of what
@@ -214,7 +220,48 @@ fn join_shares(mine: &mut Shares, theirs: &Shares) {
     }
 }
 
+/// Texts of the same day become one, and the days that were written apart go to `joined`.
+fn join_memos(
+    mine: &mut BTreeMap<String, Memo>,
+    theirs: &BTreeMap<String, Memo>,
+    joined: &mut BTreeSet<String>,
+) {
+    for (day, theirs) in theirs {
+        match mine.get_mut(day) {
+            Some(mine) => {
+                if mine.join(theirs) {
+                    joined.insert(day.clone());
+                }
+            }
+            None => {
+                mine.insert(day.clone(), theirs.clone());
+            }
+        }
+    }
+}
+
 impl Memo {
+    /// Reads the text and its versions, which follow the day.
+    fn read(row: &rusqlite::Row) -> rusqlite::Result<Self> {
+        let versions: Value = row.get(2)?;
+        let versions = versions.as_object().into_iter().flatten();
+        Ok(Self {
+            text: row.get(1)?,
+            versions: versions
+                .filter_map(|(device, clock)| Some((device.clone(), clock.as_i64()?)))
+                .collect(),
+        })
+    }
+
+    /// The moment of its last change.
+    fn newest(&self) -> String {
+        self.versions
+            .iter()
+            .map(|(device, clock)| history::moment(*clock, device))
+            .max()
+            .unwrap_or_default()
+    }
+
     fn includes(&self, other: &Self) -> bool {
         other
             .versions
@@ -311,6 +358,7 @@ impl State {
                         _ => Map::new(),
                     },
                     logs: BTreeMap::new(),
+                    notes: BTreeMap::new(),
                 };
                 items.of_mut(table).insert(id, item);
             }
@@ -334,19 +382,16 @@ impl State {
                 shares.insert(row.get(2)?, (row.get(3)?, row.get(4)?));
             }
         }
+        let mut rows = db.prepare("SELECT day, text, versions, habit_id FROM notes")?;
+        let mut rows = rows.query([])?;
+        while let Some(row) = rows.next()? {
+            if let Some(habit) = items.habits.get_mut(&row.get::<_, String>(3)?) {
+                habit.notes.insert(row.get(0)?, Memo::read(row)?);
+            }
+        }
         let memos = db
             .prepare("SELECT day, text, versions FROM memos")?
-            .query_map([], |row| {
-                let versions: Value = row.get(2)?;
-                let versions = versions.as_object().into_iter().flatten();
-                let memo = Memo {
-                    text: row.get(1)?,
-                    versions: versions
-                        .filter_map(|(device, clock)| Some((device.clone(), clock.as_i64()?)))
-                        .collect(),
-                };
-                Ok((row.get(0)?, memo))
-            })?
+            .query_map([], |row| Ok((row.get(0)?, Memo::read(row)?)))?
             .collect::<rusqlite::Result<_>>()?;
         let (device, clock) = db.query_row("SELECT id, clock FROM device", [], |row| {
             Ok((row.get(0)?, row.get(1)?))
@@ -396,7 +441,7 @@ impl State {
                 let items = self.items.of_mut(table);
                 match items.get_mut(id) {
                     Some(mine) if table.name == SERIES.name => mine.join_series(theirs),
-                    Some(mine) => mine.join(theirs),
+                    Some(mine) => mine.join(theirs, joined),
                     None => {
                         items.insert(id.clone(), theirs.clone());
                     }
@@ -415,18 +460,7 @@ impl State {
                 }
             }
         }
-        for (day, theirs) in &other.memos {
-            match self.memos.get_mut(day) {
-                Some(mine) => {
-                    if mine.join(theirs) {
-                        joined.insert(day.clone());
-                    }
-                }
-                None => {
-                    self.memos.insert(day.clone(), theirs.clone());
-                }
-            }
-        }
+        join_memos(&mut self.memos, &other.memos, joined);
     }
 
     /// Takes out what was still to be done under a rule that changed. Whoever changed it could not
@@ -442,7 +476,7 @@ impl State {
                 continue;
             };
             let (day, moment) = (text(series, "cut_day"), text(series, "cut_moment"));
-            if !task.is_done() && text(task, "day") >= day && task.newest() < moment.as_str() {
+            if !task.is_done() && text(task, "day") >= day && task.newest() < moment {
                 replaced.push((id.clone(), moment));
             }
         }
@@ -552,6 +586,7 @@ impl Joining {
 fn erase(db: &Connection, table: &Table, id: &str) -> rusqlite::Result<()> {
     if table.name == HABITS.name {
         db.execute("DELETE FROM shares WHERE habit_id = ?1", [id])?;
+        db.execute("DELETE FROM notes WHERE habit_id = ?1", [id])?;
         db.execute("DELETE FROM plans WHERE habit_id = ?1", [id])?;
     }
     let sql = format!("DELETE FROM {} WHERE {} = ?1", table.name, table.key);
@@ -611,6 +646,16 @@ fn write(
                     .execute(params![id, day, device, value, moment])?;
             }
         }
+        db.execute("DELETE FROM notes WHERE habit_id = ?1", [id])?;
+        for (day, note) in &item.notes {
+            db.prepare_cached("INSERT INTO notes VALUES (?1, ?2, ?3, ?4)")?
+                .execute(params![
+                    id,
+                    day,
+                    note.text,
+                    serde_json::json!(note.versions)
+                ])?;
+        }
     }
     history::forget(db, table, id)?;
     if !item.born.is_empty() {
@@ -650,7 +695,7 @@ mod tests {
         serde_json::from_value(json!({
             "id": id, "name": name, "symbol": "drop", "tone": 1, "unit": "pages", "step": 5,
             "plans": [{ "since": "2026-12-01", "goal": 20, "days": 127, "active": true }],
-            "logs": {},
+            "logs": {}, "notes": {},
         }))
         .unwrap()
     }
@@ -743,20 +788,24 @@ mod tests {
             a.save_habit(&habit("h", "Ler")).unwrap();
             a.save_log("h", DAY, 10).unwrap();
             a.save_task(&task("t", json!({}))).unwrap();
+            a.save_note("h", DAY, "Capítulo 3").unwrap();
             a.save_memo(DAY, "Um dia calmo").unwrap();
             a.order_tasks(&["t".into()], DAY).unwrap();
         });
         assert_eq!(records(&b)["habits"][0]["logs"][DAY], 10);
+        assert_eq!(records(&b)["habits"][0]["notes"][DAY], "Capítulo 3");
         assert_eq!(records(&b)["memos"][DAY], "Um dia calmo");
 
         b.delete_task("t").unwrap();
         b.save_memo(DAY, "").unwrap();
+        b.save_note("h", DAY, "").unwrap();
         b.order_by_time(DAY).unwrap();
         a.save_habit(&habit("h", "Ler HQs")).unwrap();
         exchange(&mut a, &mut b);
         assert_eq!(names(&b, "habits"), ["Ler HQs"]);
         assert!(names(&a, "tasks").is_empty());
         assert_eq!(records(&a)["memos"], json!({}));
+        assert_eq!(records(&a)["habits"][0]["notes"], json!({}));
         assert_eq!(records(&a)["manualDays"], json!([]));
     }
 
@@ -841,6 +890,33 @@ mod tests {
         b.save_memo(DAY, "Só isto\ne mais").unwrap();
         exchange(&mut a, &mut b);
         assert_eq!(records(&a)["memos"][DAY], "Só isto\ne mais");
+    }
+
+    #[test]
+    fn notes_of_a_habit_join_like_the_text_of_the_day() {
+        let (mut a, mut b) = pair(|a| a.save_habit(&habit("h", "Ler")).unwrap());
+        let note = |store: &Store| records(store)["habits"][0]["notes"][DAY].clone();
+        a.save_note("h", DAY, "No celular").unwrap();
+        b.save_note("h", DAY, "No computador").unwrap();
+        let (from_a, from_b) = (sent(&a), sent(&b));
+        assert!(receive(&mut a, &[&from_b]).joined.contains(DAY));
+        receive(&mut b, &[&from_a]);
+        assert_same(&mut a, &mut b);
+        assert_eq!(note(&a), "No celular\nNo computador");
+
+        // Writing about a habit after it was deleted brings it back, with the text.
+        a.delete_habit("h").unwrap();
+        hurry(&mut b);
+        b.save_note("h", DAY, "Depois").unwrap();
+        exchange(&mut a, &mut b);
+        assert_eq!(note(&a), "Depois");
+
+        // One that was deleted and made again starts without the old text.
+        a.delete_habit("h").unwrap();
+        exchange(&mut a, &mut b);
+        a.save_habit(&habit("h", "Ler")).unwrap();
+        exchange(&mut a, &mut b);
+        assert_eq!(note(&b), Value::Null);
     }
 
     #[test]
@@ -1153,7 +1229,7 @@ mod tests {
                 let id = ["a", "b", "c"][pick(3)];
                 let day = ["2026-12-21", "2026-12-22"][pick(2)];
                 let name = format!("{step}");
-                match pick(15) {
+                match pick(17) {
                     0 | 1 => {
                         let fields = json!({ "name": name, "day": day, "done": pick(2) == 1 });
                         store.save_task(&task(id, fields)).unwrap();
@@ -1198,6 +1274,11 @@ mod tests {
                         }
                     }
                     12 => sent_files.push(sent(store)),
+                    13 | 14 => {
+                        if names(store, "habits").len() == 3 {
+                            store.save_note(id, day, &name.repeat(pick(3))).unwrap();
+                        }
+                    }
                     _ => {
                         if !sent_files.is_empty() {
                             let file = &sent_files[pick(sent_files.len())];

@@ -194,13 +194,16 @@ function newHabit({ line, name, done, value = 0, goal = 1, unit = "" }, day) {
   if (!kind) {
     refuse(t("A meta e a unidade mudam no próprio hábito."), line);
   }
-  if (goal < 1 || goal > 999) {
-    refuse(t("Informe uma meta inteira entre 1 e 999."), line);
+  if (goal < 1 || goal > largestGoal(kind)) {
+    refuse(goalMessage(kind), line);
   }
   const since = day < today ? day : today;
   const plans = [{ since, goal, days: everyDay, active: true }];
   const icon = { symbol: "drop", tone: habits.length % 4 };
-  const habit = { id: newId(), name, unit: kind, step: unitSteps[kind], plans, logs: {}, ...icon };
+  const habit = {
+    ...{ id: newId(), name, unit: kind, step: stepFor(kind, goal), ...icon },
+    ...{ plans, logs: {}, notes: {} },
+  };
   const logged = value || (done ? goal : 0);
   if (logged) {
     checkLine(line, () => checkLog(habit, day, logged));

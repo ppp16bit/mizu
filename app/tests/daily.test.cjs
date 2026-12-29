@@ -28,11 +28,12 @@ async function checkEditing(page, store) {
   await press(page, "log-0");
   await press(page, "habit-0");
   await page.locator('[name="name"]').fill("Estudar redes");
-  await page.locator('[name="goal"]').fill("30");
+  await page.locator('[name="hours"]').fill("0");
+  await page.locator('[name="minutes"]').fill("30");
   await submit(page);
   await saved(page);
   // The 30 minutes of today meet the new goal. The 45 of 13 June still miss the old one.
-  assert.match(await page.locator(".habit").first().innerText(), /Estudar redes\s+30 \/ 30 min/);
+  assert.match(await page.locator(".habit").first().innerText(), /Estudar redes\s+30min \/ 30min/);
   const habit = store.records.habits[0];
   assert.deepEqual(
     habit.plans.map(({ since, goal }) => [since, goal]),
@@ -413,7 +414,7 @@ async function checkCopyList(page, store) {
   await rows.nth(1).click();
   await page.getByText("Cópia de 17 de jun. · Ao restaurar, muda isto:").waitFor();
   const text = await page.locator(".changes").innerText();
-  assert.match(text, /17 de jun\.: 45 \/ 60 min → 30 \/ 60 min/);
+  assert.match(text, /17 de jun\.: 45min \/ 1h → 30min \/ 1h/);
   assert.match(text, /Ler HQs\nDias diferentes: 2/);
   assert.match(text, /(Feita → A fazer|A fazer → Feita)/);
   // The occurrences of a series share one line.

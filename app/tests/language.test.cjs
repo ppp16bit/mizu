@@ -111,6 +111,9 @@ async function leftovers(page, code) {
   await page.evaluate(() => {
     changePlan(habits[1], { days: 1 });
     changePlan(habits[2], { active: false });
+    for (let days = 0; days < 6; days += 1) {
+      habits[0].notes[shift(today, -days)] = "…";
+    }
     repeatTask(tasks[4], { days: 8, monthDay: 0 }, tasks[4].day);
     for (const task of tasks.slice(1, 4)) {
       task.day = shift(today, -2);

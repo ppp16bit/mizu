@@ -36,7 +36,8 @@ function dayHabits(day, marking = false) {
       if (!isDue(habit, day)) {
         return "";
       }
-      const contents = `${activityIcon(habit)}<span>${escapeText(habit.name)}</span>
+      const note = habit.notes[day] ? `<em>${escapeText(habit.notes[day])}</em>` : "";
+      const contents = `${activityIcon(habit)}<span>${escapeText(habit.name)}${note}</span>
         <small>${day > today ? t("Planejado") : amount(habit, day)}</small>`;
       if (day > today) {
         return `<div>${contents}</div>`;
@@ -70,7 +71,7 @@ function monthView() {
           style="--symbol-color:${symbolColor(task)}">${escapeText(task.name)}</span>`,
     );
     const count = list.length ? `, ${taskCount(list.length)}` : "";
-    const written = memos[day] || pictureDays.has(day);
+    const written = memos[day] || pictureDays.has(day) || habits.some(({ notes }) => notes[day]);
     const more = list.length > visible ? `<span class="more">+${list.length - visible}</span>` : "";
     cells.push(`<div class="cell ${day.slice(0, 7) === month ? "" : "faded"}" data-drop-day="${day}">
       <button class="day" data-action="day-${day}" ${day === today ? 'aria-current="date"' : ""}

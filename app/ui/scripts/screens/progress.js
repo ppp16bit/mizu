@@ -3,7 +3,7 @@ function habitGoal(habit) {
   const text =
     habit.unit === "once"
       ? t("Meta: 1 vez por dia")
-      : t("Meta: {goal} por dia", { goal: `${goal} ${unitLabel(habit, goal)}` });
+      : t("Meta: {goal} por dia", { goal: quantity(habit, goal) });
   if (days === everyDay) {
     return text;
   }
@@ -16,7 +16,7 @@ function habitTotal(habit, dates) {
   if (habit.unit === "once" || !total) {
     return "";
   }
-  return habit.unit === "minutes" ? duration(total) : `${total} ${unitLabel(habit, total)}`;
+  return quantity(habit, total);
 }
 
 // Each day is a vessel: empty, partly filled, or full with a check once the goal is met.
@@ -72,19 +72,6 @@ function loggedMinutes(dates) {
     .filter((habit) => habit.unit === "minutes")
     .flatMap((habit) => dates.map((day) => habit.logs[day] || 0))
     .reduce((total, value) => total + value, 0);
-}
-
-function duration(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const parts = [];
-  if (hours) {
-    parts.push(t("{count}h", { count: hours }));
-  }
-  if (rest || !hours) {
-    parts.push(t("{count}min", { count: rest }));
-  }
-  return parts.join(" ");
 }
 
 function progress() {

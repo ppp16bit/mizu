@@ -7,7 +7,12 @@ async function addHabit(page, name, unit, goal) {
   await page.locator('[name="name"]').fill(name);
   if (unit) {
     await page.locator('[name="unit"]').selectOption(unit);
-    await page.locator('[name="goal"]').fill(String(goal));
+    if (unit === "minutes") {
+      await page.locator('[name="hours"]').fill(String(Math.floor(goal / 60)));
+      await page.locator('[name="minutes"]').fill(String(goal % 60));
+    } else {
+      await page.locator('[name="goal"]').fill(String(goal));
+    }
   }
   await page.locator("dialog .submit").click();
 }

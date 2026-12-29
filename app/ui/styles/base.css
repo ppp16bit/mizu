@@ -57,7 +57,8 @@ ul {
 button,
 a,
 input,
-select {
+select,
+textarea {
   color: inherit;
   font: inherit;
   letter-spacing: inherit;

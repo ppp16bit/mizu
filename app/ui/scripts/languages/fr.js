@@ -48,8 +48,6 @@ translations.fr = {
   Fechar: "Fermer",
   "Fechar ajustes e voltar para {screen}": "Fermer les réglages et revenir à {screen}",
   "Feito ou não": "Fait ou non",
-  "Flutuam no fundo de Hoje e reagem ao mouse.":
-    "Elles flottent derrière Aujourd’hui et réagissent à la souris.",
   Geral: "Général",
   "Histórico por atividade": "Historique par activité",
   Hoje: "Aujourd’hui",
@@ -68,7 +66,6 @@ translations.fr = {
   Livre: "Libre",
   "Luz em movimento": "Lumière en mouvement",
   "Marcar como feito": "Marquer comme fait",
-  Meta: "Objectif",
   "Meta atingida": "Objectif atteint",
   "Meta diária de {goal}": "Objectif quotidien : {goal}",
   "Meta: 1 vez por dia": "Objectif : 1 fois par jour",
@@ -139,7 +136,6 @@ translations.fr = {
   "Tentar de novo": "Réessayer",
   Todas: "Toutes",
   "Total do dia em {unit}": "Total du jour en {unit}",
-  "Transparência dos controles.": "Transparence des commandes.",
   "Usar ícone": "Utiliser l’icône",
   "Vale para todo o aplicativo.": "S’applique à toute l’application.",
   "Ver progresso": "Voir les progrès",
@@ -227,8 +223,6 @@ translations.fr = {
   Horizontal: "Horizontal",
   Vertical: "Vertical",
   "Área nítida": "Zone nette",
-  "Foco horizontal": "Point horizontal",
-  "Foco vertical": "Point vertical",
   Luminosidade: "Luminosité",
   Saturação: "Saturation",
   Tamanho: "Taille",
@@ -542,4 +536,20 @@ translations.fr = {
     "Impossible de réunir les données de l’autre appareil. Rien n’a changé.",
   "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
     "Cela change aussi l’autre appareil. Ce qu’il n’a pas encore envoyé arrivera ensuite.",
+  "Anotação do dia": "Note du jour",
+  "O que você fez ou o que ficou para a próxima.":
+    "Ce que vous avez fait ou ce qui reste pour la prochaine fois.",
+  "Outros dias": "Autres jours",
+  "Meta por dia": "Objectif par jour",
+  Horas: "Heures",
+  Tempo: "Temps",
+  "Informe uma meta entre 1 minuto e 24 horas.":
+    "Indiquez un objectif entre 1 minute et 24 heures.",
+  "Informe até 24 horas e 59 minutos.": "Indiquez au plus 24 heures et 59 minutes.",
+  "Anotações diferentes: {count}": "Notes différentes : {count}",
+  "Flutuam no fundo de Hoje e reagem ao mouse.":
+    "Elles flottent derrière Aujourd’hui et réagissent à la souris.",
+  "Transparência dos controles.": "Transparence des commandes.",
+  "Foco horizontal": "Point horizontal",
+  "Foco vertical": "Point vertical",
 };

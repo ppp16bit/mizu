@@ -50,7 +50,7 @@ async function checkMouse(page) {
   ]);
   // Dropping is not a click, and each habit keeps its own records.
   assert.equal(await page.locator("dialog[open]").count(), 0);
-  assert.match(await habit(1).innerText(), /30 \/ 60 min/);
+  assert.match(await habit(1).innerText(), /30min \/ 1h/);
   assert.match(await habit(0).innerText(), /20 \/ 20 pág/);
 
   const before = await habitNames(page);

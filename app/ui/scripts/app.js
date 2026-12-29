@@ -140,11 +140,18 @@ function moveMonth(delta) {
 }
 
 function stepRecord(direction) {
-  const input = dialog.querySelector("#entry");
-  const habit = habits[input.form.dataset.index];
-  const value = Number(input.value) + direction * habit.step;
-  input.value = Math.min(Number(input.max), Math.max(0, value));
-  input.form.querySelector(".error").textContent = "";
+  const form = dialog.querySelector("form");
+  const habit = habits[form.dataset.index];
+  const { hours, minutes, amount } = form.elements;
+  const change = direction * habit.step;
+  if (habit.unit === "minutes") {
+    const value = Math.min(dayMinutes, Math.max(0, chosenMinutes(form) + change));
+    hours.value = Math.floor(value / 60);
+    minutes.value = value % 60;
+  } else {
+    amount.value = Math.min(Number(amount.max), Math.max(0, Number(amount.value) + change));
+  }
+  form.querySelector(".error").textContent = "";
 }
 
 function handleItem(action) {
@@ -258,6 +265,7 @@ const commands = {
   "edit-note": () => readNote(true),
   "save-note": saveNote,
   "undo-note": undoSavedNote,
+  "all-notes": showAllNotes,
   "write-memo": writeMemo,
   "format-memo": formatMemo,
   "same-look": toggleSharedLook,

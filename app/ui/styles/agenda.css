@@ -21,6 +21,18 @@ tbody th,
   padding: 0;
 }
 
+/* What was written about the habit, below its name. */
+.day-habits em {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--quiet);
+  font-size: var(--small);
+  font-style: normal;
+  text-align: left;
+}
+
 .habit-row > button + button {
   flex: 1;
   gap: 12px;

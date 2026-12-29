@@ -211,6 +211,108 @@ dialog::backdrop {
   appearance: none;
 }
 
+.goal {
+  flex: 1;
+}
+
+.time-fields {
+  display: flex;
+  gap: 10px;
+}
+
+.time-fields span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  color: var(--quiet);
+}
+
+.time-fields input {
+  padding-inline: 8px;
+  text-align: center;
+  appearance: textfield;
+}
+
+.time-fields input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.stepper .time-fields {
+  gap: 14px;
+}
+
+.stepper .time-fields input {
+  width: 62px;
+  padding: 0;
+}
+
+/* The text of a habit on a day and, below the form, the ones of other days. */
+.habit-note {
+  display: block;
+  margin-top: 22px;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.habit-note textarea {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  max-height: 240px;
+  margin: 6px 0 8px;
+  padding: 11px 12px;
+  field-sizing: content;
+  resize: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.5;
+}
+
+.habit-note textarea::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+.note-history {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.note-history > .plain {
+  padding-inline: 0;
+}
+
+.note-history h3 {
+  color: var(--quiet);
+  font-size: var(--small);
+  font-weight: 550;
+}
+
+.note-history li {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.note-history time {
+  color: var(--quiet);
+  font-size: var(--small);
+  line-height: 1.6;
+}
+
+.note-history p {
+  color: inherit;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .record,
 .stepper + p {
   text-align: center;

@@ -121,7 +121,7 @@ pub fn next_moment(db: &Connection) -> rusqlite::Result<String> {
 }
 
 /// Sorts by time as a text. The device settles a tie.
-fn moment(clock: i64, device: &str) -> String {
+pub fn moment(clock: i64, device: &str) -> String {
     format!("{clock:016x}{device}")
 }
 

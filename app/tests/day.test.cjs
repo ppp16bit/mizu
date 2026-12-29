@@ -212,7 +212,7 @@ async function checkLines(page, store) {
   await press(page, "prev-day");
   await box("Buscar emprego").click();
   await line("Desenhar").locator("[data-action^=log-]").click();
-  await page.locator("#entry").fill("25");
+  await page.locator('dialog [name="minutes"]').fill("25");
   await page.locator("dialog [type=submit]").click();
   await saved(page);
   assert.deepEqual([logs("jobs")["2026-06-16"], logs("draw")["2026-06-16"]], [0, 25]);

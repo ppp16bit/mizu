@@ -354,7 +354,11 @@ impl Exchange {
                     self.seen_looks.insert(entry.name.clone(), entry.clone());
                     self.new_looks.insert(entry.name.clone(), look);
                 }
-                _ => problems.push(Problem::Unreadable),
+                _ => {
+                    // The rest can arrive with the size and the time of the look before it.
+                    self.seen_looks.remove(&entry.name);
+                    problems.push(Problem::Unreadable);
+                }
             }
         }
         problems

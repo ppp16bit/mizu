@@ -18,13 +18,14 @@ use crate::{
 };
 
 /// Each file takes the database from the previous version to its own.
-const MIGRATIONS: [&str; 6] = [
+const MIGRATIONS: [&str; 7] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
     include_str!("schema/4.sql"),
     include_str!("schema/5.sql"),
     include_str!("schema/6.sql"),
+    include_str!("schema/7.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -52,6 +53,8 @@ pub struct Habit {
     plans: Vec<Plan>,
     /// Written only through `save_log`, except when a copy is restored.
     logs: BTreeMap<String, i64>,
+    /// What was written about each day, only through `save_note`, with the same exception.
+    notes: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -264,6 +267,29 @@ fn put_memo(db: &Connection, day: &str, text: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Stores the text of a habit on a day, like the one of the day itself.
+fn put_note(db: &Connection, habit_id: &str, day: &str, text: &str) -> rusqlite::Result<()> {
+    let text = if text.trim().is_empty() { "" } else { text };
+    let before: Option<String> = db
+        .query_row(
+            "SELECT text FROM notes WHERE habit_id = ?1 AND day = ?2",
+            [habit_id, day],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if before.as_deref().unwrap_or_default() == text {
+        return Ok(());
+    }
+    db.execute(
+        "INSERT INTO notes (habit_id, day, text, versions)
+         SELECT ?1, ?2, ?3, json_object(id, clock) FROM device WHERE true
+         ON CONFLICT (habit_id, day) DO UPDATE SET
+           text = excluded.text, versions = json_patch(versions, excluded.versions)",
+        [habit_id, day, text],
+    )?;
+    Ok(())
+}
+
 fn put_picture(db: &Connection, now: &str, picture: &Picture) -> rusqlite::Result<()> {
     history::track(db, &PICTURES, &picture.id, now, || {
         // An image never changes, only what it is about.
@@ -282,6 +308,7 @@ fn remove(db: &Connection, now: &str, table: &Table, id: &str) -> rusqlite::Resu
     history::track(db, table, id, now, || {
         if table.name == HABITS.name {
             db.execute("DELETE FROM shares WHERE habit_id = ?1", [id])?;
+            db.execute("DELETE FROM notes WHERE habit_id = ?1", [id])?;
             db.execute("DELETE FROM plans WHERE habit_id = ?1", [id])?;
         }
         db.execute(
@@ -390,6 +417,7 @@ impl Store {
                     step: row.get("step")?,
                     plans: Vec::new(),
                     logs: BTreeMap::new(),
+                    notes: BTreeMap::new(),
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -399,6 +427,9 @@ impl Store {
         let mut logs = self
             .db
             .prepare("SELECT day, value FROM logs WHERE habit_id = ?1")?;
+        let mut notes = self
+            .db
+            .prepare("SELECT day, text FROM notes WHERE habit_id = ?1 AND text <> ''")?;
         for habit in &mut habits {
             habit.plans = plans
                 .query_map([&habit.id], |row| {
@@ -411,6 +442,9 @@ impl Store {
                 })?
                 .collect::<rusqlite::Result<_>>()?;
             habit.logs = logs
+                .query_map([&habit.id], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            habit.notes = notes
                 .query_map([&habit.id], |row| Ok((row.get(0)?, row.get(1)?)))?
                 .collect::<rusqlite::Result<_>>()?;
         }
@@ -540,6 +574,10 @@ impl Store {
         self.change(|db, now| put_log(db, now, habit_id, day, value))
     }
 
+    pub fn save_note(&mut self, habit_id: &str, day: &str, text: &str) -> rusqlite::Result<()> {
+        self.change(|db, _| put_note(db, habit_id, day, text))
+    }
+
     pub fn save_task(&mut self, task: &Task) -> rusqlite::Result<()> {
         self.change(|db, now| put_task(db, now, task))
     }
@@ -642,7 +680,14 @@ impl Store {
                 for (day, value) in &habit.logs {
                     put_log(db, now, &habit.id, day, *value)?;
                 }
+                for (day, text) in &habit.notes {
+                    put_note(db, &habit.id, day, text)?;
+                }
                 if !known {
+                    db.execute(
+                        "UPDATE notes SET versions = '{}' WHERE habit_id = ?1",
+                        [&habit.id],
+                    )?;
                     db.execute(
                         "UPDATE shares SET device = ?2, moment = '' WHERE habit_id = ?1",
                         [&habit.id, FROM_COPY],
@@ -653,6 +698,11 @@ impl Store {
                 for day in logged.iter().flat_map(|item| item.logs.keys()) {
                     if !habit.logs.contains_key(day) {
                         put_log(db, now, &habit.id, day, 0)?;
+                    }
+                }
+                for day in logged.iter().flat_map(|item| item.notes.keys()) {
+                    if !habit.notes.contains_key(day) {
+                        put_note(db, &habit.id, day, "")?;
                     }
                 }
             }
@@ -899,6 +949,7 @@ mod tests {
             step: 5,
             plans: vec![plan("2026-12-23", 20)],
             logs: BTreeMap::new(),
+            notes: BTreeMap::new(),
         }
     }
 
@@ -950,6 +1001,7 @@ mod tests {
         first.save_habit(&habit("a")).unwrap();
         first.save_log("a", "2026-12-23", 5).unwrap();
         first.save_log("a", "2026-12-23", 10).unwrap();
+        first.save_note("a", "2026-12-23", "Capítulo 3").unwrap();
         first.save_task(&task("t")).unwrap();
         let before = first.load().unwrap();
         drop(first);
@@ -958,6 +1010,7 @@ mod tests {
         std::fs::remove_dir_all(&folder).unwrap();
         assert_eq!(after, before);
         assert_eq!(after.habits[0].logs["2026-12-23"], 10);
+        assert_eq!(after.habits[0].notes["2026-12-23"], "Capítulo 3");
         assert_eq!(after.tasks, [task("t")]);
     }
 
@@ -967,6 +1020,7 @@ mod tests {
         store.save_habit(&habit("a")).unwrap();
         store.save_habit(&habit("b")).unwrap();
         store.save_log("a", "2026-12-22", 5).unwrap();
+        store.save_note("a", "2026-12-22", "Capítulo 3").unwrap();
         let mut renamed = habit("a");
         renamed.name = "Ler HQs".into();
         renamed.plans.push(plan("2026-12-24", 30));
@@ -975,6 +1029,7 @@ mod tests {
         let habits = store.load().unwrap().habits;
         assert_eq!(habits[0].name, "Ler HQs");
         assert_eq!(habits[0].logs["2026-12-22"], 5);
+        assert_eq!(habits[0].notes["2026-12-22"], "Capítulo 3");
         assert_eq!(habits[0].plans, renamed.plans);
         assert_eq!(habits[1].id, "b");
     }
@@ -1005,6 +1060,13 @@ mod tests {
         assert!(store.save_log("a", "2026-02-30", 5).is_err());
         assert!(store.save_log("a", "2026-12-23", -1).is_err());
         assert!(store.save_log("missing", "2026-12-23", 5).is_err());
+        assert!(store.save_note("a", "2026-02-30", "x").is_err());
+        assert!(store.save_note("missing", "2026-12-23", "x").is_err());
+        for (goal, valid) in [(0, false), (1440, true), (1441, false)] {
+            let mut item = habit("b");
+            item.plans = vec![plan("2026-12-23", goal)];
+            assert_eq!(store.save_habit(&item).is_ok(), valid, "{goal}");
+        }
         let edits: [fn(&mut Task); 4] = [
             |task| task.name = "  ".into(),
             |task| task.time = "25:00".into(),
@@ -1062,12 +1124,17 @@ mod tests {
         for id in ["a", "b"] {
             store.save_habit(&habit(id)).unwrap();
             store.save_log(id, "2026-12-23", 5).unwrap();
+            store.save_note(id, "2026-12-23", id).unwrap();
+            store.save_note(id, "2026-12-24", "x").unwrap();
+            store.save_note(id, "2026-12-24", " ").unwrap();
         }
         store.delete_habit("a").unwrap();
         let habits = store.load().unwrap().habits;
         assert_eq!(habits.len(), 1);
         assert_eq!(habits[0].id, "b");
         assert_eq!(habits[0].logs["2026-12-23"], 5);
+        let notes = BTreeMap::from([("2026-12-23".to_owned(), "b".to_owned())]);
+        assert_eq!(habits[0].notes, notes);
     }
 
     #[test]
@@ -1142,6 +1209,7 @@ mod tests {
         first.save_habit(&habit("b")).unwrap();
         first.save_habit(&habit("a")).unwrap();
         first.save_log("a", "2026-12-23", 5).unwrap();
+        first.save_note("a", "2026-12-23", "Capítulo 3").unwrap();
         let mut occurrence = task("t");
         occurrence.series = Some("s".into());
         first
@@ -1159,6 +1227,12 @@ mod tests {
         second.restore(&records, &pictures).unwrap();
         assert_eq!(second.load().unwrap(), records);
         assert_eq!(second.load_pictures(None).unwrap(), pictures);
+
+        // What the copy does not have leaves, and the rest comes back.
+        second.save_note("a", "2026-12-23", "Capítulo 4").unwrap();
+        second.save_note("b", "2026-12-23", "Depois").unwrap();
+        second.restore(&records, &pictures).unwrap();
+        assert_eq!(second.load().unwrap(), records);
 
         let mut invalid = picture("q", "2026-12-23");
         invalid.image = "https://example.com/a.png".into();

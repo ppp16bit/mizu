@@ -1,9 +1,10 @@
 // A copy holds every record in one open file. Appearance and the picture of Hoje stay on the device.
-const copyVersion = 5;
+const copyVersion = 6;
 
 // What is in the database, once everything on screen has been stored.
 async function storedRecords() {
   storeMemo();
+  storeNote();
   await writes;
   const records = await invoke("load");
   return { records, pictures: await invoke("load_pictures", { day: null }) };
@@ -121,6 +122,10 @@ function parseCopy(contents) {
       !habits.every(({ plans, logs }) => plans.length && logs)
     ) {
       throw new Error("Incomplete copy");
+    }
+    // Versions before 6 had no notes about the habits.
+    for (const habit of habits) {
+      habit.notes ??= {};
     }
     // Version 2 also held a style and a color for each activity, which the app now shares.
     for (const item of [...habits, ...tasks, ...series]) {

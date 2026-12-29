@@ -33,7 +33,13 @@ function habitChange(before, after) {
   } else if (days.length) {
     found.push(t("Dias diferentes: {count}", { count: days.length }));
   }
-  const shown = { name: "", logs: {} };
+  const noted = Object.keys({ ...before.notes, ...after.notes }).filter(
+    (day) => before.notes[day] !== after.notes[day],
+  );
+  if (noted.length) {
+    found.push(t("Anotações diferentes: {count}", { count: noted.length }));
+  }
+  const shown = { name: "", logs: {}, notes: {} };
   if (!same({ ...before, ...shown }, { ...after, ...shown })) {
     found.push(t("Outros detalhes"));
   }

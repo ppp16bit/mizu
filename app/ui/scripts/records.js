@@ -6,6 +6,16 @@ const concepts = {
 const screens = { hoje: "Hoje", agenda: "Agenda", progresso: "Progresso", ajustes: "Ajustes" };
 const units = { minutes: "min", pages: "pág.", times: "vezes", once: "" };
 const unitSteps = { once: 1, minutes: 10, pages: 5, times: 1 };
+const dayMinutes = 1440;
+
+// Hours take fewer presses in steps of half an hour.
+function stepFor(unit, goal) {
+  return unit === "minutes" && goal > 60 ? 30 : unitSteps[unit];
+}
+
+function largestGoal(unit) {
+  return unit === "minutes" ? dayMinutes : 999;
+}
 
 // Days are calendar dates in the time zone of the user.
 function localDay(date = new Date()) {
@@ -240,13 +250,32 @@ function summary(day = today) {
   return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
 }
 
+function duration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const parts = [];
+  if (hours) {
+    parts.push(t("{count}h", { count: hours }));
+  }
+  if (rest || !hours) {
+    parts.push(t("{count}min", { count: rest }));
+  }
+  return parts.join(" ");
+}
+
+function quantity(habit, value) {
+  return habit.unit === "minutes" ? duration(value) : `${value} ${unitLabel(habit, value)}`;
+}
+
 function amount(habit, day) {
   const value = habit.logs[day] || 0;
   if (habit.unit === "once") {
     return finished(habit, day) ? t("Concluído") : t("A fazer");
   }
   const goal = goalOn(habit, day);
-  return `${value} / ${goal} ${unitLabel(habit, goal)}`;
+  return habit.unit === "minutes"
+    ? `${duration(value)} / ${duration(goal)}`
+    : `${value} / ${goal} ${unitLabel(habit, goal)}`;
 }
 
 // What a day says about a habit, including the days when nothing was expected.

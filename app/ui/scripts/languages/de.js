@@ -48,8 +48,6 @@ translations.de = {
   Fechar: "Schließen",
   "Fechar ajustes e voltar para {screen}": "Einstellungen schließen und zurück zu {screen}",
   "Feito ou não": "Erledigt oder nicht",
-  "Flutuam no fundo de Hoje e reagem ao mouse.":
-    "Schweben hinter Heute und reagieren auf die Maus.",
   Geral: "Allgemein",
   "Histórico por atividade": "Verlauf nach Aktivität",
   Hoje: "Heute",
@@ -68,7 +66,6 @@ translations.de = {
   Livre: "Frei",
   "Luz em movimento": "Bewegtes Licht",
   "Marcar como feito": "Als erledigt markieren",
-  Meta: "Ziel",
   "Meta atingida": "Ziel erreicht",
   "Meta diária de {goal}": "Tagesziel: {goal}",
   "Meta: 1 vez por dia": "Ziel: 1 Mal pro Tag",
@@ -139,7 +136,6 @@ translations.de = {
   "Tentar de novo": "Erneut versuchen",
   Todas: "Alle",
   "Total do dia em {unit}": "Tagessumme in {unit}",
-  "Transparência dos controles.": "Transparenz der Bedienelemente.",
   "Usar ícone": "Symbol verwenden",
   "Vale para todo o aplicativo.": "Gilt für die ganze App.",
   "Ver progresso": "Fortschritt ansehen",
@@ -226,8 +222,6 @@ translations.de = {
   Horizontal: "Horizontal",
   Vertical: "Vertikal",
   "Área nítida": "Scharfer Bereich",
-  "Foco horizontal": "Fokus horizontal",
-  "Foco vertical": "Fokus vertikal",
   Luminosidade: "Helligkeit",
   Saturação: "Sättigung",
   Tamanho: "Größe",
@@ -542,4 +536,20 @@ translations.de = {
     "Die Einträge des anderen Geräts konnten nicht zusammengeführt werden. Nichts hat sich geändert.",
   "Isso também muda o outro aparelho. O que ele ainda não enviou entra depois.":
     "Das ändert auch das andere Gerät. Was es noch nicht gesendet hat, kommt später dazu.",
+  "Anotação do dia": "Notiz des Tages",
+  "O que você fez ou o que ficou para a próxima.":
+    "Was du gemacht hast oder was für das nächste Mal bleibt.",
+  "Outros dias": "Andere Tage",
+  "Meta por dia": "Ziel pro Tag",
+  Horas: "Stunden",
+  Tempo: "Zeit",
+  "Informe uma meta entre 1 minuto e 24 horas.":
+    "Gib ein Ziel zwischen 1 Minute und 24 Stunden ein.",
+  "Informe até 24 horas e 59 minutos.": "Gib höchstens 24 Stunden und 59 Minuten ein.",
+  "Anotações diferentes: {count}": "Andere Notizen: {count}",
+  "Flutuam no fundo de Hoje e reagem ao mouse.":
+    "Schweben hinter Heute und reagieren auf die Maus.",
+  "Transparência dos controles.": "Transparenz der Bedienelemente.",
+  "Foco horizontal": "Fokus horizontal",
+  "Foco vertical": "Fokus vertikal",
 };

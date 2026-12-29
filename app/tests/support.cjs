@@ -19,7 +19,7 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     if (index < 0) {
       list.push(item);
     } else {
-      list[index] = { ...item, logs: list[index].logs };
+      list[index] = { ...item, logs: list[index].logs, notes: list[index].notes };
     }
   };
   const remove = (list, ids) => {
@@ -33,9 +33,16 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
       state.left += 1;
     },
     load: () => records,
-    save_habit: ({ habit }) => upsert(records.habits, { ...habit, logs: {} }),
+    save_habit: ({ habit }) => upsert(records.habits, { ...habit, logs: {}, notes: {} }),
     save_log: ({ habitId, day, value }) => {
       records.habits.find(({ id }) => id === habitId).logs[day] = value;
+    },
+    save_note: ({ habitId, day, text }) => {
+      const { notes } = records.habits.find(({ id }) => id === habitId);
+      notes[day] = text;
+      if (!text.trim()) {
+        delete notes[day];
+      }
     },
     delete_habit: ({ id }) => remove(records.habits, [id]),
     save_task: ({ task }) => upsert(records.tasks, task),
@@ -173,6 +180,7 @@ function exampleRecords() {
     logs: Object.fromEntries(
       values.map((value, index) => [`2026-06-${String(index + 4).padStart(2, "0")}`, value]),
     ),
+    notes: {},
   });
   const task = (id, name, day, time, done = false) => ({
     ...icon,
@@ -327,7 +335,23 @@ async function openToday(page) {
   await page.waitForFunction(() => !document.querySelector("#main").getAnimations().length);
 }
 
+// Changes are painted on the next frame.
+function painted(page) {
+  return page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+}
+
+async function adjust(page, key, value) {
+  await page.locator(`[name="${key}"]`).evaluate((slider, value) => {
+    slider.value = value;
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    slider.dispatchEvent(new Event("change", { bubbles: true }));
+  }, value);
+}
+
 module.exports = {
+  adjust,
   backend,
   choose,
   exampleRecords,
@@ -335,6 +359,7 @@ module.exports = {
   openAtmosphere,
   openSettings,
   openToday,
+  painted,
   pngFile,
   reload,
   squarePicture,
