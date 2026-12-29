@@ -354,6 +354,22 @@ tbody th,
   width: 100%;
   margin-top: 6px;
 }
+
+/* A column has no room for the line beside the words. */
+.week-day .fold {
+  min-height: 38px;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.week-day .fold::before,
+.week-day .fold::after {
+  display: none;
+}
+
+.week-day .fold :is(span, svg) {
+  margin: 0;
+}
 @media (hover: hover) {
   .add-here {
     opacity: 0;
@@ -451,6 +467,17 @@ tbody th,
   .week-day:has(li) ul {
     grid-row: 1 / 3;
     grid-column: 2;
+  }
+
+  .week-day:has(li) .add-here {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .week-day .fold {
+    grid-row: 3;
+    grid-column: 2;
+    margin-top: 2px;
   }
 
   .plan.task {

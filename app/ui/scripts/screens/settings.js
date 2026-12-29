@@ -41,7 +41,12 @@ function modePicker() {
   return `<section class="panel modes">
     ${heading(t("Modo"))}
     <div class="mode-choices">${options.join("")}</div>
-    ${settingList([[vector("palette"), "Mesmo visual em todos os modos", detail, toggle]])}
+    ${settingList([
+      [vector("palette"), "Mesmo visual em todos os modos", detail, toggle],
+      ...(phoneWidth.matches
+        ? [[vector("list-checks"), "Hoje no celular", t(homeViews[homeChoice][1]), homeButton()]]
+        : []),
+    ])}
   </section>`;
 }
 

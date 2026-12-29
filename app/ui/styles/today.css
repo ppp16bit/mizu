@@ -329,6 +329,10 @@
   grid-auto-rows: minmax(min-content, 200px);
 }
 
+.journal-grid .habits:has(.fold) .tiles {
+  flex: none;
+}
+
 .journal-grid .habit:last-child:nth-child(odd) {
   align-self: start;
 }
@@ -573,9 +577,36 @@ abbr {
     margin-top: 3px;
   }
 
+  /* One column, in the order of the page, because a list can be left out. */
   .journal-grid {
-    grid-template-areas: "week" "tasks" "habits" "track";
+    grid-template-areas: none;
     margin-top: 14px;
+  }
+
+  .journal-grid :is(.calendar, .tasks, .habits, .tracking) {
+    grid-area: auto;
+  }
+
+  .home-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .home-tabs .segmented {
+    flex: 1;
+  }
+
+  .home-tabs .segmented button {
+    flex: 1;
+    gap: 7px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .home-tabs small {
+    font: 12px var(--mono);
+    opacity: 0.7;
   }
 
   .journal-grid .calendar {

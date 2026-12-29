@@ -311,6 +311,52 @@ function slideAgenda(direction) {
   );
 }
 
+// What was just added can be far down the page, where nothing would seem to happen.
+function showAdded(selector) {
+  const item = app.querySelector(selector);
+  item?.scrollIntoView({ block: "nearest" });
+  if (!calm.matches) {
+    item?.animate(
+      [
+        { opacity: 0, transform: "scale(0.96)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 320, easing: "ease-out" },
+    );
+  }
+}
+
+// The list of the other tab comes from the side of its button.
+function slideList(list, direction) {
+  if (calm.matches) {
+    return;
+  }
+  list.animate(
+    [
+      { opacity: 0, transform: `translateX(${direction * 28}px)` },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.25, 1)" },
+  );
+}
+
+// A list that opens or closes slides from the height it had, and its new items fade in.
+function resizeList(list, before, first) {
+  if (calm.matches) {
+    return;
+  }
+  const timing = { duration: 320, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" };
+  const sizes = [before, list.offsetHeight].map((height) => ({
+    height: `${height}px`,
+    overflow: "clip",
+    overflowClipMargin: "12px",
+  }));
+  list.animate(sizes, timing);
+  for (const item of [...list.children].slice(first)) {
+    item.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+  }
+}
+
 function settleTask(index) {
   const item = app.querySelector(`[data-task="${index}"]`);
   if (calm.matches || !item) {

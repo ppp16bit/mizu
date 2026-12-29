@@ -30,12 +30,17 @@ function laterButton(task) {
     aria-label="${t("Reagendar {name}", { name: escapeText(task.name) })}" title="${t("Reagendar")}">${icon("later")}</button>`;
 }
 
+// The list that shows the tasks of a day in the open view.
+function agendaList(day) {
+  return agendaMode === "week" ? `week-${day}` : "day-tasks";
+}
+
 function dayHabits(day, marking = false) {
-  const rows = habits
-    .map((habit, index) => {
-      if (!isDue(habit, day)) {
-        return "";
-      }
+  const due = habitsOn(day);
+  const reached = due.filter((habit) => finished(habit, day)).length;
+  const rows = shownItems("day-habits", due)
+    .map((habit) => {
+      const index = habits.indexOf(habit);
       const note = habit.notes[day] ? `<em>${escapeText(habit.notes[day])}</em>` : "";
       const contents = `${activityIcon(habit)}<span>${escapeText(habit.name)}${note}</span>
         <small>${day > today ? t("Planejado") : amount(habit, day)}</small>`;
@@ -55,7 +60,9 @@ function dayHabits(day, marking = false) {
   const contents = rows
     ? `<div>${rows}</div>`
     : `<p class="note">${t("Nenhum hábito neste dia.")}</p>`;
-  return `<section class="panel day-habits">${heading(t("Hábitos"))}${contents}</section>`;
+  return `<section class="panel day-habits">
+    ${heading(t("Hábitos"), due.length && day <= today ? `${reached} / ${due.length}` : "")}
+    ${contents}${foldButton("day-habits", due)}</section>`;
 }
 
 function monthView() {
@@ -131,7 +138,8 @@ function weekView() {
           <small>${labels[index]}</small><b>${Number(day.slice(-2))}</b></button>
         ${score}
       </header>
-      <ul>${list.map(weekCard).join("")}</ul>
+      <ul>${shownItems(`week-${day}`, list).map(weekCard).join("")}</ul>
+      ${foldButton(`week-${day}`, list)}
       <button class="add-here" data-action="plan-${day}"
         aria-label="${t("Adicionar tarefa em {day}", { day: longDate(day) })}">${icon("plus", 18)}</button>
     </section>`;
@@ -201,6 +209,9 @@ function moveTask(index, day) {
   task.day = day;
   saveTask(task);
   dialog.close();
+  if (agendaMode === "week") {
+    revealItem(agendaList(day), tasksOn(day), task);
+  }
   render();
   const time = task.time ? `, ${task.time}` : "";
   showToast(`${longDate(day)}${time}`, () => {

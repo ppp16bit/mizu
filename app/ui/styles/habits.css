@@ -159,11 +159,46 @@
   grid-column: 1/-1;
 }
 
+/* A thin line that says how much more there is. */
+.fold {
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fold::before,
+.fold::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.fold span {
+  margin-left: 8px;
+}
+
+.fold svg {
+  margin-right: 8px;
+}
+
+.fold[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
 @media (hover: hover) {
   .primary:hover,
   .log:hover {
     transform: translateY(-2px);
     box-shadow: var(--float);
+  }
+
+  .fold:hover {
+    color: var(--ink);
   }
 
   .habit-info:hover {

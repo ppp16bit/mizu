@@ -242,9 +242,9 @@ function unitLabel(habit, value) {
   return t(habit.unit === "times" && value === 1 ? "vez" : units[habit.unit]);
 }
 
-function summary(day = today) {
-  const list = tasksOn(day);
-  const due = habitsOn(day);
+function summary(day = today, kind = "all") {
+  const list = kind === "habits" ? [] : tasksOn(day);
+  const due = kind === "tasks" ? [] : habitsOn(day);
   const total = due.length + list.length;
   const done = due.filter((habit) => finished(habit, day)).length + completed(list);
   return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };

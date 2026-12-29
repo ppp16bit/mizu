@@ -1,5 +1,5 @@
 function lakeDashboard() {
-  const { total, done } = summary();
+  const { total, done } = homeSummary();
   return `<div class="lake">
     ${scene()}
     <div class="greeting">
@@ -13,13 +13,14 @@ function lakeDashboard() {
     </div>
   </div>
   <div class="overview">
-    ${habitList()}
-    <div class="stack">${calendar(today)}${taskList(today)}</div>
+    ${homeTabs()}
+    ${shownAtHome("habits") ? habitList() : ""}
+    <div class="stack">${calendar(today)}${shownAtHome("tasks") ? taskList(today) : ""}</div>
   </div>`;
 }
 
 function tideDashboard() {
-  const { total, done, percent } = summary();
+  const { total, done, percent } = homeSummary();
   return `<div class="pond">
       ${scene()}
       <div class="greeting">
@@ -31,8 +32,9 @@ function tideDashboard() {
       </div>
     </div>
     <div class="tide-grid">
-      ${habitList()}
-      ${taskList(today)}
+      ${homeTabs()}
+      ${shownAtHome("habits") ? habitList() : ""}
+      ${shownAtHome("tasks") ? taskList(today) : ""}
       ${weekTide()}
     </div>`;
 }
@@ -70,18 +72,18 @@ function journalDashboard() {
     </div>
     <div class="journal-grid">
       ${calendar(today)}
-      ${taskList(today)}
-      ${habitList()}
-      <section class="panel tracking">
-        ${heading(
-          t("Últimos 7 dias"),
-          "",
-          `<a href="#caderno/progresso"
-          aria-label="${t("Ver progresso")}">${icon("arrow")}</a>`,
-        )}
-        ${historyTable()}
-      </section>
+      ${homeTabs()}
+      ${shownAtHome("tasks") ? taskList(today) : ""}
+      ${shownAtHome("habits") ? habitList() + habitHistory() : ""}
     </div>`;
+}
+
+function habitHistory() {
+  const link = `<a href="#caderno/progresso" aria-label="${t("Ver progresso")}">${icon("arrow")}</a>`;
+  return `<section class="panel tracking">
+    ${heading(t("Últimos 7 dias"), "", link)}
+    ${historyTable()}
+  </section>`;
 }
 
 function historyTable() {

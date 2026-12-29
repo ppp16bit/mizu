@@ -148,7 +148,7 @@ function saveOrder(kind, sequence, moved) {
   const position = sequence.indexOf(Number(moved)) + 1;
   document.querySelector('.sr-only[role="status"]').textContent = t(
     "{name}: posição {position} de {total}.",
-    { name, position, total: sequence.length },
+    { name, position, total: (kind === "habits" ? habitsOn(today) : tasksOn(today)).length },
   );
 }
 

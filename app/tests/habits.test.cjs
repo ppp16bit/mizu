@@ -163,11 +163,38 @@ async function setHours(page, store) {
   assert.equal(store.records.habits.at(-1).step, 10);
 }
 
+// On a phone the lists are longer than the screen.
+async function showsWhatWasAdded(page) {
+  const inside = async (selector) => {
+    const box = await page.locator(selector).boundingBox();
+    const dock = await page.locator(".dock nav").boundingBox();
+    return box.y >= 0 && box.y + box.height <= dock.y;
+  };
+  await page.locator("[data-action=new]").click();
+  await page.locator("dialog [data-action=add-task]").click();
+  await page.locator('[name="name"]').fill("Regar as plantas");
+  await submit(page);
+  assert.ok(await inside('.task:has-text("Regar as plantas")'));
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator("[data-action=new]").click();
+  await page.locator("dialog [data-action=add-habit]").click();
+  await page.locator('[name="name"]').fill("Caminhar");
+  await submit(page);
+  assert.ok(await inside(".habit:last-child"));
+}
+
 describe("habits", { concurrency: 4 }, () => {
   it("keeps a note for each day", () => withStore(writeNotes));
   it("lists the notes of the other days", () => withStore(readManyNotes));
   it("takes the notes to the folder and the copies", () => withStore(keepNotesOutside));
   it("has goals in hours and minutes", () => withStore(setHours));
+  it("shows what was added on a phone", () =>
+    withStore(showsWhatWasAdded, {
+      viewport: { width: 384, height: 832 },
+      hasTouch: true,
+      isMobile: true,
+    }));
   it("keeps a text that was being written when the app is hidden", () =>
     withStore(async (page, store) => {
       await go(page, "#mare/hoje");

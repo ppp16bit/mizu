@@ -39,10 +39,10 @@ function header() {
     .join("");
   return `<header class="bar">
     <div class="dock">
-      <nav class="glass" aria-label="${t("Principal")}">${links}
-        <button class="create" data-action="new" aria-label="${t("Novo hábito ou tarefa")}"
-          title="${t("Novo hábito ou tarefa")}">${icon("plus", 20)}</button></nav>
+      <nav class="glass" aria-label="${t("Principal")}">${links}</nav>
     </div>
+    <button class="create glass" data-action="new" aria-label="${t("Novo hábito ou tarefa")}"
+      title="${t("Novo hábito ou tarefa")}">${icon("plus", 22)}</button>
     <div class="tools">
       ${settingsLink()}
     </div>
@@ -67,19 +67,74 @@ function taskRow(task, planning = false) {
     </li>`;
 }
 
-function taskList(day, planning = false) {
-  const list = tasksOn(day);
-  const rows = list.map((task) => taskRow(task, planning)).join("");
+// A long list shows its start. The rest stays one touch away, until the app closes. Agenda has less
+// room for each list, and the least in Semana, where every day opens apart.
+const foldLimits = { habits: 6, tasks: 6, "day-habits": 4, "day-tasks": 4 };
+const weekLimit = 3;
+const openLists = new Set();
+
+function foldLimit(kind) {
+  return foldLimits[kind] ?? weekLimit;
+}
+
+function foldable(kind, list) {
+  // Hiding a single item would save no space.
+  return list.length > foldLimit(kind) + 1;
+}
+
+function shownItems(kind, list) {
+  return foldable(kind, list) && !openLists.has(kind) ? list.slice(0, foldLimit(kind)) : list;
+}
+
+function foldButton(kind, list) {
+  if (!foldable(kind, list)) {
+    return "";
+  }
+  const open = openLists.has(kind);
+  const count = list.length - foldLimit(kind);
+  const label = open ? t("Mostrar menos") : t("Mais {count}", { count });
+  return `<button class="fold" data-action="fold-${kind}" aria-expanded="${open}">
+    <span>${label}</span>${icon("down", 16)}</button>`;
+}
+
+// Opens the list when this item would be in the part that is hidden.
+function revealItem(kind, list, item) {
+  if (list.includes(item) && !shownItems(kind, list).includes(item)) {
+    openLists.add(kind);
+  }
+}
+
+function toggleList(kind) {
+  const list = () => app.querySelector(`[data-action="fold-${kind}"]`).previousElementSibling;
+  const height = list().offsetHeight;
+  if (!openLists.delete(kind)) {
+    openLists.add(kind);
+  }
+  render();
+  resizeList(list(), height, foldLimit(kind));
+}
+
+function taskActions(day) {
   const byTime = manualDays.has(day)
     ? actionButton("sort-time", t("Ordenar por horário"), "clock")
     : "";
-  const add = `<div class="list-actions">${byTime}
+  return `<div class="list-actions">${byTime}
     ${actionButton("add-task", t("Adicionar tarefa"), "plus")}</div>`;
+}
+
+function taskList(day, planning = false) {
+  const list = tasksOn(day);
+  const kind = planning ? "day-tasks" : "tasks";
+  const rows = shownItems(kind, list)
+    .map((task) => taskRow(task, planning))
+    .join("");
+  const title = planning ? heading : homeHeading;
   const empty = `<div class="empty"><p>${t("Nenhuma tarefa para este dia.")}</p>
     <button class="plain" data-action="add-task">${icon("plus")} ${t("Adicionar tarefa")}</button></div>`;
   return `<section class="panel tasks">
-    ${heading(t("Tarefas"), list.length ? `${completed(list)} / ${list.length}` : "", add)}
+    ${title(t("Tarefas"), list.length ? `${completed(list)} / ${list.length}` : "", taskActions(day))}
     ${rows ? `<ul>${rows}</ul>` : empty}
+    ${foldButton(kind, list)}
     ${planning ? "" : earlierList()}
   </section>`;
 }
@@ -190,21 +245,26 @@ function habitCard(habit, index) {
   </article>`;
 }
 
+function habitActions() {
+  return actionButton("add-habit", t("Adicionar hábito"), "plus");
+}
+
 function habitList() {
   const due = habitsOn(today);
   const count = due.filter((habit) => finished(habit)).length;
-  const cards = due.map((habit) => habitCard(habit, habits.indexOf(habit)));
+  const cards = shownItems("habits", due).map((habit) => habitCard(habit, habits.indexOf(habit)));
   const nothing = habits.some((habit) => !archived(habit))
     ? t("Nenhum hábito para hoje.")
     : t("Nenhum hábito ainda.");
-  // Whole rows of up to five vessels. Other layouts have two columns.
-  const columns = due.length > 5 ? Math.min(5, Math.ceil(due.length / 2)) : Math.max(3, due.length);
-  const add = actionButton("add-habit", t("Adicionar hábito"), "plus");
+  // Vessels fill whole rows, and keep their size when the list opens. Others have two columns.
+  const half = Math.ceil((foldable("habits", due) ? foldLimit("habits") : due.length) / 2);
+  const columns = due.length > 5 ? half : Math.max(3, due.length);
   const empty = `<div class="panel empty"><p>${nothing}</p>
     <button class="plain" data-action="add-habit">${icon("plus")} ${t("Criar hábito")}</button></div>`;
   return `<section class="habits">
-    ${heading(t("Hábitos"), due.length ? `${count} / ${due.length}` : "", add)}
+    ${homeHeading(t("Hábitos"), due.length ? `${count} / ${due.length}` : "", habitActions())}
     ${due.length ? `<div class="tiles" style="--columns:${columns}">${cards.join("")}</div>` : empty}
+    ${foldButton("habits", due)}
     ${habits.length > due.length ? `<button class="plain" data-action="habit-library">${t("Ver todos os hábitos")}</button>` : ""}
   </section>`;
 }

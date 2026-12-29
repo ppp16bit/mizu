@@ -4,6 +4,7 @@ const menu = document.querySelector("#menu");
 const menuContents = {
   theme: themeMenu,
   typography: typefaceMenu,
+  home: homeMenu,
   icons: iconMenu,
   language: languageMenu,
   copies: copyMenu,

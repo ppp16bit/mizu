@@ -57,7 +57,7 @@ async function checkGlass(page) {
 async function checkSettings(page, reduced) {
   await go(page, "#lago/agenda");
   assert.equal(await page.locator('nav a[href$="/ajustes"]').count(), 0);
-  // With a mouse each list has its own add button, so the dock needs none.
+  // With a mouse each list has its own add button, so there is none over the page.
   assert.equal(await page.locator(".create").isVisible(), false);
   const follow = () =>
     page.evaluate(async () => {
@@ -104,14 +104,22 @@ async function checkModes(page) {
   await page.locator(".pond").waitFor();
 }
 
-// On phones the add button is part of the dock, so it never covers the page.
+// On phones the add button floats above the middle of the dock, and the page ends above it.
 async function checkTouchDock(page) {
-  const held = await page.evaluate(() => {
+  const place = await page.evaluate(() => {
+    scrollTo(0, document.body.scrollHeight);
     const add = document.querySelector(".create").getBoundingClientRect();
     const dock = document.querySelector("nav").getBoundingClientRect();
-    return add.x > dock.x && add.right < dock.right && add.y > dock.y && add.bottom < dock.bottom;
+    const last = document.querySelector("main > div:last-child").getBoundingClientRect();
+    return {
+      center: add.x + add.width / 2 - innerWidth / 2,
+      gap: dock.top - add.bottom,
+      free: add.top - last.bottom,
+    };
   });
-  assert.equal(held, true);
+  assert.ok(Math.abs(place.center) < 1);
+  assert.ok(place.gap > 8 && place.gap < 20, `${place.gap} px above the dock`);
+  assert.ok(place.free > 0, "It covers nothing at the end of the page");
   await page.locator(".create").tap();
   await page.locator("dialog [data-action=add-task]").waitFor();
 }

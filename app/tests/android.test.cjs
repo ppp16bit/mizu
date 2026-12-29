@@ -32,7 +32,7 @@ describe("android", { concurrency: 3 }, () => {
 
       await back(page);
       await page.locator('#app[data-screen$="/agenda"]').waitFor();
-      await page.locator("nav [data-action=new]").click();
+      await page.locator("[data-action=new]").click();
       await page.locator("dialog [data-action=add-task]").click();
       await page.locator("dialog [data-action=form-icon]").click();
       await back(page);

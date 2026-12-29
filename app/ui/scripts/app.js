@@ -161,6 +161,13 @@ function handleItem(action) {
     if (concept !== next) {
       location.hash = `${next}/${screenId}`;
     }
+  } else if (action.startsWith("tab-")) {
+    showTab(action.slice(4));
+  } else if (action.startsWith("home-")) {
+    closeMenu();
+    chooseHome(action.slice(5));
+  } else if (action.startsWith("fold-")) {
+    toggleList(action.slice(5));
   } else if (action.startsWith("menu-")) {
     toggleMenu(action.slice(5));
   } else if (/^(paperTheme|inkTheme|typography|iconStyle|iconColor)-/.test(action)) {

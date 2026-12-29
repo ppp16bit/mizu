@@ -87,11 +87,7 @@ nav svg {
 }
 
 .create {
-  flex: none;
-  width: 48px;
-  margin-left: 4px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  display: none;
 }
 
 /* Stays in place while the page scrolls, like the dock. */
@@ -327,12 +323,6 @@ nav svg {
     width: max-content;
   }
 }
-/* The keyboard leaves little room, so the dock steps aside while a text is written. */
-@media (pointer: coarse) and (max-height: 600px) {
-  body:has(:is(input, textarea):focus) nav {
-    display: none;
-  }
-}
 /* A narrow window with a mouse keeps the same dock, without the symbols. */
 @media (max-width: 600px) {
   nav a svg {
@@ -362,9 +352,31 @@ nav svg {
   }
 }
 
-/* With a mouse or a wide screen, every list already has its own button to add. */
-@media (min-width: 761px), (hover: hover) and (pointer: fine) {
+/* On a phone the button to add floats above the middle of the dock. With a mouse or a wide screen,
+   every list already has its own. */
+@media (max-width: 760px) and (not ((hover: hover) and (pointer: fine))) {
   .create {
+    display: inline-flex;
+    position: fixed;
+    left: 50%;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    translate: -50%;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+  }
+
+  main {
+    padding-bottom: calc(164px + env(safe-area-inset-bottom));
+  }
+
+  #toast {
+    bottom: calc(154px + env(safe-area-inset-bottom));
+  }
+}
+/* The keyboard leaves little room, so the dock steps aside while a text is written. */
+@media (pointer: coarse) and (max-height: 600px) {
+  body:has(:is(input, textarea):focus) :is(nav, .create) {
     display: none;
   }
 }

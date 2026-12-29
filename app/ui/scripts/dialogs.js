@@ -352,8 +352,16 @@ dialog.addEventListener("submit", (event) => {
       saveTask(task);
     }
     selectedDay = day;
-    const destination = screenId === "hoje" && day === today ? "hoje" : "agenda";
+    const listed = screenId === "hoje" && day === today && openAtHome("tasks");
+    const destination = listed ? "hoje" : "agenda";
+    if (index === "") {
+      revealItem(destination === "hoje" ? "tasks" : agendaList(day), tasksOn(day), task);
+    }
     finishEdit(t("Tarefa salva."), destination);
+    if (index === "") {
+      const place = tasks.indexOf(task);
+      showAdded(`.task:is([data-sort="${place}"], [data-task="${place}"])`);
+    }
   }
 
   if (kind === "habit") {
@@ -384,7 +392,14 @@ dialog.addEventListener("submit", (event) => {
     const plans = [{ since: today, goal, days, active: true }];
     habits.push({ id: newId(), name, unit, step, plans, logs: {}, notes: {}, ...formIcon });
     saveHabit(habits.at(-1));
-    finishEdit(t("Hábito criado."), "hoje");
-    document.querySelector(".habit:last-child")?.scrollIntoView({ block: "nearest" });
+    const listed = openAtHome("habits");
+    if (!listed) {
+      selectedDay = today;
+      agendaMode = "day";
+    }
+    revealItem(listed ? "habits" : "day-habits", habitsOn(today), habits.at(-1));
+    finishEdit(t("Hábito criado."), listed ? "hoje" : "agenda");
+    const place = habits.length - 1;
+    showAdded(`:is(.habit[data-sort="${place}"], .day-habits [data-action="log-${place}"])`);
   }
 });

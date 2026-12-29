@@ -343,6 +343,8 @@ translations.fr = {
   "Trazer tudo para hoje": "Tout ramener à aujourd’hui",
   "Trazer {name} para hoje": "Ramener {name} à aujourd’hui",
   "Mostrar todas ({count})": "Tout afficher ({count})",
+  "Mais {count}": "{count} de plus",
+  "Mostrar menos": "Afficher moins",
   "Repetição encerrada.": "Répétition terminée.",
   "Tarefa apagada.": "Tâche supprimée.",
   "Tarefa concluída.": "Tâche terminée.",
@@ -455,6 +457,17 @@ translations.fr = {
   "com anotação": "avec des notes",
   "Ver todos os hábitos": "Voir toutes les habitudes",
   "Mesmo visual em todos os modos": "Même apparence dans tous les modes",
+  "Hoje no celular": "Aujourd’hui sur le téléphone",
+  "Tudo junto": "Tout ensemble",
+  "Hábitos e tarefas na mesma página.": "Habitudes et tâches sur la même page.",
+  "Duas abas": "Deux onglets",
+  "Dois botões alternam entre hábitos e tarefas.":
+    "Deux boutons alternent entre habitudes et tâches.",
+  "Foco em hábitos": "Priorité aux habitudes",
+  "As tarefas ficam na Agenda.": "Les tâches restent dans l’Agenda.",
+  "Foco em tarefas": "Priorité aux tâches",
+  "Os hábitos ficam na Agenda, em Dia.": "Les habitudes restent dans l’Agenda, sous Jour.",
+  "Lista de Hoje": "Liste d’Aujourd’hui",
   "Imagem, Prism e efeitos não mudam com o modo.":
     "L’image, le Prism et les effets ne changent pas avec le mode.",
   "Cada modo guarda a própria imagem e o próprio Prism.":
