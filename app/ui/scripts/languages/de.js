@@ -567,4 +567,23 @@ translations.de = {
     "Gib ein Ziel zwischen 1 Minute und 24 Stunden ein.",
   "Informe até 24 horas e 59 minutos.": "Gib höchstens 24 Stunden und 59 Minuten ein.",
   "Anotações diferentes: {count}": "Andere Notizen: {count}",
+  "Visuais salvos": "Gespeicherte Looks",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "Bewahre Thema, Schrift, Symbole und Hintergrund auf, um später darauf zurückzukommen.",
+  "Visual {number}": "Look {number}",
+  "Usar {name}": "{name} verwenden",
+  "Apagar {name}": "{name} löschen",
+  "{name} apagado.": "{name} gelöscht.",
+  "Nome do visual": "Name des Looks",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "Tippe auf einen Look, um ihn zu verwenden. Sie bleiben nur auf diesem Gerät.",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "Keine gespeicherten Looks. Passe das Aussehen an und nutze Speichern.",
+  "Visual aplicado.": "Look angewendet.",
+  "Não foi possível salvar o visual.": "Der Look konnte nicht gespeichert werden.",
+  "Não foi possível abrir os visuais salvos.":
+    "Die gespeicherten Looks konnten nicht geöffnet werden.",
+  "Não foi possível usar este visual.": "Dieser Look konnte nicht verwendet werden.",
+  "Não foi possível mudar este visual.": "Dieser Look konnte nicht geändert werden.",
+  Abrir: "Öffnen",
 };

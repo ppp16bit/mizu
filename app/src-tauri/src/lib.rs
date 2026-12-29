@@ -11,7 +11,7 @@ use std::process::Command;
 use std::{collections::BTreeMap, error::Error, path::PathBuf, sync::Mutex};
 
 use exchange::{Exchange, Folder, Report};
-use store::{Habit, Picture, Records, SavedCopy, Series, Store, Task};
+use store::{Habit, Look, Picture, Records, SavedCopy, Series, Store, Task};
 use tauri::{AppHandle, Manager, State};
 
 /// Empty until the interface loads the records, so it can report a failure to open them.
@@ -138,6 +138,31 @@ fn save_picture(shared: State<Shared>, picture: Picture) -> Result<(), String> {
 #[tauri::command]
 fn link_picture(shared: State<Shared>, id: String, task: Option<String>) -> Result<(), String> {
     change(&shared, |store| store.link_picture(&id, task.as_deref()))
+}
+
+#[tauri::command]
+fn looks(shared: State<Shared>) -> Result<Vec<Look>, String> {
+    change(&shared, |store| store.looks())
+}
+
+#[tauri::command]
+fn look_settings(shared: State<Shared>, id: String) -> Result<String, String> {
+    change(&shared, |store| store.look_settings(&id))
+}
+
+#[tauri::command]
+fn save_look(shared: State<Shared>, look: Look) -> Result<(), String> {
+    change(&shared, |store| store.save_look(&look))
+}
+
+#[tauri::command]
+fn rename_look(shared: State<Shared>, id: String, name: String) -> Result<(), String> {
+    change(&shared, |store| store.rename_look(&id, &name))
+}
+
+#[tauri::command]
+fn delete_look(shared: State<Shared>, id: String) -> Result<(), String> {
+    change(&shared, |store| store.delete_look(&id))
 }
 
 #[tauri::command]
@@ -403,6 +428,11 @@ pub fn run() {
             save_picture,
             link_picture,
             delete_picture,
+            looks,
+            look_settings,
+            save_look,
+            rename_look,
+            delete_look,
             open_link,
             write_copy,
             write_daily_copy,

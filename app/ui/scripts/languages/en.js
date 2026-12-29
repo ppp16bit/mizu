@@ -557,4 +557,22 @@ translations.en = {
   "Informe uma meta entre 1 minuto e 24 horas.": "Enter a goal between 1 minute and 24 hours.",
   "Informe até 24 horas e 59 minutos.": "Enter up to 24 hours and 59 minutes.",
   "Anotações diferentes: {count}": "Different notes: {count}",
+  "Visuais salvos": "Saved looks",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "Keep the theme, font, icons and background to come back to them later.",
+  "Visual {number}": "Look {number}",
+  "Usar {name}": "Use {name}",
+  "Apagar {name}": "Delete {name}",
+  "{name} apagado.": "{name} deleted.",
+  "Nome do visual": "Name of the look",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "Tap a look to use it. They stay on this device only.",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "No saved looks. Adjust the appearance and use Save.",
+  "Visual aplicado.": "Look applied.",
+  "Não foi possível salvar o visual.": "Could not save the look.",
+  "Não foi possível abrir os visuais salvos.": "Could not open the saved looks.",
+  "Não foi possível usar este visual.": "Could not use this look.",
+  "Não foi possível mudar este visual.": "Could not change this look.",
+  Abrir: "Open",
 };

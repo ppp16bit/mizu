@@ -562,4 +562,22 @@ translations.it = {
   "Informe uma meta entre 1 minuto e 24 horas.": "Indica un obiettivo tra 1 minuto e 24 ore.",
   "Informe até 24 horas e 59 minutos.": "Indica al massimo 24 ore e 59 minuti.",
   "Anotações diferentes: {count}": "Note diverse: {count}",
+  "Visuais salvos": "Aspetti salvati",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "Conserva tema, carattere, icone e sfondo per ritrovarli più tardi.",
+  "Visual {number}": "Aspetto {number}",
+  "Usar {name}": "Usa {name}",
+  "Apagar {name}": "Elimina {name}",
+  "{name} apagado.": "{name} eliminato.",
+  "Nome do visual": "Nome dell'aspetto",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "Tocca un aspetto per usarlo. Restano solo su questo dispositivo.",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "Nessun aspetto salvato. Regola l'aspetto e usa Salva.",
+  "Visual aplicado.": "Aspetto applicato.",
+  "Não foi possível salvar o visual.": "Impossibile salvare l'aspetto.",
+  "Não foi possível abrir os visuais salvos.": "Impossibile aprire gli aspetti salvati.",
+  "Não foi possível usar este visual.": "Impossibile usare questo aspetto.",
+  "Não foi possível mudar este visual.": "Impossibile modificare questo aspetto.",
+  Abrir: "Apri",
 };

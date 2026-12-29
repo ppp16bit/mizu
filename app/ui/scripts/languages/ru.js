@@ -560,4 +560,22 @@ translations.ru = {
   "Informe uma meta entre 1 minuto e 24 horas.": "Укажите цель от 1 минуты до 24 часов.",
   "Informe até 24 horas e 59 minutos.": "Укажите не больше 24 часов 59 минут.",
   "Anotações diferentes: {count}": "Другие заметки: {count}",
+  "Visuais salvos": "Сохранённые виды",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "Сохраните тему, шрифт, значки и фон, чтобы вернуться к ним позже.",
+  "Visual {number}": "Вид {number}",
+  "Usar {name}": "Использовать: {name}",
+  "Apagar {name}": "Удалить: {name}",
+  "{name} apagado.": "Удалено: {name}.",
+  "Nome do visual": "Название вида",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "Нажмите на вид, чтобы использовать его. Они хранятся только на этом устройстве.",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "Нет сохранённых видов. Настройте внешний вид и нажмите «Сохранить».",
+  "Visual aplicado.": "Вид применён.",
+  "Não foi possível salvar o visual.": "Не удалось сохранить вид.",
+  "Não foi possível abrir os visuais salvos.": "Не удалось открыть сохранённые виды.",
+  "Não foi possível usar este visual.": "Не удалось использовать этот вид.",
+  "Não foi possível mudar este visual.": "Не удалось изменить этот вид.",
+  Abrir: "Открыть",
 };

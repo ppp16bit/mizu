@@ -95,6 +95,14 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
       state.pictures.find((picture) => picture.id === id).task = task;
     },
     delete_picture: ({ id }) => remove(state.pictures, [id]),
+    looks: () =>
+      state.savedLooks.map(({ settings: _, ...look }) => look).sort((a, b) => b.saved - a.saved),
+    look_settings: ({ id }) => state.savedLooks.find((look) => look.id === id).settings,
+    save_look: ({ look }) => state.savedLooks.push(look),
+    rename_look: ({ id, name }) => {
+      state.savedLooks.find((look) => look.id === id).name = name;
+    },
+    delete_look: ({ id }) => remove(state.savedLooks, [id]),
     open_link: ({ url }) => state.opened.push(url),
     open_folder: ({ guide, inbox }) => {
       state.guide = guide;
@@ -159,6 +167,7 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     arriving: null,
     look: null,
     arrivingLooks: [],
+    savedLooks: [],
     report: { missing: 0, problems: [], last: null, path: "/home/ana/Documentos/Mizu/Sync" },
   });
   state.invoke = (command, args) => {

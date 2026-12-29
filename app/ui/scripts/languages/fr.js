@@ -567,4 +567,22 @@ translations.fr = {
     "Indiquez un objectif entre 1 minute et 24 heures.",
   "Informe até 24 horas e 59 minutos.": "Indiquez au plus 24 heures et 59 minutes.",
   "Anotações diferentes: {count}": "Notes différentes : {count}",
+  "Visuais salvos": "Looks enregistrés",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "Gardez le thème, la police, les icônes et le fond pour y revenir plus tard.",
+  "Visual {number}": "Look {number}",
+  "Usar {name}": "Utiliser {name}",
+  "Apagar {name}": "Supprimer {name}",
+  "{name} apagado.": "{name} supprimé.",
+  "Nome do visual": "Nom du look",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "Touchez un look pour l'utiliser. Ils restent uniquement sur cet appareil.",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "Aucun look enregistré. Réglez l'apparence et utilisez Enregistrer.",
+  "Visual aplicado.": "Look appliqué.",
+  "Não foi possível salvar o visual.": "Impossible d'enregistrer le look.",
+  "Não foi possível abrir os visuais salvos.": "Impossible d'ouvrir les looks enregistrés.",
+  "Não foi possível usar este visual.": "Impossible d'utiliser ce look.",
+  "Não foi possível mudar este visual.": "Impossible de modifier ce look.",
+  Abrir: "Ouvrir",
 };

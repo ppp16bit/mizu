@@ -167,6 +167,12 @@ function handleItem(action) {
   } else if (action.startsWith("home-")) {
     closeMenu();
     chooseHome(action.slice(5));
+  } else if (action.startsWith("wear-")) {
+    wearLook(index);
+  } else if (action.startsWith("discard-")) {
+    discardLook(index);
+  } else if (action.startsWith("recover-")) {
+    recoverLook(index);
   } else if (action.startsWith("fold-")) {
     toggleList(action.slice(5));
   } else if (action.startsWith("menu-")) {
@@ -262,6 +268,8 @@ const commands = {
   },
   "habit-library": habitLibrary,
   copy: requestCopy,
+  "save-look": keepLook,
+  "saved-looks": openLooks,
   "menu-copies": openCopies,
   "copy-file": chooseCopyFile,
   "older-copies": showOlderCopies,

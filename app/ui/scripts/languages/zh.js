@@ -542,4 +542,22 @@ translations.zh = {
   "Informe uma meta entre 1 minuto e 24 horas.": "请输入 1 分钟到 24 小时之间的目标。",
   "Informe até 24 horas e 59 minutos.": "请输入不超过 24 小时 59 分钟的时间。",
   "Anotações diferentes: {count}": "不同的笔记：{count}",
+  "Visuais salvos": "已保存的外观",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "保存主题、字体、图标和背景，以后可以随时换回。",
+  "Visual {number}": "外观 {number}",
+  "Usar {name}": "使用{name}",
+  "Apagar {name}": "删除{name}",
+  "{name} apagado.": "已删除{name}。",
+  "Nome do visual": "外观名称",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "点按一个外观即可使用。它们只保存在这台设备上。",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "还没有保存的外观。调整外观后点按“保存”。",
+  "Visual aplicado.": "已应用外观。",
+  "Não foi possível salvar o visual.": "无法保存外观。",
+  "Não foi possível abrir os visuais salvos.": "无法打开已保存的外观。",
+  "Não foi possível usar este visual.": "无法使用此外观。",
+  "Não foi possível mudar este visual.": "无法更改此外观。",
+  Abrir: "打开",
 };

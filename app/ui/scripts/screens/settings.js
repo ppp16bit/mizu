@@ -290,6 +290,12 @@ function appearanceSettings() {
         : t("Prism na paleta {name}.", { name: t(palette) }),
       backgroundControls(),
     ],
+    [
+      vector("bookmark"),
+      "Visuais salvos",
+      t("Guarde tema, fonte, ícones e fundo para voltar a eles depois."),
+      savedLooksControls(),
+    ],
   ]);
 }
 

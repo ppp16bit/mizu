@@ -556,4 +556,22 @@ translations.ja = {
   "Informe uma meta entre 1 minuto e 24 horas.": "1分から24時間までの目標を入力してください。",
   "Informe até 24 horas e 59 minutos.": "24時間59分以内で入力してください。",
   "Anotações diferentes: {count}": "異なるメモ：{count}",
+  "Visuais salvos": "保存した見た目",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "テーマ、フォント、アイコン、背景を保存して、あとで戻せます。",
+  "Visual {number}": "見た目 {number}",
+  "Usar {name}": "{name}を使う",
+  "Apagar {name}": "{name}を削除",
+  "{name} apagado.": "{name}を削除しました。",
+  "Nome do visual": "見た目の名前",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "使いたい見た目をタップしてください。この端末にだけ保存されます。",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "保存した見た目はありません。外観を調整して「保存」を使ってください。",
+  "Visual aplicado.": "見た目を適用しました。",
+  "Não foi possível salvar o visual.": "見た目を保存できませんでした。",
+  "Não foi possível abrir os visuais salvos.": "保存した見た目を開けませんでした。",
+  "Não foi possível usar este visual.": "この見た目を使えませんでした。",
+  "Não foi possível mudar este visual.": "この見た目を変更できませんでした。",
+  Abrir: "開く",
 };

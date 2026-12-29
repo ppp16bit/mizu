@@ -561,4 +561,22 @@ translations.es = {
   "Informe uma meta entre 1 minuto e 24 horas.": "Indica una meta entre 1 minuto y 24 horas.",
   "Informe até 24 horas e 59 minutos.": "Indica hasta 24 horas y 59 minutos.",
   "Anotações diferentes: {count}": "Notas distintas: {count}",
+  "Visuais salvos": "Aspectos guardados",
+  "Guarde tema, fonte, ícones e fundo para voltar a eles depois.":
+    "Guarda el tema, la fuente, los iconos y el fondo para volver a ellos después.",
+  "Visual {number}": "Aspecto {number}",
+  "Usar {name}": "Usar {name}",
+  "Apagar {name}": "Eliminar {name}",
+  "{name} apagado.": "{name} eliminado.",
+  "Nome do visual": "Nombre del aspecto",
+  "Toque em um visual para usar. Eles ficam só neste aparelho.":
+    "Toca un aspecto para usarlo. Solo se guardan en este dispositivo.",
+  "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
+    "No hay aspectos guardados. Ajusta la apariencia y usa Guardar.",
+  "Visual aplicado.": "Aspecto aplicado.",
+  "Não foi possível salvar o visual.": "No se pudo guardar el aspecto.",
+  "Não foi possível abrir os visuais salvos.": "No se pudieron abrir los aspectos guardados.",
+  "Não foi possível usar este visual.": "No se pudo usar este aspecto.",
+  "Não foi possível mudar este visual.": "No se pudo cambiar este aspecto.",
+  Abrir: "Abrir",
 };

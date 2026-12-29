@@ -18,7 +18,7 @@ use crate::{
 };
 
 /// Each file takes the database from the previous version to its own.
-const MIGRATIONS: [&str; 7] = [
+const MIGRATIONS: [&str; 8] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -26,6 +26,7 @@ const MIGRATIONS: [&str; 7] = [
     include_str!("schema/5.sql"),
     include_str!("schema/6.sql"),
     include_str!("schema/7.sql"),
+    include_str!("schema/8.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -100,6 +101,17 @@ pub struct Picture {
     day: String,
     image: String,
     task: Option<String>,
+}
+
+/// A look the user keeps. The settings weigh as much as their picture, so a list has none of them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Look {
+    id: String,
+    name: String,
+    saved: i64,
+    thumbnail: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    settings: Option<String>,
 }
 
 pub struct Store {
@@ -556,6 +568,56 @@ impl Store {
 
     pub fn delete_picture(&mut self, id: &str) -> rusqlite::Result<()> {
         self.change(|db, now| remove(db, now, &PICTURES, id))
+    }
+
+    /// The looks the user keeps, the last one first, without their settings.
+    pub fn looks(&self) -> rusqlite::Result<Vec<Look>> {
+        self.db
+            .prepare("SELECT id, name, saved, thumbnail FROM looks ORDER BY saved DESC, id")?
+            .query_map([], |row| {
+                Ok(Look {
+                    id: row.get(0)?,
+                    name: row.get(1)?,
+                    saved: row.get(2)?,
+                    thumbnail: row.get(3)?,
+                    settings: None,
+                })
+            })?
+            .collect()
+    }
+
+    pub fn look_settings(&self, id: &str) -> rusqlite::Result<String> {
+        self.db
+            .query_row("SELECT settings FROM looks WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })
+    }
+
+    pub fn save_look(&self, look: &Look) -> rusqlite::Result<()> {
+        self.db.execute(
+            "INSERT INTO looks (id, name, saved, thumbnail, settings) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                look.id,
+                look.name,
+                look.saved,
+                look.thumbnail,
+                look.settings
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn rename_look(&self, id: &str, name: &str) -> rusqlite::Result<()> {
+        self.db.execute(
+            "UPDATE looks SET name = ?2 WHERE id = ?1",
+            params![id, name],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_look(&self, id: &str) -> rusqlite::Result<()> {
+        self.db.execute("DELETE FROM looks WHERE id = ?1", [id])?;
+        Ok(())
     }
 
     pub fn save_memo(&mut self, day: &str, text: &str) -> rusqlite::Result<()> {
@@ -1167,6 +1229,47 @@ mod tests {
         let records = store.load().unwrap();
         assert_eq!(records.tasks, [occurrence("a")]);
         assert_eq!(records.series, [ended]);
+    }
+
+    #[test]
+    fn looks_are_kept_apart_from_the_records() {
+        let mut store = store();
+        let look = |id: &str, saved| Look {
+            id: id.into(),
+            name: format!("Visual {id}"),
+            saved,
+            thumbnail: "data:image/webp;base64,AA==".into(),
+            settings: Some(format!(r#"{{"theme":"{id}"}}"#)),
+        };
+        let listed = |look: Look| Look {
+            settings: None,
+            ..look
+        };
+        store.save_look(&look("a", 1)).unwrap();
+        store.save_look(&look("b", 2)).unwrap();
+        assert_eq!(
+            store.looks().unwrap(),
+            [listed(look("b", 2)), listed(look("a", 1))]
+        );
+        assert_eq!(store.look_settings("a").unwrap(), r#"{"theme":"a"}"#);
+
+        store.rename_look("a", "Noite").unwrap();
+        assert!(store.rename_look("a", "  ").is_err());
+        let records = store.load().unwrap();
+        store.restore(&records, &[]).unwrap();
+        assert_eq!(store.looks().unwrap()[1].name, "Noite");
+
+        store.delete_look("b").unwrap();
+        assert!(store.look_settings("b").is_err());
+        assert_eq!(store.looks().unwrap().len(), 1);
+
+        let broken = |settings: Option<&str>| Look {
+            settings: settings.map(Into::into),
+            ..look("c", 3)
+        };
+        for settings in [None, Some("[]"), Some("{")] {
+            assert!(store.save_look(&broken(settings)).is_err());
+        }
     }
 
     #[test]
