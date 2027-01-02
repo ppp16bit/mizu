@@ -279,7 +279,10 @@ impl Exchange {
         self.drop_motion(folder, &entries, &state, &animations)
             .await?;
         let mut joining = self.joining(state.clone());
-        let more = self.send_files(folder, shared, &entries, &state).await? || motion.more;
+        let more = self
+            .send_files(folder, shared, &entries, &state, &joining.missing)
+            .await?
+            || motion.more;
         self.read_files(folder, &entries, &joining.missing).await;
         if !self.files.is_empty() {
             joining = self.joining(state);
@@ -615,13 +618,15 @@ impl Exchange {
     }
 
     /// Puts the images and the looks that this device keeps in the folder and takes out the deleted
-    /// ones. Returns whether there is more to do.
+    /// ones, unless another device took the deletion back and they are `missing` here. Returns whether
+    /// there is more to do.
     async fn send_files(
         &self,
         folder: &Folder,
         shared: &Mutex<Option<Store>>,
         entries: &[Entry],
         state: &State,
+        missing: &[(String, u64)],
     ) -> Result<bool, String> {
         let here = |name: &String| entries.iter().any(|entry| entry.name == *name);
         let mut absent = state.files().filter(|name| !here(name));
@@ -631,7 +636,8 @@ impl Exchange {
             }
         }
         for entry in entries {
-            if state.deleted_file(&entry.name) {
+            let returns = missing.iter().any(|(name, _)| *name == entry.name);
+            if state.deleted_file(&entry.name) && !returns {
                 folder.remove(&entry.name).await?;
             }
         }
@@ -991,6 +997,11 @@ mod tests {
         a.meet();
         assert_eq!(look_names(&a), ["Madrugada"]);
         assert!(!home.join("Sync/l2.saved").exists());
+        // Taking back the deletion makes it return to both.
+        save_look(&b, "l2", "Praia à tarde", "{}");
+        b.meet();
+        a.meet();
+        assert_eq!(look_names(&a), ["Madrugada", "Praia à tarde"]);
         fs::remove_dir_all(&home).unwrap();
     }
 
