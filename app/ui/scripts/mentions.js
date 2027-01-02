@@ -1,24 +1,38 @@
-// An "@" in the text of a day offers its tasks. The chosen one is stored as a link to its line in the
+// An "@" in the text of a day offers its tasks and habits. The chosen one is stored as a link to its line in the
 // file of the day, in the form that Obsidian follows, and appears with its symbol and current name.
-const listedMentions = 6;
+const listedMentions = 12;
 let mention = null;
 
-function mentionLink(task) {
-  return `[[#${itemCode(task)}|${task.name.replace(/[[\]|]/g, " ").trim()}]]`;
+function mentionLink(item) {
+  return `[[#${itemCode(item)}|${item.name.replace(/[[\]|]/g, " ").trim()}]]`;
 }
 
-// A task that was erased leaves the name it had.
+// What was erased leaves the name it had.
 function mentionMark(code, name) {
-  const index = tasks.findIndex((task) => itemCode(task) === code);
-  if (index < 0) {
-    return escapeText(name);
+  const withCode = (item) => itemCode(item) === code;
+  const task = tasks.findIndex(withCode);
+  const habit = habits.findIndex(withCode);
+  if (task >= 0) {
+    return taskMark(task);
   }
-  return taskMark(index);
+  return habit >= 0 ? habitMark(habit) : escapeText(name);
+}
+
+function habitMark(index) {
+  const habit = habits[index];
+  const name = escapeText(habit.name);
+  const style = `style="--symbol-color:${symbolColor(habit)}"`;
+  const contents = `${activityIcon(habit)}<span>${name}</span>`;
+  // A day ahead has nothing to log yet.
+  return activeDay() > today
+    ? `<span class="mention" ${style}>${contents}</span>`
+    : `<button type="button" class="mention ${finished(habit, activeDay()) ? "done" : ""}"
+        data-action="log-${index}" aria-label="${t("Registrar {name}", { name })}" ${style}>${contents}</button>`;
 }
 
 function taskMark(index) {
   const task = tasks[index];
-  return `<button class="mention ${task.done ? "done" : ""}" data-action="edit-${index}"
+  return `<button type="button" class="mention ${task.done ? "done" : ""}" data-action="edit-${index}"
     aria-label="${t("Editar tarefa {name}", { name: escapeText(task.name) })}"
     style="--symbol-color:${symbolColor(task)}">${activityIcon(task)}<span>${escapeText(task.name)}</span></button>`;
 }
@@ -29,7 +43,8 @@ function findMention(area) {
   if (typed === undefined) {
     return null;
   }
-  const found = tasksOn(area.dataset.day)
+  const { day } = area.dataset;
+  const found = [...tasksOn(day), ...habitsOn(day)]
     .filter(({ name }) => normalizeTerm(name).includes(normalizeTerm(typed)))
     .slice(0, listedMentions);
   return found.length ? { area, found, start: before.length - typed.length - 1, index: 0 } : null;
@@ -45,9 +60,10 @@ function showMentions(next) {
   list.hidden = !next;
   list.innerHTML = (next?.found ?? [])
     .map(
-      (task, index) => `<div role="option" id="${area.id}-${index}" data-mention="${index}"
-        aria-selected="${index === next.index}" style="--symbol-color:${symbolColor(task)}">
-        ${activityIcon(task)}<span>${escapeText(task.name)}</span><time>${task.time}</time></div>`,
+      (item, index) => `<div role="option" id="${area.id}-${index}" data-mention="${index}"
+        aria-selected="${index === next.index}" style="--symbol-color:${symbolColor(item)}">
+        ${activityIcon(item)}<span>${escapeText(item.name)}</span>
+        <small>${item.logs ? t("Hábito") : item.time}</small></div>`,
     )
     .join("");
   if (next) {

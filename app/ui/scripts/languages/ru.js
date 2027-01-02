@@ -452,8 +452,8 @@ translations.ru = {
   "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
     "Файлы в папке принадлежат другому приложению или другой установке. Переименуйте Download/Mizu, и Mizu создаст новую.",
   "Nenhuma cópia em Documentos.": "В «Документах» нет копий.",
-  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
-    "Напишите о дне. Вставьте ссылки и изображения или введите @, чтобы связать текст с задачей.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa ou a um hábito.":
+    "Напишите о дне. Вставьте ссылки и изображения или введите @, чтобы связать текст с задачей или привычкой.",
   "Adicionar imagem": "Добавить изображение",
   Anotações: "Заметки",
   "Imagem de {day}": "Изображение: {day}",
@@ -585,4 +585,12 @@ translations.ru = {
     "Тема, шрифт, значки и изображение следуют последнему изменению. Кадрирование на каждом устройстве своё.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "У этого устройства свой вид. Привычки и задачи по-прежнему синхронизируются.",
+  "Tarefas e hábitos": "Задачи и привычки",
+  "Buscar nas anotações": "Поиск по заметкам",
+  "Palavras que você escreveu": "Слова из ваших заметок",
+  "O que você escrever nos dias e nos hábitos aparece aqui.":
+    "Здесь появится то, что вы пишете о днях и привычках.",
+  "Nenhuma anotação com essas palavras.": "Нет заметок с этими словами.",
+  "As {count} mais recentes. Escreva mais palavras para achar as outras.":
+    "Последние: {count}. Введите больше слов, чтобы найти остальные.",
 };

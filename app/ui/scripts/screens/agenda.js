@@ -41,7 +41,7 @@ function dayHabits(day, marking = false) {
   const rows = shownItems("day-habits", due)
     .map((habit) => {
       const index = habits.indexOf(habit);
-      const note = habit.notes[day] ? `<em>${escapeText(habit.notes[day])}</em>` : "";
+      const note = habit.notes[day] ? `<em>${escapeText(plainText(habit.notes[day]))}</em>` : "";
       const contents = `${activityIcon(habit)}<span>${escapeText(habit.name)}${note}</span>
         <small>${day > today ? t("Planejado") : amount(habit, day)}</small>`;
       if (day > today) {
@@ -166,6 +166,7 @@ function agenda() {
           ${icon("page")}<span>${t("Ver em Markdown")}</span></button>`
       : "";
   return `<div class="page-title beside-close"><h1>${t("Agenda")}</h1>
+      ${actionButton("search-notes", t("Buscar nas anotações"), "search")}
       <div class="segmented" role="group" aria-label="${t("Intervalo")}">${modes.join("")}</div>
     </div>
     <div class="period">

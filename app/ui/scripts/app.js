@@ -111,6 +111,28 @@ function selectDay(date, mode = "week") {
   render();
 }
 
+// The page of a day, from a text written on it. That of a habit opens in the window of its record.
+function visitDay(day, habitIndex) {
+  // Selecting part of the text to copy it is not a press.
+  if (!getSelection().isCollapsed) {
+    return;
+  }
+  dialog.close();
+  selectedDay = day;
+  agendaMode = "day";
+  if (screenId === "agenda") {
+    render();
+    slideAgenda(0);
+    window.scrollTo(0, 0);
+  } else {
+    history.pushState(null, "", `#${concept}/agenda`);
+    navigate();
+  }
+  if (habitIndex) {
+    logForm(habitIndex);
+  }
+}
+
 function movePeriod(date) {
   const direction = date > selectedDay ? 1 : -1;
   selectDay(date);
@@ -227,6 +249,8 @@ function handleItem(action) {
     finishEdit(`${habit.name}. ${amount(habit, today)}.`);
   } else if (action.startsWith("day-")) {
     selectDay(action.slice(4), "day");
+  } else if (action.startsWith("visit-")) {
+    visitDay(action.slice(6, 16), action.slice(17));
   } else if (action.startsWith("open-")) {
     selectedDay = action.slice(5);
     setAgendaMode("day");
@@ -234,7 +258,7 @@ function handleItem(action) {
     selectedDay = action.slice(5);
     taskForm();
   } else if (action.startsWith("link-")) {
-    openLink(index);
+    openLink(action.slice(5));
   } else if (action.startsWith("picture-")) {
     pictureDialog(index);
   } else if (action.startsWith("unpicture-")) {
@@ -283,6 +307,9 @@ const commands = {
   "save-note": saveNote,
   "undo-note": undoSavedNote,
   "all-notes": showAllNotes,
+  "write-note": writeNote,
+  "format-note": formatNote,
+  "search-notes": searchNotes,
   "write-memo": writeMemo,
   "format-memo": formatMemo,
   "same-look": toggleSharedLook,

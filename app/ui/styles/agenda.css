@@ -65,6 +65,10 @@ tbody th,
   display: none;
 }
 
+.page-title [data-action="search-notes"] {
+  margin-left: auto;
+}
+
 .read-note {
   gap: 8px;
   padding: 0 14px;

@@ -448,8 +448,8 @@ translations.ja = {
   "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
     "フォルダーのファイルは別のアプリまたは別のインストールのものです。Download/Mizuの名前を変えると、Mizuが新しく作ります。",
   "Nenhuma cópia em Documentos.": "書類にコピーはありません。",
-  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
-    "その日のことを書きましょう。リンクや画像を貼り付けたり、@を入力してタスクに結び付けたりできます。",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa ou a um hábito.":
+    "その日のことを書きましょう。リンクや画像を貼り付けたり、@を入力してタスクや習慣に結び付けたりできます。",
   "Adicionar imagem": "画像を追加",
   Anotações: "メモ",
   "Imagem de {day}": "{day}の画像",
@@ -581,4 +581,12 @@ translations.ja = {
     "テーマ、フォント、アイコン、画像は最後の変更に合わせます。画像の位置は端末ごとです。",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "この端末は独自の見た目を使います。習慣とタスクは同期されます。",
+  "Tarefas e hábitos": "タスクと習慣",
+  "Buscar nas anotações": "メモを検索",
+  "Palavras que você escreveu": "書いた言葉",
+  "O que você escrever nos dias e nos hábitos aparece aqui.":
+    "日や習慣について書いたことがここに表示されます。",
+  "Nenhuma anotação com essas palavras.": "この言葉を含むメモはありません。",
+  "As {count} mais recentes. Escreva mais palavras para achar as outras.":
+    "新しい順に{count}件です。ほかのメモは言葉を足して探せます。",
 };

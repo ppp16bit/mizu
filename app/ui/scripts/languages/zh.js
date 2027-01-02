@@ -437,8 +437,8 @@ translations.zh = {
   "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
     "文件夹中的文件属于其他应用或其他安装。请重命名 Download/Mizu，Mizu 会新建一个。",
   "Nenhuma cópia em Documentos.": "“文档”中没有副本。",
-  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
-    "写写这一天。可粘贴链接和图片，或输入 @ 将文字关联到任务。",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa ou a um hábito.":
+    "写写这一天。可粘贴链接和图片，或输入 @ 将文字关联到任务或习惯。",
   "Adicionar imagem": "添加图片",
   Anotações: "笔记",
   "Imagem de {day}": "{day}的图片",
@@ -567,4 +567,12 @@ translations.zh = {
     "主题、字体、图标和图片以最后一次更改为准。每台设备保留自己的取景。",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "此设备使用自己的外观。习惯和任务仍会同步。",
+  "Tarefas e hábitos": "任务和习惯",
+  "Buscar nas anotações": "搜索笔记",
+  "Palavras que você escreveu": "你写过的词",
+  "O que você escrever nos dias e nos hábitos aparece aqui.":
+    "你为日期和习惯写下的内容会显示在这里。",
+  "Nenhuma anotação com essas palavras.": "没有包含这些词的笔记。",
+  "As {count} mais recentes. Escreva mais palavras para achar as outras.":
+    "显示最近 {count} 条。输入更多词可找到其他笔记。",
 };

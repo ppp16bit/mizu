@@ -87,7 +87,7 @@ async function checkLinks(page, store) {
     "pt.org",
   ]);
   for (const index of [0, 1, 2]) {
-    await press(page, `link-${index}`);
+    await page.locator(".memo-link").nth(index).click();
   }
   await page.waitForFunction(() => writes);
   assert.deepEqual(store.opened, [
@@ -96,7 +96,7 @@ async function checkLinks(page, store) {
     "https://pt.org/Mizu_(água)",
   ]);
   store.failing = "open_link";
-  await press(page, "link-1");
+  await page.locator(".memo-link").nth(1).click();
   await page.getByText("Não foi possível abrir o link.").waitFor();
 }
 
@@ -428,7 +428,8 @@ async function checkMentions(page, store) {
   await memo.pressSequentially("ana@casa ");
   assert.equal(await options.count(), 0);
   await memo.pressSequentially("Levar slides @");
-  assert.equal(await options.count(), 4);
+  // The tasks of the day come first, and then its habits.
+  assert.equal(await options.count(), 8);
   await memo.pressSequentially("p");
   await memo.press("ArrowDown");
   assert.match(await page.locator('.mentions [aria-selected="true"]').innerText(), /mercado/);
@@ -476,6 +477,32 @@ async function checkMentions(page, store) {
   await saved(page);
   assert.equal(await page.innerText(".memo-pictures"), "Imagens");
   assert.equal(store.pictures[0].task, null);
+}
+
+// A habit is linked like a task, and opens its record of that day.
+async function checkHabitMentions(page, store) {
+  const memo = page.locator("#memo");
+  await memo.focus();
+  await memo.pressSequentially("Terminei o volume, @hqs");
+  const option = page.locator(".mentions [role=option]");
+  assert.match(await option.innerText(), /Ler HQs\s*Hábito/);
+  await memo.press("Enter");
+  assert.equal(await memo.inputValue(), "Terminei o volume, [[#^comics|Ler HQs]] ");
+  await memo.press("Escape");
+  const mark = page.locator(".memo-text .mention");
+  assert.equal(await mark.getAttribute("class"), "mention done");
+  await mark.click();
+  assert.match(await page.innerText("dialog .record"), /Ler HQs/);
+  await page.keyboard.press("Escape");
+  await saved(page);
+  assert.match(store.records.memos["2026-06-17"], /\^comics/);
+  // Nothing can be logged on a day ahead.
+  await page.evaluate(() => {
+    memos["2026-06-18"] = "Ler [[#^comics|Ler HQs]] e [[#^gone|Apagado]]";
+    selectDay("2026-06-18");
+  });
+  assert.equal(await page.locator(".memo-text button.mention").count(), 0);
+  assert.match(await page.innerText(".memo-text"), /^Ler\s+Ler HQs\s+e Apagado$/);
 }
 
 // Many pictures of a task become a few small ones at the right of the line that mentions it.
@@ -553,6 +580,7 @@ describe("page of a day", { concurrency: 3 }, () => {
   it("reads as Markdown", () => withDay(checkReading));
   it("formats the text and edits it", () => withDay(checkWriting));
   it("links texts and pictures to tasks", () => withDay(checkMentions));
+  it("links the text to habits", () => withDay(checkHabitMentions));
   it("puts pictures beside the text", () => withDay(checkThumbs));
   it("edits the day as Markdown", () => withDay(checkSource));
   it("goes into the copies", () => withDay(checkCopy));

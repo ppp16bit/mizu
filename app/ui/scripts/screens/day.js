@@ -16,10 +16,10 @@ function memoLinks(text = "") {
 
 function linkList() {
   return memoLinks(memos[selectedDay])
-    .map((url, index) => {
+    .map((url) => {
       const { host, pathname, search } = new URL(url);
       const rest = pathname === "/" ? search : pathname + search;
-      return `<button class="memo-link" data-action="link-${index}" title="${escapeText(url)}">
+      return `<button class="memo-link" data-action="link-${escapeText(url)}" title="${escapeText(url)}">
         <b>${escapeText(host.replace(/^www\./, ""))}</b><span>${escapeText(rest)}</span>
         ${icon("arrow", 16)}</button>`;
     })
@@ -92,8 +92,8 @@ function memoArea(id) {
   return `<textarea id="${id}" class="memo-area" data-day="${selectedDay}" maxlength="20000"
     aria-autocomplete="list" aria-controls="${id}-tasks"
     aria-label="${t("Anotações")}"
-    placeholder="${t("Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.")}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
-    <div class="mentions" id="${id}-tasks" role="listbox" aria-label="${t("Tarefas")}" hidden></div>`;
+    placeholder="${t("Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa ou a um hábito.")}">\n${escapeText(memos[selectedDay] ?? "")}</textarea>
+    <div class="mentions" id="${id}-tasks" role="listbox" aria-label="${t("Tarefas e hábitos")}" hidden></div>`;
 }
 
 function memoFormatted() {
@@ -206,7 +206,7 @@ function markHabit(habit) {
 }
 
 function memoError(message) {
-  const line = dialog.querySelector(".reading ~ .error") ?? app.querySelector(".memo-error");
+  const line = dialog.querySelector(".error") ?? app.querySelector(".memo-error");
   if (line) {
     line.textContent = message;
   }
@@ -333,10 +333,10 @@ function removePicture(index) {
   showToast(t("Imagem removida."), () => keepPicture(picture));
 }
 
-async function openLink(index) {
+async function openLink(url) {
   memoError("");
   try {
-    await invoke("open_link", { url: memoLinks(memos[selectedDay])[index] });
+    await invoke("open_link", { url });
   } catch (error) {
     console.error("open_link", error);
     memoError(t("Não foi possível abrir o link."));

@@ -249,10 +249,31 @@ dialog::backdrop {
 
 /* The text of a habit on a day and, below the form, the ones of other days. */
 .habit-note {
-  display: block;
   margin-top: 22px;
   font-size: 14px;
+}
+
+.note-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-right: -12px;
   font-weight: 550;
+}
+
+.habit-note .reading,
+.note-history .reading {
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.habit-note .memo-text {
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 .habit-note textarea {
@@ -260,7 +281,7 @@ dialog::backdrop {
   width: 100%;
   min-height: 76px;
   max-height: 240px;
-  margin: 6px 0 8px;
+  margin: 0 0 8px;
   padding: 11px 12px;
   field-sizing: content;
   resize: none;
@@ -293,24 +314,136 @@ dialog::backdrop {
   font-weight: 550;
 }
 
-.note-history li {
+.note-history ul {
+  display: grid;
+  gap: 2px;
+  margin: 6px -10px 0;
+}
+
+.note-history > ul > li {
   display: grid;
   grid-template-columns: 5.5em minmax(0, 1fr);
   gap: 10px;
-  margin-top: 10px;
-  font-size: 14px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  cursor: pointer;
 }
 
-.note-history time {
+.note-history > ul > li > button {
+  align-self: start;
+  justify-content: flex-start;
+  min-height: 24px;
+  padding: 0;
   color: var(--quiet);
   font-size: var(--small);
-  line-height: 1.6;
+  font-weight: inherit;
 }
 
-.note-history p {
-  color: inherit;
-  white-space: pre-line;
+.note-history .reading ul {
+  display: block;
+  margin: 0;
+}
+
+.note-search {
+  position: relative;
+  display: block;
+}
+
+.note-search svg {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  color: var(--quiet);
+}
+
+.note-search input {
+  padding-left: 44px;
+}
+
+.note-search ::-webkit-search-cancel-button {
+  display: none;
+}
+
+dialog:has(.found-notes) {
+  width: min(560px, 100% - 32px);
+}
+
+/* As tall as it starts, so it stays in place while the words change what is found. */
+.found-notes {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 50dvh;
+  margin: 12px -12px 0;
+}
+
+.found-notes button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: inherit;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.found-notes button > span {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.found-notes button > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--quiet);
+  font-size: var(--small);
+}
+
+.found-notes i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.found-notes .activity-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+
+.found-notes .activity-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.found-notes b {
+  min-width: 0;
+  font-weight: 550;
+}
+
+.found-notes time {
+  flex: none;
+  margin-left: auto;
+}
+
+.found-notes mark {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--selected) 24%, transparent);
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .note-history > ul > li:hover,
+  .found-notes button:hover {
+    background: var(--control);
+  }
 }
 
 .record,

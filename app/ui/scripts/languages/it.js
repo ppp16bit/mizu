@@ -452,8 +452,8 @@ translations.it = {
   "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
     "I file della cartella sono di un’altra app o di un’altra installazione. Rinomina Download/Mizu e Mizu ne creerà una nuova.",
   "Nenhuma cópia em Documentos.": "Nessuna copia in Documenti.",
-  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
-    "Scrivi della giornata. Incolla link e immagini, o digita @ per collegare il testo a un’attività.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa ou a um hábito.":
+    "Scrivi della giornata. Incolla link e immagini, o digita @ per collegare il testo a un’attività o a un’abitudine.",
   "Adicionar imagem": "Aggiungi immagine",
   Anotações: "Note",
   "Imagem de {day}": "Immagine di {day}",
@@ -587,4 +587,12 @@ translations.it = {
     "Tema, carattere, icone e immagine seguono l'ultima modifica. Ogni dispositivo ha la sua inquadratura.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "Questo dispositivo ha il suo aspetto. Abitudini e attività restano sincronizzate.",
+  "Tarefas e hábitos": "Attività e abitudini",
+  "Buscar nas anotações": "Cerca nelle note",
+  "Palavras que você escreveu": "Parole che hai scritto",
+  "O que você escrever nos dias e nos hábitos aparece aqui.":
+    "Quello che scrivi nei giorni e nelle abitudini appare qui.",
+  "Nenhuma anotação com essas palavras.": "Nessuna nota con queste parole.",
+  "As {count} mais recentes. Escreva mais palavras para achar as outras.":
+    "Le {count} più recenti. Scrivi altre parole per trovare le altre.",
 };

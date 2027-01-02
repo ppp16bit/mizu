@@ -178,12 +178,16 @@ function chooseSymbol({ tone, symbol }, callback) {
   picker.showModal();
 }
 
-function normalizeTerm(value) {
+// Without accents or capitals.
+function plainLetters(value) {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+    .toLowerCase();
+}
+
+function normalizeTerm(value) {
+  return plainLetters(value).trim();
 }
 
 function updatePicker() {

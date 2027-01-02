@@ -3,12 +3,12 @@
 const inlineMark =
   /\[\[#(\^[\da-z]{1,8})\|([^\]]*)\]\]|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"]+|\*\*(.+?)\*\*|~~(.+?)~~|([*_])([^\s*_](?:[^*_]*[^\s*_])?)\8/g;
 
-// An address opens like the ones below the text, so it has to be one of them.
+// An address opens like the ones below the text of a day, so it follows the same rules.
 function markdownLink(url, label) {
-  const index = memoLinks(memos[selectedDay]).indexOf(url);
-  return index < 0
-    ? escapeText(label)
-    : `<button class="text-link" data-action="link-${index}" title="${escapeText(url)}">${escapeText(label)}</button>`;
+  return memoLinks(url).includes(url)
+    ? `<button type="button" class="text-link" data-action="link-${escapeText(url)}"
+        title="${escapeText(url)}">${escapeText(label)}</button>`
+    : escapeText(label);
 }
 
 function inlineMarkdown(text) {
@@ -109,4 +109,11 @@ function markdown(source) {
   }
   close();
   return blocks.join("");
+}
+
+// Only the words of a text, in one line.
+function plainText(source) {
+  const page = document.createElement("template");
+  page.innerHTML = markdown(source).replace(/<br>|<\/(?:i|p|li|h\d|blockquote|pre)>/g, " $&");
+  return page.content.textContent.replace(/\s+/g, " ").trim();
 }

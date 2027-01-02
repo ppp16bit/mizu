@@ -92,6 +92,10 @@ async function leftovers(page, code) {
     agendaMode = "day";
     render();
   });
+  await open("search-notes");
+  await page.locator(".note-search input").fill("zzz");
+  await read("no notes found");
+  await page.evaluate(() => dialog.close());
   await open("read-note");
   await open("edit-note");
   await close();

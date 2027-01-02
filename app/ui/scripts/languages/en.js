@@ -448,8 +448,8 @@ translations.en = {
   "Os arquivos da pasta são de outro app ou de outra instalação. Renomeie Download/Mizu para o Mizu criar uma nova.":
     "The files in the folder belong to another app or another installation. Rename Download/Mizu so that Mizu creates a new one.",
   "Nenhuma cópia em Documentos.": "No copies in Documents.",
-  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa.":
-    "Write about the day. Paste links and pictures, or type @ to link the text to a task.",
+  "Escreva sobre o dia. Cole links e imagens, ou digite @ para ligar o texto a uma tarefa ou a um hábito.":
+    "Write about the day. Paste links and pictures, or type @ to link the text to a task or a habit.",
   "Adicionar imagem": "Add picture",
   Anotações: "Notes",
   "Imagem de {day}": "Picture from {day}",
@@ -582,4 +582,12 @@ translations.en = {
     "Theme, font, icons and picture follow the last change. Each device keeps its own framing.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "This device has its own look. Habits and tasks stay in sync.",
+  "Tarefas e hábitos": "Tasks and habits",
+  "Buscar nas anotações": "Search notes",
+  "Palavras que você escreveu": "Words you wrote",
+  "O que você escrever nos dias e nos hábitos aparece aqui.":
+    "What you write about days and habits appears here.",
+  "Nenhuma anotação com essas palavras.": "No notes with these words.",
+  "As {count} mais recentes. Escreva mais palavras para achar as outras.":
+    "The {count} most recent. Type more words to find the others.",
 };

@@ -1,21 +1,21 @@
 /* The Markdown of a day, as a page to read. */
-dialog:has(.reading, .note-source) {
+dialog:has(.sheet > :is(.reading, .note-source)) {
   width: min(720px, 100% - 32px);
 }
 
-.sheet:has(.reading, .note-source) {
+.sheet:has(> :is(.reading, .note-source)) {
   padding: clamp(18px, 5vw, 40px);
 }
 
-.sheet:has(.reading, .note-source) #dialog-title {
+.sheet:has(> :is(.reading, .note-source)) #dialog-title {
   font-size: clamp(20px, 3.4vw, 28px);
 }
 
-.sheet:has(.reading, .note-source) #dialog-title {
+.sheet:has(> :is(.reading, .note-source)) #dialog-title {
   margin-right: auto;
 }
 
-.sheet:has(.reading, .note-source) .section-title > .icon-button {
+.sheet:has(> :is(.reading, .note-source)) .section-title > .icon-button {
   margin-left: 0;
 }
 
@@ -168,7 +168,7 @@ dialog:has(.reading, .note-source) {
   text-underline-offset: 3px;
 }
 
-/* A task mentioned in the text of a day. */
+/* A task or habit mentioned in the text of a day. */
 .mention {
   display: inline-flex;
   gap: 6px;
@@ -254,7 +254,7 @@ dialog:has(.reading, .note-source) {
   overflow-wrap: anywhere;
 }
 
-.mentions time {
+.mentions small {
   margin-left: auto;
   color: var(--quiet);
   font-size: var(--small);

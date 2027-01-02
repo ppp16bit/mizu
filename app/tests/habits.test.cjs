@@ -55,6 +55,7 @@ async function writeNotes(page, store) {
     await page.locator(`.cell [data-action="day-${day}"] .written`).waitFor();
   }
   await press(page, "log-3");
+  await press(page, "write-note");
   await noteArea(page).fill("  ");
   await page.keyboard.press("Escape");
   await page.locator(`.cell [data-action="day-${yesterday}"] .written`).waitFor({
@@ -79,6 +80,104 @@ async function readManyNotes(page) {
   await press(page, "all-notes");
   assert.equal(await list.count(), 5);
   assert.equal(await page.locator("[data-action=all-notes]").count(), 0);
+}
+
+async function readFormattedNotes(page, store) {
+  await page.evaluate((day) => {
+    habits[0].notes[day] = "## DNS\n- [x] zonas\n\nVer https://b.org";
+    habits[0].notes[today] = "Falta **muito**";
+  }, yesterday);
+  await press(page, "log-0");
+  const text = page.locator("dialog .habit-note .memo-text");
+  assert.equal(await text.locator("strong").innerText(), "muito");
+  assert.equal(await noteArea(page).count(), 0);
+  // A press opens the source, and the check formats it again.
+  await text.click();
+  assert.equal(await noteArea(page).inputValue(), "Falta **muito**");
+  await noteArea(page).fill("- Falta *pouco*");
+  await press(page, "format-note");
+  assert.equal(await text.locator("li em").innerText(), "pouco");
+  await saved(page);
+  assert.equal(store.records.habits[0].notes[today], "- Falta *pouco*");
+  await press(page, "write-note");
+  await noteArea(page).fill("");
+  assert.equal(await page.locator("dialog .note-mode button").count(), 0);
+
+  // A link in another note opens without leaving the window or saving the record.
+  const other = page.locator(".note-history li").first();
+  assert.equal(await other.locator("h3").innerText(), "DNS");
+  await other.locator(".text-link").click();
+  await page.waitForFunction(() => writes);
+  assert.deepEqual(store.opened, ["https://b.org"]);
+  store.failing = "open_link";
+  await other.locator(".text-link").click();
+  await page.locator("dialog .error", { hasText: "Não foi possível abrir o link." }).waitFor();
+  store.failing = "";
+
+  // Anywhere else on the note opens its day.
+  await other.locator("h3").click();
+  await page.locator(".day-view").waitFor();
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  assert.deepEqual(await page.evaluate(() => [selectedDay, location.hash]), [
+    yesterday,
+    "#lago/agenda",
+  ]);
+  assert.match(await page.innerText(".day-habits em"), /^DNS zonas Ver https:\/\/b\.org$/);
+  await page.goBack();
+  await page.locator(".habit").first().waitFor();
+}
+
+async function findNotes(page) {
+  const found = page.locator(".found-notes li");
+  const search = page.locator(".note-search input");
+  const status = page.locator("dialog [role=status]");
+  await go(page, "#lago/agenda");
+  await press(page, "search-notes");
+  assert.match(await status.innerText(), /aparece aqui/);
+  await page.keyboard.press("Escape");
+
+  await page.evaluate((yesterday) => {
+    memos[today] = "# Casa\nComprar <b>pão</b> e **maçã** com [[#^study|Estudar]]";
+    memos["2025-12-30"] = `${"Um dia comprido. ".repeat(20)}No fim, maca de hospital.`;
+    habits[1].notes[yesterday] = "Pao de queijo na leitura";
+  }, yesterday);
+  await press(page, "search-notes");
+  // Without words, everything from the newest to the oldest.
+  assert.equal(await found.count(), 3);
+  await search.fill("PAO");
+  assert.deepEqual(await found.locator("b").allInnerTexts(), ["Anotações", "Ler HQs"]);
+  assert.deepEqual(await found.locator("mark").allInnerTexts(), ["pão", "Pao"]);
+  assert.match(
+    await found.first().innerText(),
+    /Casa Comprar <b>pão<\/b> e maçã com Estudar Infra/,
+  );
+  await search.fill("maçã  hosp");
+  assert.equal(await found.count(), 1);
+  assert.match(await found.innerText(), /2025\s+….*No fim, maca de hospital\.$/s);
+  await search.fill("nada disso");
+  assert.equal(await found.count(), 0);
+  assert.equal(await status.innerText(), "Nenhuma anotação com essas palavras.");
+
+  // The text of a habit opens in its record, on that day.
+  await search.fill("queijo");
+  await found.locator("button").click();
+  assert.match(await page.innerText("dialog .record"), /Ler HQs\s+Terça-feira, 16 de junho/);
+  assert.equal(await page.innerText("dialog .habit-note .memo-text"), "Pao de queijo na leitura");
+  await page.keyboard.press("Escape");
+  await press(page, "search-notes");
+  await search.fill("hospital");
+  await found.locator("button").click();
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  assert.match(await page.innerText(".memo-text"), /hospital/);
+
+  await page.evaluate(() => {
+    for (let days = 0; days < 60; days += 1) {
+      memos[shift("2026-01-01", days)] = `Dia ${days}`;
+    }
+  });
+  await press(page, "search-notes");
+  assert.equal(await found.count(), 50);
+  assert.match(await status.innerText(), /As 50 mais recentes/);
 }
 
 async function keepNotesOutside(page, store) {
@@ -187,6 +286,8 @@ async function showsWhatWasAdded(page) {
 describe("habits", { concurrency: 4 }, () => {
   it("keeps a note for each day", () => withStore(writeNotes));
   it("lists the notes of the other days", () => withStore(readManyNotes));
+  it("formats the notes and opens their days", () => withStore(readFormattedNotes));
+  it("finds what was written", () => withStore(findNotes));
   it("takes the notes to the folder and the copies", () => withStore(keepNotesOutside));
   it("has goals in hours and minutes", () => withStore(setHours));
   it("shows what was added on a phone", () =>
