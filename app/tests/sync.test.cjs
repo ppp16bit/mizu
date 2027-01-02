@@ -230,6 +230,8 @@ describe("sync", { concurrency: 3 }, () => {
       await toPhone();
       await toComputer();
       assert.equal(phoneStore.look, null);
+      // The saved ones follow the same choice.
+      assert.deepEqual([phoneStore.sharesLooks, computerStore.sharesLooks], [false, true]);
       assert.deepEqual([(await look(phone)).image, (await look(phone)).theme], ["", "paper"]);
       assert.equal((await look(computer)).accent, "auto");
       // The records are still joined.

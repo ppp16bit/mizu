@@ -355,9 +355,11 @@ async fn look_at_devices(
     shared: State<'_, Shared>,
     exchange: State<'_, Exchanging>,
     look: Option<String>,
+    looks: bool,
 ) -> Result<Report, String> {
     let folder = shared_folder(app)?;
     let mut exchange = exchange.lock().await;
+    exchange.share_looks(looks);
     if let Some(look) = look {
         exchange.show(look);
     }

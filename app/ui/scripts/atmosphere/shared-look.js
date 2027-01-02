@@ -59,6 +59,13 @@ function sharedLook() {
     : null;
 }
 
+// The same picture stays where it was placed on this screen, and another one is placed anew.
+function placedHere(received, here) {
+  return here && here.image === received.image
+    ? { ...received, ...placeOf(here), framing: here.framing, view: here.view }
+    : { ...received, framing: {} };
+}
+
 // The text to store for a part that came from another device. Anything this app would not accept as
 // its own appearance throws, and leaves what is here as it was.
 function receivedPart(part, value) {
@@ -81,17 +88,11 @@ function receivedPart(part, value) {
   if (part === "app") {
     return JSON.stringify({ ...here, ...received });
   }
-  // The same picture stays where it was placed on this screen. Older apps do not say that it moves.
+  // Older apps do not say that the same picture moves.
   if (here && here.image === received.image) {
-    Object.assign(received, placeOf(here), {
-      framing: here.framing,
-      view: here.view,
-      animation: received.animation || here.animation,
-    });
-  } else {
-    received.framing = {};
+    received.animation ||= here.animation;
   }
-  return JSON.stringify(received);
+  return JSON.stringify(placedHere(received, here));
 }
 
 // Older apps joined the looks without the file of an animated picture, so the same change can still

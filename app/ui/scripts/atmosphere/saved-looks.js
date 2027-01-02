@@ -1,5 +1,6 @@
 // The looks the user keeps: everything Aparência and Personalizar can change, picture included. They
-// live in SQLite, because the preferences have no room for more than a few pictures.
+// live in SQLite, because the preferences have no room for more than a few pictures. With Sincronizar
+// aparência on, the other devices have them too.
 const longestLookName = 40;
 let savedLooks = [];
 
@@ -113,7 +114,7 @@ function lookCard(look, index) {
   const label = t("Usar {name}", { name });
   return `<li class="saved-look">
     <button class="look-view" data-action="wear-${index}" aria-label="${label}" title="${label}">
-      <img src="${look.thumbnail}" alt=""></button>
+      <img src="${escapeText(look.thumbnail)}" alt=""></button>
     <div><input data-look="${index}" maxlength="${longestLookName}" value="${name}"
         aria-label="${t("Nome do visual")}" autocomplete="off">
       ${actionButton(`discard-${index}`, t("Apagar {name}", { name }), "trash")}</div></li>`;
@@ -122,17 +123,22 @@ function lookCard(look, index) {
 function showLooks(message = "") {
   const cards = savedLooks.map(lookCard).join("");
   const contents = cards
-    ? `<p>${t("Toque em um visual para usar. Eles ficam só neste aparelho.")}</p>
+    ? `<p>${t("Toque em um visual para usar.")}</p>
       <ul class="saved-looks">${cards}</ul>`
     : `<p>${t("Nenhum visual salvo. Ajuste a aparência e use Salvar.")}</p>`;
   openDialog(t("Visuais salvos"), `${contents}<p class="feedback" role="status">${message}</p>`);
 }
 
+// Glass and framing belong to each device, so a look saved on another one brings neither.
 async function wearLook(index) {
   const layout = concept;
+  const { id, device } = savedLooks[index];
   let look;
   try {
-    const settings = JSON.parse(await invoke("look_settings", { id: savedLooks[index].id }));
+    let settings = JSON.parse(await invoke("look_settings", { id }));
+    if (device) {
+      settings = { ...placedHere(settings, appearance), glass: appearance.glass };
+    }
     look = checkedAppearance(settings, layout, initialAppearance(layout));
   } catch (error) {
     console.error("look_settings", error);

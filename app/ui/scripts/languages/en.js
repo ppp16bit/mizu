@@ -565,8 +565,7 @@ translations.en = {
   "Apagar {name}": "Delete {name}",
   "{name} apagado.": "{name} deleted.",
   "Nome do visual": "Name of the look",
-  "Toque em um visual para usar. Eles ficam só neste aparelho.":
-    "Tap a look to use it. They stay on this device only.",
+  "Toque em um visual para usar.": "Tap a look to use it.",
   "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
     "No saved looks. Adjust the appearance and use Save.",
   "Visual aplicado.": "Look applied.",
@@ -578,8 +577,8 @@ translations.en = {
   "Todos os dias": "Every day",
   "Mais {count} em outros dias": "{count} more on other days",
   "Sincronizar aparência": "Sync appearance",
-  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
-    "Theme, font, icons and picture follow the last change. Each device keeps its own framing.",
+  "O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.":
+    "The look in use and the saved ones are the same on your devices. Each keeps its own framing.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "This device has its own look. Habits and tasks stay in sync.",
   "Tarefas e hábitos": "Tasks and habits",

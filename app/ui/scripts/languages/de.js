@@ -575,8 +575,7 @@ translations.de = {
   "Apagar {name}": "{name} löschen",
   "{name} apagado.": "{name} gelöscht.",
   "Nome do visual": "Name des Looks",
-  "Toque em um visual para usar. Eles ficam só neste aparelho.":
-    "Tippe auf einen Look, um ihn zu verwenden. Sie bleiben nur auf diesem Gerät.",
+  "Toque em um visual para usar.": "Tippe auf einen Look, um ihn zu verwenden.",
   "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
     "Keine gespeicherten Looks. Passe das Aussehen an und nutze Speichern.",
   "Visual aplicado.": "Look angewendet.",
@@ -589,8 +588,8 @@ translations.de = {
   "Todos os dias": "Jeden Tag",
   "Mais {count} em outros dias": "{count} weitere an anderen Tagen",
   "Sincronizar aparência": "Aussehen synchronisieren",
-  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
-    "Thema, Schrift, Symbole und Bild folgen der letzten Änderung. Jedes Gerät behält seinen Bildausschnitt.",
+  "O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.":
+    "Der aktuelle Look und die gespeicherten sind auf deinen Geräten gleich. Jedes behält seinen Bildausschnitt.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "Dieses Gerät hat sein eigenes Aussehen. Gewohnheiten und Aufgaben bleiben synchron.",
   "Tarefas e hábitos": "Aufgaben und Gewohnheiten",

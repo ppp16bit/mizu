@@ -8,13 +8,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::history::{
-    self, BORN, DELETED, DROPPED, FROM_COPY, HABITS, MANUAL_DAYS, PICTURES, SERIES, TASKS, Table,
+    self, BORN, DELETED, DROPPED, FROM_COPY, HABITS, LOOKS, MANUAL_DAYS, PICTURES, SERIES, TASKS,
+    Table,
 };
 
 /// Raise it whenever an older app could not read the file or show what is in it.
 pub const VERSION: u32 = 2;
 const APP: &str = "mizu-sync";
-const TABLES: [Table; 5] = [SERIES, HABITS, TASKS, PICTURES, MANUAL_DAYS];
+const TABLES: [Table; 6] = [SERIES, HABITS, TASKS, PICTURES, MANUAL_DAYS, LOOKS];
+/// The records with a part too large for the state, which goes in a file of its own, and how the name
+/// of that file ends. The one of a look has the thumbnail in the first line and then the settings.
+const FILES: [(Table, &str); 2] = [(PICTURES, ".picture"), (LOOKS, ".saved")];
 
 /// What one device added to the total of a day, and when.
 type Share = (i64, String);
@@ -55,6 +59,9 @@ struct Records<T> {
     tasks: BTreeMap<String, T>,
     pictures: BTreeMap<String, T>,
     manual_days: BTreeMap<String, T>,
+    /// Apps from before they travelled do not have them.
+    #[serde(default = "BTreeMap::new")]
+    looks: BTreeMap<String, T>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -82,7 +89,7 @@ pub struct Joining {
     after: State,
     /// Days whose text was written on two devices at once.
     pub joined: BTreeSet<String>,
-    /// Pictures whose image is not here yet, with its size.
+    /// The files that are not here yet, with their size.
     pub missing: Vec<(String, u64)>,
 }
 
@@ -94,6 +101,7 @@ impl<T> Records<T> {
             tasks: BTreeMap::new(),
             pictures: BTreeMap::new(),
             manual_days: BTreeMap::new(),
+            looks: BTreeMap::new(),
         }
     }
 
@@ -103,6 +111,7 @@ impl<T> Records<T> {
             "habits" => &self.habits,
             "tasks" => &self.tasks,
             "pictures" => &self.pictures,
+            "looks" => &self.looks,
             _ => &self.manual_days,
         }
     }
@@ -113,6 +122,7 @@ impl<T> Records<T> {
             "habits" => &mut self.habits,
             "tasks" => &mut self.tasks,
             "pictures" => &mut self.pictures,
+            "looks" => &mut self.looks,
             _ => &mut self.manual_days,
         }
     }
@@ -123,7 +133,7 @@ impl Item {
         self.later.get(field).unwrap_or(&self.born)
     }
 
-    /// How long the image of a picture is.
+    /// How long the file of the record is.
     fn size(&self) -> u64 {
         let size = self.values.get("size").and_then(Value::as_u64);
         size.unwrap_or_default()
@@ -487,20 +497,29 @@ impl State {
         }
     }
 
-    /// The pictures this device keeps.
-    pub fn pictures(&self) -> impl Iterator<Item = &String> {
-        self.items.pictures.keys()
+    /// The files of what this device keeps.
+    pub fn files(&self) -> impl Iterator<Item = String> {
+        FILES.iter().flat_map(|(table, end)| {
+            let ids = self.items.of(table).keys();
+            ids.map(move |id| format!("{id}{end}"))
+        })
     }
 
-    pub fn deleted_picture(&self, id: &str) -> bool {
-        self.deleted.pictures.contains_key(id)
+    pub fn deleted_file(&self, name: &str) -> bool {
+        record_of(name).is_some_and(|(table, id)| self.deleted.of(table).contains_key(id))
+    }
+
+    /// Leaves out the saved looks, for a device that keeps its appearance to itself.
+    pub fn leave_looks(&mut self) {
+        self.items.looks.clear();
+        self.deleted.looks.clear();
     }
 }
 
 impl Joining {
-    /// Joins the other devices with this one, without storing anything. `images` are the ones
-    /// already read for the pictures that are not here.
-    pub fn new(before: State, others: &[&State], images: &BTreeMap<String, String>) -> Self {
+    /// Joins the other devices with this one, without storing anything. `files` are the ones already
+    /// read for the records that are not here.
+    pub fn new(before: State, others: &[&State], files: &BTreeMap<String, String>) -> Self {
         let mut after = before.clone();
         let mut joined = BTreeSet::new();
         for other in others {
@@ -508,20 +527,22 @@ impl Joining {
         }
         after.drop_replaced();
         let mut missing = Vec::new();
-        after.items.pictures.retain(|id, item| {
-            let here = before.items.pictures.contains_key(id)
-                || images
-                    .get(id)
-                    .is_some_and(|image| image.len() as u64 == item.size());
-            if !here {
-                missing.push((id.clone(), item.size()));
-            }
-            here
-        });
-        for (id, _) in &missing {
-            if let Some(mark) = before.deleted.pictures.get(id) {
-                after.deleted.pictures.insert(id.clone(), mark.clone());
-            }
+        for (table, end) in &FILES {
+            after.items.of_mut(table).retain(|id, item| {
+                let name = format!("{id}{end}");
+                let here = before.items.of(table).contains_key(id)
+                    || files
+                        .get(&name)
+                        .is_some_and(|file| file.len() as u64 == item.size());
+                if !here {
+                    missing.push((name, item.size()));
+                    if let Some(mark) = before.deleted.of(table).get(id) {
+                        let marks = after.deleted.of_mut(table);
+                        marks.insert(id.clone(), mark.clone());
+                    }
+                }
+                here
+            });
         }
         Self {
             before,
@@ -539,11 +560,7 @@ impl Joining {
     }
 
     /// Stores what changes, inside the transaction of the caller.
-    pub fn apply(
-        &self,
-        db: &Connection,
-        images: &BTreeMap<String, String>,
-    ) -> rusqlite::Result<()> {
+    pub fn apply(&self, db: &Connection, files: &BTreeMap<String, String>) -> rusqlite::Result<()> {
         let (before, after) = (&self.before, &self.after);
         db.execute("UPDATE device SET clock = max(clock, ?1)", [after.clock])?;
         // What depends on another table goes before it.
@@ -565,7 +582,9 @@ impl Joining {
             for (id, item) in after.items.of(table) {
                 let old = before.items.of(table).get(id);
                 if old != Some(item) {
-                    write(db, table, id, item, images.get(id))?;
+                    let end = FILES.iter().find(|(other, _)| other.name == table.name);
+                    let file = end.and_then(|(_, end)| files.get(&format!("{id}{end}")));
+                    write(db, table, id, item, file)?;
                 }
             }
         }
@@ -601,7 +620,7 @@ fn write(
     table: &Table,
     id: &str,
     item: &Item,
-    image: Option<&String>,
+    file: Option<&String>,
 ) -> rusqlite::Result<()> {
     let values = Value::Object(item.values.clone());
     let mut columns = vec![table.key];
@@ -610,17 +629,34 @@ fn write(
         columns.push(column);
         sources.push(format!("given.item ->> '$.{column}'"));
     }
-    if table.name == PICTURES.name {
-        columns.push("image");
-        sources
-            .push("coalesce(given.image, (SELECT image FROM pictures WHERE id = given.id))".into());
+    // What the file holds never changes, so it is only read for a record that was not here.
+    let held: &[(&str, &str)] = match table.name {
+        "pictures" => &[("image", "given.file")],
+        "looks" => &[
+            (
+                "thumbnail",
+                "substr(given.file, 1, instr(given.file, char(10)) - 1)",
+            ),
+            (
+                "settings",
+                "substr(given.file, instr(given.file, char(10)) + 1)",
+            ),
+        ],
+        _ => &[],
+    };
+    for (column, source) in held {
+        columns.push(column);
+        sources.push(format!(
+            "coalesce({source}, (SELECT {column} FROM {} WHERE id = given.id))",
+            table.name
+        ));
     }
     let updates: Vec<_> = columns
         .iter()
         .map(|column| format!("{column} = excluded.{column}"))
         .collect();
     let sql = format!(
-        "WITH given (id, item, image) AS (VALUES (?1, ?2, ?3))
+        "WITH given (id, item, file) AS (VALUES (?1, ?2, ?3))
          INSERT INTO {} ({}) SELECT {} FROM given WHERE true
          ON CONFLICT ({}) DO UPDATE SET {}",
         table.name,
@@ -630,7 +666,7 @@ fn write(
         updates.join(", "),
     );
     db.prepare_cached(&sql)?
-        .execute(params![id, values, image])?;
+        .execute(params![id, values, file])?;
     if table.name == HABITS.name {
         db.execute("DELETE FROM plans WHERE habit_id = ?1", [id])?;
         db.execute(
@@ -674,12 +710,25 @@ pub fn rename_device(db: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// The image of a picture, to be put in the folder.
-pub fn image(db: &Connection, id: &str) -> rusqlite::Result<Option<String>> {
-    db.query_row("SELECT image FROM pictures WHERE id = ?1", [id], |row| {
-        row.get(0)
-    })
-    .optional()
+/// The record that a file of the folder belongs to.
+fn record_of(name: &str) -> Option<(&'static Table, &str)> {
+    FILES
+        .iter()
+        .find_map(|(table, end)| Some((table, name.strip_suffix(end)?)))
+}
+
+/// What goes in the folder under that name.
+pub fn file(db: &Connection, name: &str) -> rusqlite::Result<Option<String>> {
+    let Some((table, id)) = record_of(name) else {
+        return Ok(None);
+    };
+    let contents = if table.name == LOOKS.name {
+        "thumbnail || char(10) || settings"
+    } else {
+        "image"
+    };
+    let sql = format!("SELECT {contents} FROM {} WHERE id = ?1", table.name);
+    db.query_row(&sql, [id], |row| row.get(0)).optional()
 }
 
 #[cfg(test)]
@@ -1087,12 +1136,12 @@ mod tests {
         a.link_picture("p", Some("t")).unwrap();
         let from_a = sent(&a);
         let joining = receive(&mut b, &[&from_a]);
-        assert_eq!(joining.missing, [("p".to_owned(), 24)]);
+        assert_eq!(joining.missing, [("p.picture".to_owned(), 24)]);
         assert!(!joining.changes_records());
-        let image = a.image("p").unwrap().unwrap();
-        let half = BTreeMap::from([("p".to_owned(), image[..9].to_owned())]);
+        let image = a.file("p.picture").unwrap().unwrap();
+        let half = BTreeMap::from([("p.picture".to_owned(), image[..9].to_owned())]);
         assert_eq!(b.join(&[&from_a], &half).unwrap().missing.len(), 1);
-        let images = BTreeMap::from([("p".to_owned(), image)]);
+        let images = BTreeMap::from([("p.picture".to_owned(), image)]);
         assert!(b.join(&[&from_a], &images).unwrap().missing.is_empty());
         assert_eq!(
             b.load_pictures(None).unwrap(),
@@ -1102,7 +1151,7 @@ mod tests {
         b.delete_picture("p").unwrap();
         exchange(&mut a, &mut b);
         assert!(a.load_pictures(None).unwrap().is_empty());
-        assert!(a.state().unwrap().deleted_picture("p"));
+        assert!(a.state().unwrap().deleted_file("p.picture"));
     }
 
     #[test]

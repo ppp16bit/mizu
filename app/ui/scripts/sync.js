@@ -133,7 +133,7 @@ function lookControl() {
 
 function lookDetail() {
   return lookTravels
-    ? t("Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.")
+    ? t("O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.")
     : t("Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.");
 }
 
@@ -218,7 +218,7 @@ async function meetDevices() {
     await writes;
     const look = lookSent || !lookTravels ? null : sharedLook();
     lookSent = true;
-    syncReport = await invoke("look_at_devices", { look });
+    syncReport = await invoke("look_at_devices", { look, looks: lookTravels });
     if (syncReport.pending && !using()) {
       problem = await takeRecords();
       // Pictures come some at a time, and the other devices wait for the answer.

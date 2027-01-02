@@ -128,8 +128,9 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
       return unchanged;
     },
     // `arriving` stands for the changes of the other device, applied when the page asks for them.
-    look_at_devices: ({ look }) => {
+    look_at_devices: ({ look, looks }) => {
       state.looks += 1;
+      state.sharesLooks = looks;
       state.look = look ?? state.look;
       return {
         ...state.report,
@@ -172,6 +173,7 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     looks: 0,
     arriving: null,
     look: null,
+    sharesLooks: null,
     arrivingLooks: [],
     savedLooks: [],
     animations: {},

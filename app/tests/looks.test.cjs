@@ -55,6 +55,58 @@ async function returnsToALook(page, store) {
   assert.deepEqual(await look(page), { ...other, palette: "Duna" });
 }
 
+// The glass and the place of the picture suit the screen where they were chosen.
+async function wearsALookOfAnotherDevice(page, store) {
+  const images = await page.evaluate(() =>
+    ["#a33", "#3a3"].map((color) => {
+      const canvas = newCanvas(300, 200);
+      const context = canvas.getContext("2d");
+      context.fillStyle = color;
+      context.fillRect(0, 0, 300, 200);
+      return canvas.toDataURL("image/webp");
+    }),
+  );
+  const place = { zoom: 180, x: 20, y: 30, focusX: 50, focusY: 50, textRoom: 100 };
+  const pictures = images.map((image) => ({ source: "image", image, hues: [0, 15, 345, 30] }));
+  await change(page, { ...pictures[0], ...place, framing: { lago: place }, glass: "frosted" });
+  const settings = await page.evaluate(() => appearance);
+  const other = { ...place, zoom: 250, x: 90 };
+  const saved = (id, picture, more) => ({
+    id,
+    name: id,
+    saved: 1,
+    thumbnail: 'data:image/webp;base64,AA=="onerror="looksProblem=1',
+    settings: JSON.stringify({
+      ...settings,
+      ...picture,
+      ...other,
+      framing: { lago: other },
+      glass: "opaque",
+      theme: "ink",
+    }),
+    ...more,
+  });
+  store.savedLooks.push(
+    saved("a", pictures[0], { device: "0badc0de" }),
+    saved("b", pictures[1], { device: "0badc0de" }),
+    saved("c", pictures[1], {}),
+  );
+  const wear = async (index) => {
+    await page.locator('[data-action="saved-looks"]').click();
+    assert.equal(await page.locator(".look-view img[onerror]").count(), 0);
+    await page.locator(`[data-action="wear-${index}"]`).click();
+    await page.locator("dialog[open]").waitFor({ state: "detached" });
+    return page.evaluate(() => {
+      const { theme, glass, zoom, x, framing } = appearance;
+      return { theme, glass, zoom, x, framed: Object.keys(framing) };
+    });
+  };
+  const here = { theme: "ink", glass: "frosted", zoom: 180, x: 20, framed: ["lago"] };
+  assert.deepEqual(await wear(0), here);
+  assert.deepEqual(await wear(1), { ...here, zoom: 250, x: 90, framed: [] });
+  assert.deepEqual(await wear(2), { ...here, glass: "opaque", zoom: 250, x: 90 });
+}
+
 async function namesAndDiscards(page, store) {
   for (const count of [1, 2]) {
     await page.locator('[data-action="save-look"]').click();
@@ -121,6 +173,7 @@ async function tellsFailures(page, store) {
 
 describe("saved looks", { concurrency: true }, () => {
   it("returns to a look and back", () => withLooks(returnsToALook));
+  it("wears a look of another device", () => withLooks(wearsALookOfAnotherDevice));
   it("names, discards and recovers", () => withLooks(namesAndDiscards));
   it("tells what failed", () => withLooks(tellsFailures));
   it("explains an empty list", () =>

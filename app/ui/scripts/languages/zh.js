@@ -550,8 +550,7 @@ translations.zh = {
   "Apagar {name}": "删除{name}",
   "{name} apagado.": "已删除{name}。",
   "Nome do visual": "外观名称",
-  "Toque em um visual para usar. Eles ficam só neste aparelho.":
-    "点按一个外观即可使用。它们只保存在这台设备上。",
+  "Toque em um visual para usar.": "点按一个外观即可使用。",
   "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
     "还没有保存的外观。调整外观后点按“保存”。",
   "Visual aplicado.": "已应用外观。",
@@ -563,8 +562,8 @@ translations.zh = {
   "Todos os dias": "每天",
   "Mais {count} em outros dias": "其他日子还有 {count} 项",
   "Sincronizar aparência": "同步外观",
-  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
-    "主题、字体、图标和图片以最后一次更改为准。每台设备保留自己的取景。",
+  "O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.":
+    "正在使用的外观和已保存的外观在各设备上相同。每台设备保留自己的取景。",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "此设备使用自己的外观。习惯和任务仍会同步。",
   "Tarefas e hábitos": "任务和习惯",

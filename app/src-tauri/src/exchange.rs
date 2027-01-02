@@ -1,6 +1,7 @@
 //! The folder that another program, like Syncthing, keeps equal on every device. Each device writes
-//! one file with its own state and reads the ones of the others. Images are files of their own, and so
-//! are the look of the app, which the interface stores and joins, and the GIF or the video it shows.
+//! one file with its own state and reads the ones of the others. Images and the looks the user keeps
+//! are files of their own. So are the look of the app, which the interface stores and joins, and the
+//! GIF or the video it shows.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -19,9 +20,8 @@ use crate::{
     store::Store,
 };
 
-/// The images read or written at a time, so that many of them never fill the memory.
+/// The files of records read or written at a time, so that many of them never fill the memory.
 const BATCH: usize = 8;
-const IMAGE: &str = ".picture";
 const LOOK: &str = ".look";
 /// The pieces of animated pictures read or written at a time, because each has more than 1 MB.
 const PIECES: usize = 4;
@@ -121,8 +121,10 @@ pub struct Folder {
 #[derive(Default)]
 pub struct Exchange {
     others: BTreeMap<String, (Entry, Result<State, Problem>)>,
-    images: BTreeMap<String, String>,
+    files: BTreeMap<String, String>,
     published: String,
+    /// Whether the looks the user keeps go too.
+    with_looks: bool,
     /// The look of this device, once it has one to send.
     look: Option<String>,
     look_sent: bool,
@@ -139,7 +141,7 @@ pub struct Report {
     pending: bool,
     /// Whether another device sent its look.
     look: bool,
-    /// Images that did not arrive yet.
+    /// Files of records that did not arrive yet.
     missing: usize,
     /// Animated pictures in use here whose file did not arrive yet.
     waiting: usize,
@@ -267,15 +269,19 @@ impl Exchange {
         self.read_others(folder, &entries, &own).await;
         self.send_look(folder, &entries, &state).await?;
         let mut half = self.read_looks(folder, &entries, &state).await;
-        let motion = self.exchange_motion(folder, shared, &entries).await?;
+        let animations = self.own_animations(shared)?;
+        let motion = self
+            .exchange_motion(folder, shared, &entries, &animations)
+            .await?;
         if motion.unreadable {
             half.push(Problem::Unreadable);
         }
-        self.drop_motion(folder, &entries, &state).await?;
-        let more = self.send_images(folder, shared, &entries, &state).await? || motion.more;
+        self.drop_motion(folder, &entries, &state, &animations)
+            .await?;
         let mut joining = self.joining(state.clone());
-        self.read_images(folder, &entries, &joining.missing).await;
-        if !self.images.is_empty() {
+        let more = self.send_files(folder, shared, &entries, &state).await? || motion.more;
+        self.read_files(folder, &entries, &joining.missing).await;
+        if !self.files.is_empty() {
             joining = self.joining(state);
         }
         let problems = self
@@ -306,6 +312,16 @@ impl Exchange {
         Ok(report)
     }
 
+    /// Without them, this device sends none of its looks and takes none of the others.
+    pub fn share_looks(&mut self, with_looks: bool) {
+        if self.with_looks != with_looks {
+            *self = Self {
+                with_looks,
+                ..Self::default()
+            };
+        }
+    }
+
     /// Receives the look of this device, to be sent by the next look at the folder.
     pub fn show(&mut self, look: String) {
         if self.look.as_ref() != Some(&look) {
@@ -333,8 +349,8 @@ impl Exchange {
             .values()
             .filter_map(|(_, file)| file.as_ref().ok())
             .collect();
-        let joining = with_store(shared, |store| store.join(&others, &self.images))?;
-        self.images.clear();
+        let joining = with_store(shared, |store| store.join(&others, &self.files))?;
+        self.files.clear();
         Ok(joining.joined.into_iter().collect())
     }
 
@@ -344,7 +360,16 @@ impl Exchange {
             .values()
             .filter_map(|(_, file)| file.as_ref().ok())
             .collect();
-        Joining::new(state, &others, &self.images)
+        Joining::new(state, &others, &self.files)
+    }
+
+    /// What this device has to tell the others.
+    fn state(&self, shared: &Mutex<Option<Store>>) -> Result<State, String> {
+        let mut state = with_store(shared, |store| store.state())?;
+        if !self.with_looks {
+            state.leave_looks();
+        }
+        Ok(state)
     }
 
     /// Writes the file of this device when it is missing or no longer says what is here.
@@ -354,7 +379,7 @@ impl Exchange {
         shared: &Mutex<Option<Store>>,
         entries: &[Entry],
     ) -> Result<State, String> {
-        let mut state = with_store(shared, |store| store.state())?;
+        let mut state = self.state(shared)?;
         let name = file_of(&state);
         let mut there = String::new();
         if entries.iter().any(|entry| entry.name == name) {
@@ -365,10 +390,8 @@ impl Exchange {
             {
                 // The database went back in time or was copied to another device. What that file
                 // has is read like the one of any other device.
-                state = with_store(shared, |store| {
-                    store.rename_device()?;
-                    store.state()
-                })?;
+                with_store(shared, |store| store.rename_device())?;
+                state = self.state(shared)?;
                 there.clear();
             }
         }
@@ -394,10 +417,13 @@ impl Exchange {
             if known.is_some_and(|(before, file)| before == entry && file.is_ok()) {
                 continue;
             }
-            let file = match folder.read(&entry.name).await {
+            let mut file = match folder.read(&entry.name).await {
                 Ok(contents) => State::parse(&contents),
                 Err(_) => Err(Problem::Unreadable),
             };
+            if let (Ok(state), false) = (&mut file, self.with_looks) {
+                state.leave_looks();
+            }
             self.others
                 .insert(entry.name.clone(), (entry.clone(), file));
         }
@@ -461,10 +487,17 @@ impl Exchange {
             .is_some_and(|(seen, _)| seen == entry)
     }
 
-    /// The animated pictures in the look of this device, which may have come from another one.
-    fn own_animations(&self) -> BTreeSet<String> {
+    /// The animated pictures in the look of this device and in the ones it keeps, which may have come
+    /// from another one.
+    fn own_animations(&self, shared: &Mutex<Option<Store>>) -> Result<BTreeSet<String>, String> {
         let look = self.look.as_deref().unwrap_or_default();
-        serde_json::from_str(look).map_or_else(|_| BTreeSet::new(), |look| animations_of(&look))
+        let mut own = serde_json::from_str(look)
+            .map_or_else(|_| BTreeSet::new(), |look| animations_of(&look));
+        if self.with_looks {
+            let saved = with_store(shared, |store| store.saved_animations())?;
+            own.extend(saved.into_iter().filter(|id| is_animation(id)));
+        }
+        Ok(own)
     }
 
     /// Sends the files of the animated pictures in use here, and stores the ones that are missing.
@@ -473,17 +506,18 @@ impl Exchange {
         folder: &Folder,
         shared: &Mutex<Option<Store>>,
         entries: &[Entry],
+        own: &BTreeSet<String>,
     ) -> Result<Motion, String> {
         let mut motion = Motion::default();
         let mut turns = PIECES;
-        for id in self.own_animations() {
-            let here = with_store(shared, |store| store.animation_pieces(&id))?;
+        for id in own {
+            let here = with_store(shared, |store| store.animation_pieces(id))?;
             let stored = |piece| here.iter().any(|(other, _)| *other == piece);
             if !stored(0) {
                 let mut there: Vec<_> = entries
                     .iter()
                     .filter_map(Piece::whole)
-                    .filter(|piece| piece.id == id && !stored(piece.piece))
+                    .filter(|piece| piece.id == *id && !stored(piece.piece))
                     .collect();
                 there.sort_by_key(|piece| std::cmp::Reverse(piece.piece));
                 let all = there
@@ -505,9 +539,7 @@ impl Exchange {
                         motion.unreadable = true;
                         break;
                     }
-                    with_store(shared, |store| {
-                        store.save_animation(&id, piece.piece, &data)
-                    })?;
+                    with_store(shared, |store| store.save_animation(id, piece.piece, &data))?;
                     if piece.piece == 0 {
                         motion.waiting -= 1;
                     }
@@ -534,7 +566,7 @@ impl Exchange {
                     break;
                 }
                 turns -= 1;
-                if let Some(data) = with_store(shared, |store| store.animation(&id, piece))? {
+                if let Some(data) = with_store(shared, |store| store.animation(id, piece))? {
                     folder.put(&name, &data).await?;
                 }
             }
@@ -548,11 +580,12 @@ impl Exchange {
         folder: &Folder,
         entries: &[Entry],
         state: &State,
+        own: &BTreeSet<String>,
     ) -> Result<(), String> {
-        let own = look_of(state);
+        let own_look = look_of(state);
         let looks = entries
             .iter()
-            .filter(|entry| entry.name.ends_with(LOOK) && entry.name != own);
+            .filter(|entry| entry.name.ends_with(LOOK) && entry.name != own_look);
         // A look that could not be read may show any of them.
         if self.look.is_none() || looks.clone().any(|entry| !self.knows_look(entry)) {
             return Ok(());
@@ -561,7 +594,6 @@ impl Exchange {
             .duration_since(UNIX_EPOCH)
             .map_err(|error| error.to_string())?;
         let now = i64::try_from(now.as_millis()).map_err(|error| error.to_string())?;
-        let own = self.own_animations();
         for entry in entries {
             let Some(id) = entry
                 .name
@@ -582,50 +614,46 @@ impl Exchange {
         Ok(())
     }
 
-    /// Puts the images of this device in the folder and takes out the deleted ones. Returns whether
-    /// there is more to do.
-    async fn send_images(
+    /// Puts the images and the looks that this device keeps in the folder and takes out the deleted
+    /// ones. Returns whether there is more to do.
+    async fn send_files(
         &self,
         folder: &Folder,
         shared: &Mutex<Option<Store>>,
         entries: &[Entry],
         state: &State,
     ) -> Result<bool, String> {
-        let here = |name: &str| entries.iter().any(|entry| entry.name == name);
-        let mut absent = state
-            .pictures()
-            .map(|id| (id, format!("{id}{IMAGE}")))
-            .filter(|(_, name)| !here(name));
-        for (id, name) in absent.by_ref().take(BATCH) {
-            if let Some(image) = with_store(shared, |store| store.image(id))? {
-                folder.put(&name, &image).await?;
+        let here = |name: &String| entries.iter().any(|entry| entry.name == *name);
+        let mut absent = state.files().filter(|name| !here(name));
+        for name in absent.by_ref().take(BATCH) {
+            if let Some(contents) = with_store(shared, |store| store.file(&name))? {
+                folder.put(&name, &contents).await?;
             }
         }
         for entry in entries {
-            let id = entry.name.strip_suffix(IMAGE);
-            if id.is_some_and(|id| state.deleted_picture(id)) {
+            if state.deleted_file(&entry.name) {
                 folder.remove(&entry.name).await?;
             }
         }
         Ok(absent.next().is_some())
     }
 
-    /// Reads some of the images that are missing here, once they are whole.
-    async fn read_images(&mut self, folder: &Folder, entries: &[Entry], missing: &[(String, u64)]) {
-        if !self.images.is_empty() {
+    /// Reads some of the files that are missing here, once they are whole. All of them start with an
+    /// image.
+    async fn read_files(&mut self, folder: &Folder, entries: &[Entry], missing: &[(String, u64)]) {
+        if !self.files.is_empty() {
             return;
         }
-        let whole = missing.iter().filter(|(id, size)| {
-            let name = format!("{id}{IMAGE}");
+        let whole = missing.iter().filter(|(name, size)| {
             entries
                 .iter()
-                .any(|entry| entry.name == name && entry.size == *size)
+                .any(|entry| entry.name == *name && entry.size == *size)
         });
-        for (id, _) in whole.take(BATCH) {
-            if let Ok(image) = folder.read(&format!("{id}{IMAGE}")).await
-                && image.starts_with("data:image/")
+        for (name, _) in whole.take(BATCH) {
+            if let Ok(contents) = folder.read(name).await
+                && contents.starts_with("data:image/")
             {
-                self.images.insert(id.clone(), image);
+                self.files.insert(name.clone(), contents);
             }
         }
     }
@@ -651,11 +679,17 @@ mod tests {
         path
     }
 
+    fn sharing() -> Exchange {
+        let mut exchange = Exchange::default();
+        exchange.share_looks(true);
+        exchange
+    }
+
     impl Device {
         fn new(home: &Path) -> Self {
             Self {
                 shared: Mutex::new(Some(Store::in_memory())),
-                exchange: Exchange::default(),
+                exchange: sharing(),
                 folder: Folder {
                     path: home.join("Sync"),
                 },
@@ -780,7 +814,7 @@ mod tests {
         let file = a.file().with_extension("look");
         let written = || fs::metadata(&file).unwrap().modified().unwrap();
         let before = written();
-        a.exchange = Exchange::default();
+        a.exchange = sharing();
         a.exchange.show(r#"{"look":1}"#.into());
         a.meet();
         assert_eq!(written(), before);
@@ -856,7 +890,7 @@ mod tests {
         fs::write(&files[5], vec![b'x'; half.len()]).unwrap();
         assert_eq!(b.look().unwrap().problems, [Problem::Unreadable]);
         fs::write(&files[5], &half).unwrap();
-        b.exchange = Exchange::default();
+        b.exchange = sharing();
         b.exchange.show(showing(GIF));
         assert_eq!(b.follow().waiting, 0);
         for piece in 0..10 {
@@ -901,6 +935,110 @@ mod tests {
         a.exchange.show(showing(GIF));
         a.follow();
         assert_eq!(motion_files(&home).len(), 1);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    fn save_look(device: &Device, id: &str, name: &str, settings: &str) {
+        let look = json!({
+            "id": id, "name": name, "saved": 1, "settings": settings,
+            "thumbnail": format!("data:image/webp;base64,{id}"),
+        });
+        device.change(|store| store.save_look(&serde_json::from_value(look).unwrap()));
+    }
+
+    fn look_names(device: &Device) -> Vec<String> {
+        let looks = with_store(&device.shared, |store| store.looks()).unwrap();
+        let looks = serde_json::to_value(looks).unwrap();
+        let names = looks.as_array().unwrap().iter();
+        names
+            .map(|look| look["name"].as_str().unwrap().into())
+            .collect()
+    }
+
+    #[test]
+    fn saved_looks_travel_with_their_names_and_deletions() {
+        let home = folder("saved");
+        let (mut a, mut b) = (Device::new(&home), Device::new(&home));
+        let settings = r#"{"theme":"ink","palette":"Névoa"}"#;
+        save_look(&a, "l1", "Noite", settings);
+        save_look(&a, "l2", "Praia à tarde", "{}");
+        write_memo(&a, "Um");
+        a.meet();
+        // The name can come before the rest, which is not shown until it is whole.
+        let file = home.join("Sync/l1.saved");
+        let whole = fs::read(&file).unwrap();
+        fs::write(&file, &whole[..30]).unwrap();
+        assert_eq!(b.meet().missing, 1);
+        assert_eq!(look_names(&b), ["Praia à tarde"]);
+        fs::write(&file, &whole).unwrap();
+        assert_eq!(b.meet().missing, 0);
+        assert_eq!(look_names(&b), ["Noite", "Praia à tarde"]);
+        let arrived = with_store(&b.shared, |store| store.look_settings("l1")).unwrap();
+        assert_eq!(arrived, settings);
+        // It knows that they came from elsewhere, and so does the first one after they came back.
+        let foreign = |device: &Device| {
+            let looks = with_store(&device.shared, |store| store.looks()).unwrap();
+            let looks = serde_json::to_value(looks).unwrap();
+            let looks = looks.as_array().unwrap().iter();
+            looks.filter(|look| look["device"].is_string()).count()
+        };
+        a.meet();
+        assert_eq!((foreign(&a), foreign(&b)), (0, 2));
+
+        b.change(|store| store.rename_look("l1", "Madrugada"));
+        b.change(|store| store.delete_look("l2"));
+        b.meet();
+        a.meet();
+        assert_eq!(look_names(&a), ["Madrugada"]);
+        assert!(!home.join("Sync/l2.saved").exists());
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn a_device_can_keep_its_looks_to_itself() {
+        let home = folder("apart");
+        let (mut a, mut b) = (Device::new(&home), Device::new(&home));
+        b.exchange.share_looks(false);
+        save_look(&a, "l1", "Noite", "{}");
+        save_look(&b, "l2", "Praia", "{}");
+        write_memo(&a, "Um");
+        a.meet();
+        assert_eq!(b.meet().missing, 0);
+        a.meet();
+        assert_eq!(b.records()["memos"][DAY], "Um");
+        assert_eq!(
+            (look_names(&a), look_names(&b)),
+            (vec!["Noite".into()], vec!["Praia".into()])
+        );
+        assert!(!home.join("Sync/l2.saved").exists());
+
+        b.exchange.share_looks(true);
+        b.meet();
+        a.meet();
+        assert_eq!(look_names(&a), ["Noite", "Praia"]);
+        assert_eq!(look_names(&b), look_names(&a));
+
+        // Leaving them out again erases nothing.
+        b.exchange.share_looks(false);
+        b.meet();
+        a.meet();
+        assert_eq!(look_names(&a), ["Noite", "Praia"]);
+        assert_eq!(look_names(&b), look_names(&a));
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn saved_looks_bring_their_animated_pictures() {
+        let home = folder("saved-motion");
+        let (mut a, mut b) = (Device::new(&home), Device::new(&home));
+        let data = "data:video/mp4;base64,AAAA";
+        a.change(|store| store.save_animation(GIF, 0, data));
+        save_look(&a, "l1", "Mar", &json!({ "animation": GIF }).to_string());
+        a.meet();
+        assert_eq!(motion_files(&home).len(), 1);
+        b.meet();
+        assert_eq!(b.meet().waiting, 0);
+        assert_eq!(pieces(&b), [0]);
         fs::remove_dir_all(&home).unwrap();
     }
 

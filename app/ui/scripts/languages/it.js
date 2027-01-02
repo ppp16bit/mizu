@@ -570,8 +570,7 @@ translations.it = {
   "Apagar {name}": "Elimina {name}",
   "{name} apagado.": "{name} eliminato.",
   "Nome do visual": "Nome dell'aspetto",
-  "Toque em um visual para usar. Eles ficam só neste aparelho.":
-    "Tocca un aspetto per usarlo. Restano solo su questo dispositivo.",
+  "Toque em um visual para usar.": "Tocca un aspetto per usarlo.",
   "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
     "Nessun aspetto salvato. Regola l'aspetto e usa Salva.",
   "Visual aplicado.": "Aspetto applicato.",
@@ -583,8 +582,8 @@ translations.it = {
   "Todos os dias": "Ogni giorno",
   "Mais {count} em outros dias": "Altri {count} in altri giorni",
   "Sincronizar aparência": "Sincronizza aspetto",
-  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
-    "Tema, carattere, icone e immagine seguono l'ultima modifica. Ogni dispositivo ha la sua inquadratura.",
+  "O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.":
+    "L'aspetto in uso e quelli salvati sono gli stessi sui tuoi dispositivi. Ognuno ha la sua inquadratura.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "Questo dispositivo ha il suo aspetto. Abitudini e attività restano sincronizzate.",
   "Tarefas e hábitos": "Attività e abitudini",

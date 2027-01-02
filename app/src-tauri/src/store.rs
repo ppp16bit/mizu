@@ -13,12 +13,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     folder,
-    history::{self, FROM_COPY, HABITS, MANUAL_DAYS, PICTURES, SERIES, TASKS, Table},
+    history::{self, FROM_COPY, HABITS, LOOKS, MANUAL_DAYS, PICTURES, SERIES, TASKS, Table},
     state::{self, Joining, State},
 };
 
 /// Each file takes the database from the previous version to its own.
-const MIGRATIONS: [&str; 10] = [
+const MIGRATIONS: [&str; 11] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -29,6 +29,7 @@ const MIGRATIONS: [&str; 10] = [
     include_str!("schema/8.sql"),
     include_str!("schema/9.sql"),
     include_str!("schema/10.sql"),
+    include_str!("schema/11.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -114,6 +115,9 @@ pub struct Look {
     thumbnail: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     settings: Option<String>,
+    /// Where it was saved, unless it was here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    device: Option<String>,
 }
 
 pub struct Store {
@@ -575,7 +579,10 @@ impl Store {
     /// The looks the user keeps, the last one first, without their settings.
     pub fn looks(&self) -> rusqlite::Result<Vec<Look>> {
         self.db
-            .prepare("SELECT id, name, saved, thumbnail FROM looks ORDER BY saved DESC, id")?
+            .prepare(
+                "SELECT id, name, saved, thumbnail, nullif(device, (SELECT id FROM device))
+                 FROM looks ORDER BY saved DESC, id",
+            )?
             .query_map([], |row| {
                 Ok(Look {
                     id: row.get(0)?,
@@ -583,6 +590,7 @@ impl Store {
                     saved: row.get(2)?,
                     thumbnail: row.get(3)?,
                     settings: None,
+                    device: row.get(4)?,
                 })
             })?
             .collect()
@@ -595,31 +603,48 @@ impl Store {
             })
     }
 
-    pub fn save_look(&self, look: &Look) -> rusqlite::Result<()> {
-        self.db.execute(
-            "INSERT INTO looks (id, name, saved, thumbnail, settings) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                look.id,
-                look.name,
-                look.saved,
-                look.thumbnail,
-                look.settings
-            ],
-        )?;
-        Ok(())
+    pub fn save_look(&mut self, look: &Look) -> rusqlite::Result<()> {
+        self.change(|db, now| {
+            history::track(db, &LOOKS, &look.id, now, || {
+                db.execute(
+                    "INSERT INTO looks (id, name, saved, thumbnail, settings, device)
+                     VALUES (?1, ?2, ?3, ?4, ?5, coalesce(?6, (SELECT id FROM device)))",
+                    params![
+                        look.id,
+                        look.name,
+                        look.saved,
+                        look.thumbnail,
+                        look.settings,
+                        look.device
+                    ],
+                )?;
+                Ok(())
+            })
+        })
     }
 
-    pub fn rename_look(&self, id: &str, name: &str) -> rusqlite::Result<()> {
-        self.db.execute(
-            "UPDATE looks SET name = ?2 WHERE id = ?1",
-            params![id, name],
-        )?;
-        Ok(())
+    pub fn rename_look(&mut self, id: &str, name: &str) -> rusqlite::Result<()> {
+        self.change(|db, now| {
+            history::track(db, &LOOKS, id, now, || {
+                db.execute("UPDATE looks SET name = ?2 WHERE id = ?1", [id, name])?;
+                Ok(())
+            })
+        })
     }
 
-    pub fn delete_look(&self, id: &str) -> rusqlite::Result<()> {
-        self.db.execute("DELETE FROM looks WHERE id = ?1", [id])?;
-        Ok(())
+    pub fn delete_look(&mut self, id: &str) -> rusqlite::Result<()> {
+        self.change(|db, now| remove(db, now, &LOOKS, id))
+    }
+
+    /// The animated pictures of the looks the user keeps.
+    pub fn saved_animations(&self) -> rusqlite::Result<Vec<String>> {
+        self.db
+            .prepare(
+                "SELECT DISTINCT settings ->> '$.animation' FROM looks
+                 WHERE json_type(settings, '$.animation') = 'text'",
+            )?
+            .query_map([], |row| row.get(0))?
+            .collect()
     }
 
     /// Keeps one piece of the file of an animated picture, as a data address. One from another device
@@ -880,17 +905,17 @@ impl Store {
     pub fn join(
         &mut self,
         others: &[&State],
-        images: &BTreeMap<String, String>,
+        files: &BTreeMap<String, String>,
     ) -> rusqlite::Result<Joining> {
         let change = self.db.transaction()?;
-        let joining = Joining::new(State::read(&change)?, others, images);
-        joining.apply(&change, images)?;
+        let joining = Joining::new(State::read(&change)?, others, files);
+        joining.apply(&change, files)?;
         change.commit()?;
         Ok(joining)
     }
 
-    pub fn image(&self, id: &str) -> rusqlite::Result<Option<String>> {
-        state::image(&self.db, id)
+    pub fn file(&self, name: &str) -> rusqlite::Result<Option<String>> {
+        state::file(&self.db, name)
     }
 
     pub fn rename_device(&self) -> rusqlite::Result<()> {
@@ -1278,7 +1303,7 @@ mod tests {
 
     #[test]
     fn animations_stay_while_something_shows_them() {
-        let store = Store::in_memory();
+        let mut store = Store::in_memory();
         let data = "data:video/mp4;base64,AAAA";
         for id in ["used", "saved", "left"] {
             store.save_animation(id, 0, data).unwrap();
@@ -1293,6 +1318,7 @@ mod tests {
             saved: 1,
             thumbnail: "data:image/webp;base64,AA==".into(),
             settings: Some(settings.into()),
+            device: None,
         };
         store
             .save_look(&look("a", r#"{"animation":"saved"}"#))
@@ -1327,6 +1353,22 @@ mod tests {
     }
 
     #[test]
+    fn looks_from_before_they_travelled_belong_to_this_device() {
+        let db = Connection::open_in_memory().unwrap();
+        for migration in &MIGRATIONS[..10] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.execute_batch(
+            "INSERT INTO looks VALUES ('old', 'Noite', 1, 'data:image/webp;base64,AA==', '{}')",
+        )
+        .unwrap();
+        let store = Store::prepare(db).unwrap();
+        assert_eq!(store.looks().unwrap()[0].device, None);
+        let file = store.file("old.saved").unwrap();
+        assert_eq!(file.as_deref(), Some("data:image/webp;base64,AA==\n{}"));
+    }
+
+    #[test]
     fn looks_are_kept_apart_from_the_records() {
         let mut store = store();
         let look = |id: &str, saved| Look {
@@ -1335,6 +1377,7 @@ mod tests {
             saved,
             thumbnail: "data:image/webp;base64,AA==".into(),
             settings: Some(format!(r#"{{"theme":"{id}"}}"#)),
+            device: None,
         };
         let listed = |look: Look| Look {
             settings: None,

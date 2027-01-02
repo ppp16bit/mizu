@@ -564,8 +564,7 @@ translations.ja = {
   "Apagar {name}": "{name}を削除",
   "{name} apagado.": "{name}を削除しました。",
   "Nome do visual": "見た目の名前",
-  "Toque em um visual para usar. Eles ficam só neste aparelho.":
-    "使いたい見た目をタップしてください。この端末にだけ保存されます。",
+  "Toque em um visual para usar.": "使いたい見た目をタップしてください。",
   "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
     "保存した見た目はありません。外観を調整して「保存」を使ってください。",
   "Visual aplicado.": "見た目を適用しました。",
@@ -577,8 +576,8 @@ translations.ja = {
   "Todos os dias": "毎日",
   "Mais {count} em outros dias": "ほかの曜日にあと{count}件",
   "Sincronizar aparência": "外観を同期",
-  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
-    "テーマ、フォント、アイコン、画像は最後の変更に合わせます。画像の位置は端末ごとです。",
+  "O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.":
+    "使用中の見た目と保存した見た目は、どの端末でも同じです。画像の位置は端末ごとです。",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "この端末は独自の見た目を使います。習慣とタスクは同期されます。",
   "Tarefas e hábitos": "タスクと習慣",

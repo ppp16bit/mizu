@@ -568,8 +568,7 @@ translations.ru = {
   "Apagar {name}": "Удалить: {name}",
   "{name} apagado.": "Удалено: {name}.",
   "Nome do visual": "Название вида",
-  "Toque em um visual para usar. Eles ficam só neste aparelho.":
-    "Нажмите на вид, чтобы использовать его. Они хранятся только на этом устройстве.",
+  "Toque em um visual para usar.": "Нажмите на вид, чтобы использовать его.",
   "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
     "Нет сохранённых видов. Настройте внешний вид и нажмите «Сохранить».",
   "Visual aplicado.": "Вид применён.",
@@ -581,8 +580,8 @@ translations.ru = {
   "Todos os dias": "Каждый день",
   "Mais {count} em outros dias": "Ещё {count} в другие дни",
   "Sincronizar aparência": "Синхронизировать внешний вид",
-  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
-    "Тема, шрифт, значки и изображение следуют последнему изменению. Кадрирование на каждом устройстве своё.",
+  "O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.":
+    "Текущий вид и сохранённые одинаковы на всех устройствах. Кадрирование на каждом своё.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "У этого устройства свой вид. Привычки и задачи по-прежнему синхронизируются.",
   "Tarefas e hábitos": "Задачи и привычки",

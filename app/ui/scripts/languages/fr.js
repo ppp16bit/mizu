@@ -575,8 +575,7 @@ translations.fr = {
   "Apagar {name}": "Supprimer {name}",
   "{name} apagado.": "{name} supprimé.",
   "Nome do visual": "Nom du look",
-  "Toque em um visual para usar. Eles ficam só neste aparelho.":
-    "Touchez un look pour l'utiliser. Ils restent uniquement sur cet appareil.",
+  "Toque em um visual para usar.": "Touchez un look pour l'utiliser.",
   "Nenhum visual salvo. Ajuste a aparência e use Salvar.":
     "Aucun look enregistré. Réglez l'apparence et utilisez Enregistrer.",
   "Visual aplicado.": "Look appliqué.",
@@ -588,8 +587,8 @@ translations.fr = {
   "Todos os dias": "Tous les jours",
   "Mais {count} em outros dias": "{count} de plus les autres jours",
   "Sincronizar aparência": "Synchroniser l'apparence",
-  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
-    "Le thème, la police, les icônes et l'image suivent la dernière modification. Chaque appareil garde son cadrage.",
+  "O visual em uso e os salvos são os mesmos nos aparelhos. O enquadramento é de cada um.":
+    "Le look utilisé et les looks enregistrés sont les mêmes sur vos appareils. Chacun garde son cadrage.",
   "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
     "Cet appareil a son propre look. Les habitudes et les tâches restent synchronisées.",
   "Tarefas e hábitos": "Tâches et habitudes",

@@ -53,6 +53,12 @@ pub const PICTURES: Table = Table {
     key: "id",
     columns: &["day", "task", "position"],
 };
+/// The looks the user keeps, which are not in the copies of the records.
+pub const LOOKS: Table = Table {
+    name: "looks",
+    key: "id",
+    columns: &["name", "saved", "device"],
+};
 pub const MANUAL_DAYS: Table = Table {
     name: "manual_days",
     key: "day",
@@ -86,6 +92,9 @@ pub fn fields_of(table: &Table) -> String {
     if table.name == PICTURES.name {
         // Tells a whole image from one that is still arriving.
         pairs.push("'size', length(image)".into());
+    }
+    if table.name == LOOKS.name {
+        pairs.push("'size', octet_length(thumbnail) + 1 + octet_length(settings)".into());
     }
     format!("json_object({})", pairs.join(", "))
 }
