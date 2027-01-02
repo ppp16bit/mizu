@@ -580,4 +580,6 @@ translations.it = {
   "Não foi possível usar este visual.": "Impossibile usare questo aspetto.",
   "Não foi possível mudar este visual.": "Impossibile modificare questo aspetto.",
   Abrir: "Apri",
+  "Todos os dias": "Ogni giorno",
+  "Mais {count} em outros dias": "Altri {count} in altri giorni",
 };

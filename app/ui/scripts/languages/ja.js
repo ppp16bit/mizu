@@ -574,4 +574,6 @@ translations.ja = {
   "Não foi possível usar este visual.": "この見た目を使えませんでした。",
   "Não foi possível mudar este visual.": "この見た目を変更できませんでした。",
   Abrir: "開く",
+  "Todos os dias": "毎日",
+  "Mais {count} em outros dias": "ほかの曜日にあと{count}件",
 };

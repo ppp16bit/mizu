@@ -560,4 +560,6 @@ translations.zh = {
   "Não foi possível usar este visual.": "无法使用此外观。",
   "Não foi possível mudar este visual.": "无法更改此外观。",
   Abrir: "打开",
+  "Todos os dias": "每天",
+  "Mais {count} em outros dias": "其他日子还有 {count} 项",
 };

@@ -585,4 +585,6 @@ translations.fr = {
   "Não foi possível usar este visual.": "Impossible d'utiliser ce look.",
   "Não foi possível mudar este visual.": "Impossible de modifier ce look.",
   Abrir: "Ouvrir",
+  "Todos os dias": "Tous les jours",
+  "Mais {count} em outros dias": "{count} de plus les autres jours",
 };

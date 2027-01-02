@@ -131,6 +131,16 @@
   overflow-wrap: anywhere;
 }
 
+/* The days of the habit, below its name. */
+.icon-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--quiet);
+  font-size: var(--small);
+  font-weight: 450;
+  text-align: left;
+}
+
 .week-day .plan .activity-icon {
   width: 30px;
   height: 30px;

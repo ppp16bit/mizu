@@ -578,4 +578,6 @@ translations.ru = {
   "Não foi possível usar este visual.": "Не удалось использовать этот вид.",
   "Não foi possível mudar este visual.": "Не удалось изменить этот вид.",
   Abrir: "Открыть",
+  "Todos os dias": "Каждый день",
+  "Mais {count} em outros dias": "Ещё {count} в другие дни",
 };

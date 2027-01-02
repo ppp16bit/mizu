@@ -575,4 +575,6 @@ translations.en = {
   "Não foi possível usar este visual.": "Could not use this look.",
   "Não foi possível mudar este visual.": "Could not change this look.",
   Abrir: "Open",
+  "Todos os dias": "Every day",
+  "Mais {count} em outros dias": "{count} more on other days",
 };

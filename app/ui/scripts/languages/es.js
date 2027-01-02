@@ -579,4 +579,6 @@ translations.es = {
   "Não foi possível usar este visual.": "No se pudo usar este aspecto.",
   "Não foi possível mudar este visual.": "No se pudo cambiar este aspecto.",
   Abrir: "Abrir",
+  "Todos os dias": "Todos los días",
+  "Mais {count} em outros dias": "{count} más en otros días",
 };

@@ -586,4 +586,6 @@ translations.de = {
   "Não foi possível usar este visual.": "Dieser Look konnte nicht verwendet werden.",
   "Não foi possível mudar este visual.": "Dieser Look konnte nicht geändert werden.",
   Abrir: "Öffnen",
+  "Todos os dias": "Jeden Tag",
+  "Mais {count} em outros dias": "{count} weitere an anderen Tagen",
 };

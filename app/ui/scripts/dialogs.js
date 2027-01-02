@@ -167,12 +167,17 @@ function habitForm(index) {
 
 // Every habit, including the ones off today and the archived.
 function habitLibrary() {
+  const when = (habit) => {
+    const { days } = habit.plans.at(-1);
+    return days === everyDay ? t("Todos os dias") : dayNames(days);
+  };
   const rows = (isArchived) =>
     habits
       .map((habit, index) =>
         archived(habit) === isArchived
           ? `<button class="option" data-action="habit-${index}">
-              ${activityIcon(habit)} <span>${escapeText(habit.name)}</span> ${icon("right")}</button>`
+              ${activityIcon(habit)} <span>${escapeText(habit.name)}${isArchived ? "" : `<small>${when(habit)}</small>`}</span>
+              ${icon("right")}</button>`
           : "",
       )
       .join("");

@@ -134,6 +134,13 @@ async function checkWeekdays(page, store) {
   assert.equal(store.records.habits[4].plans[0].days, 17);
   assert.equal((await names(page)).includes("Academia"), false);
   assert.match(await page.locator(".habits .count").innerText(), /\/ 4/);
+  // Hoje says that one is missing, and the list says when it comes.
+  await page.getByText("Mais 1 em outros dias").click();
+  const rows = await page.locator("dialog .option span:has(small)").allInnerTexts();
+  assert.equal(rows.length, 5);
+  assert.match(rows[0], /Todos os dias$/);
+  assert.match(rows[4], /^Academia\s+Seg, Sex$/i);
+  await page.keyboard.press("Escape");
   assert.deepEqual(
     await page.evaluate(() =>
       ["2026-06-15", "2026-06-19", "2026-06-20", "2026-06-22"].map((day) => isDue(habits[4], day)),

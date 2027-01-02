@@ -257,6 +257,11 @@ function habitList() {
   const nothing = habits.some((habit) => !archived(habit))
     ? t("Nenhum hábito para hoje.")
     : t("Nenhum hábito ainda.");
+  // Says why a habit is missing. Without one that waits for its day, only archived ones are left.
+  const waiting = habits.filter((habit) => !archived(habit) && !due.includes(habit)).length;
+  const others = waiting
+    ? t("Mais {count} em outros dias", { count: waiting })
+    : t("Ver todos os hábitos");
   // Vessels fill whole rows, and keep their size when the list opens. Others have two columns.
   const half = Math.ceil((foldable("habits", due) ? foldLimit("habits") : due.length) / 2);
   const columns = due.length > 5 ? half : Math.max(3, due.length);
@@ -266,7 +271,7 @@ function habitList() {
     ${homeHeading(t("Hábitos"), due.length ? `${count} / ${due.length}` : "", habitActions())}
     ${due.length ? `<div class="tiles" style="--columns:${columns}">${cards.join("")}</div>` : empty}
     ${foldButton("habits", due)}
-    ${habits.length > due.length ? `<button class="plain" data-action="habit-library">${t("Ver todos os hábitos")}</button>` : ""}
+    ${habits.length > due.length ? `<button class="plain" data-action="habit-library">${others}</button>` : ""}
   </section>`;
 }
 
@@ -288,6 +293,12 @@ function weekdayLabels() {
   return Array.from({ length: 7 }, (_, index) =>
     dateText(shift(monday, index), { weekday: "short" }).replace(".", ""),
   );
+}
+
+function dayNames(days) {
+  return weekdayLabels()
+    .filter((_, index) => days & (1 << index))
+    .join(", ");
 }
 
 function taskCount(count) {

@@ -4,11 +4,7 @@ function habitGoal(habit) {
     habit.unit === "once"
       ? t("Meta: 1 vez por dia")
       : t("Meta: {goal} por dia", { goal: quantity(habit, goal) });
-  if (days === everyDay) {
-    return text;
-  }
-  const names = weekdayLabels().filter((_, index) => days & (1 << index));
-  return `${text} · ${names.join(", ")}`;
+  return days === everyDay ? text : `${text} · ${dayNames(days)}`;
 }
 
 function habitTotal(habit, dates) {
