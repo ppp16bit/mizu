@@ -169,14 +169,14 @@ fn delete_look(shared: State<Shared>, id: String) -> Result<(), String> {
 fn save_animation(
     shared: State<Shared>,
     id: String,
-    piece: i64,
+    piece: u32,
     data: String,
 ) -> Result<(), String> {
     change(&shared, |store| store.save_animation(&id, piece, &data))
 }
 
 #[tauri::command]
-fn animation(shared: State<Shared>, id: String, piece: i64) -> Result<Option<String>, String> {
+fn animation(shared: State<Shared>, id: String, piece: u32) -> Result<Option<String>, String> {
     change(&shared, |store| store.animation(&id, piece))
 }
 

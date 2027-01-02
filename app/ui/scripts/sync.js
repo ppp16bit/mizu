@@ -65,7 +65,8 @@ function syncDetail() {
   if (!syncReport) {
     return "";
   }
-  const { problems, last, missing, path } = syncReport;
+  const { problems, last, path } = syncReport;
+  const missing = syncReport.missing + syncReport.waiting;
   if (problems.includes("newer")) {
     return t("O outro aparelho usa uma versão mais nova do Mizu. Atualize este.");
   }
@@ -223,6 +224,10 @@ async function meetDevices() {
       // Pictures come some at a time, and the other devices wait for the answer.
       pause = problem ? syncPause : 100;
     }
+    if (syncReport.more && !problem) {
+      pause = 100;
+    }
+    document.querySelectorAll("mizu-photo").forEach((photo) => photo.animated?.reopen());
     if (syncReport.look && !lookTravels) {
       await invoke("take_looks");
     } else if (syncReport.look && !using()) {

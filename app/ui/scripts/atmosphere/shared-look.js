@@ -25,14 +25,11 @@ function dateLook(parts) {
   storeMoments({ ...moments, ...Object.fromEntries(parts.map((part) => [part, moment])) });
 }
 
-// Glass weighs differently on each device, and the framing depends on the shape of its screen. The
-// file of an animated picture stays where it was chosen, and the others show its still.
-const localKeys = ["glass", "animation"];
-
+// Glass weighs differently on each device, and the framing depends on the shape of its screen.
 function dateChanges(before, after, owner) {
   const changed = Object.keys(defaults).filter(
     (key) =>
-      ![...placeKeys, ...localKeys, "framing"].includes(key) &&
+      ![...placeKeys, "framing", "glass"].includes(key) &&
       JSON.stringify(before[key]) !== JSON.stringify(after[key]),
   );
   const shared = changed.filter((key) => sharedSettings.includes(key));
@@ -54,8 +51,7 @@ function lookKey(part) {
 function sharedLook() {
   const parts = Object.entries(lookMoments()).map(([part, moment]) => {
     const stored = localStorage.getItem(lookKey(part));
-    const value =
-      part === "owner" ? stored : { ...JSON.parse(stored), glass: undefined, animation: undefined };
+    const value = part === "owner" ? stored : { ...JSON.parse(stored), glass: undefined };
     return [part, { moment, value }];
   });
   return parts.length
@@ -75,7 +71,7 @@ function receivedPart(part, value) {
   const known = Object.entries(value).filter(
     ([key]) =>
       Object.hasOwn(defaults, key) &&
-      !localKeys.includes(key) &&
+      key !== "glass" &&
       sharedSettings.includes(key) === (part === "app"),
   );
   const received = Object.fromEntries(known);
@@ -85,17 +81,28 @@ function receivedPart(part, value) {
   if (part === "app") {
     return JSON.stringify({ ...here, ...received });
   }
-  // The same picture stays where it was placed on this screen.
+  // The same picture stays where it was placed on this screen. Older apps do not say that it moves.
   if (here && here.image === received.image) {
     Object.assign(received, placeOf(here), {
       framing: here.framing,
       view: here.view,
-      animation: here.animation,
+      animation: received.animation || here.animation,
     });
   } else {
     received.framing = {};
   }
   return JSON.stringify(received);
+}
+
+// Older apps joined the looks without the file of an animated picture, so the same change can still
+// miss it here.
+function missesAnimation(part, { moment, value }) {
+  const here = JSON.parse(part === "owner" ? null : localStorage.getItem(lookKey(part)));
+  return (
+    Boolean(value.animation && here && !here.animation) &&
+    moment === lookMoments()[part] &&
+    value.image === here.image
+  );
 }
 
 // Stores what is later in the file of another device. Returns whether anything changed.
@@ -105,10 +112,10 @@ function takeLook(contents) {
     throw new Error("Unknown look");
   }
   const later = Object.entries(parts).filter(
-    ([part, { moment }]) =>
+    ([part, sent]) =>
       (["app", "owner"].includes(part) || Object.hasOwn(concepts, part)) &&
-      /^\d{15}-[0-9a-f]{8}$/.test(moment) &&
-      moment > (lookMoments()[part] ?? ""),
+      /^\d{15}-[0-9a-f]{8}$/.test(sent.moment) &&
+      (sent.moment > (lookMoments()[part] ?? "") || missesAnimation(part, sent)),
   );
   // Checks all of them before storing the first.
   const received = later.map(([part, { moment, value }]) => [

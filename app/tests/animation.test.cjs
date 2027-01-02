@@ -494,8 +494,8 @@ async function tellsWhyItIsStill(page, store) {
   await plays(page, false);
 }
 
-// The other devices get the still, and what they change does not stop the file here.
-async function staysOnTheDevice(page) {
+// What another device changes does not stop the file here, even when its app does not know about it.
+async function keepsMoving(page) {
   await chooseInSettings(page, gifFile(moving));
   const [before, sent, after, replaced] = await page.evaluate(() => {
     const owner = lookOwner(concept);
@@ -508,15 +508,46 @@ async function staysOnTheDevice(page) {
       return stored();
     };
     const sent = look.parts[owner].value;
+    delete look.parts[owner].value.animation;
     const first = [stored(), { ...sent }];
     const image = newCanvas(8, 8).toDataURL("image/webp");
     return [...first, arrive({ brightness: 70 }, 5000), arrive({ image }, 9000)];
   });
   assert.match(before.animation, /^[0-9a-f]{32}$/);
-  assert.equal(Object.hasOwn(sent, "animation"), false);
   assert.equal(sent.movement, "loop");
   assert.deepEqual([after.animation, after.brightness], [before.animation, 70]);
   assert.ok(!replaced.animation);
+}
+
+// The look comes first, and the file some time later.
+async function arrivesFromAnotherDevice(page, store) {
+  await chooseInSettings(page, gifFile(moving));
+  await page.locator("[data-action=sync]").click();
+  await page.waitForFunction(() => syncReport);
+  await page.waitForFunction(() => lookSent && !meeting);
+  const { animations: files, look } = store;
+  const [id] = Object.keys(files);
+  assert.ok(look.includes(id));
+  // An older app took this same change without the file.
+  await page.evaluate(() => {
+    const key = `mizu.appearance.${lookOwner(concept)}`;
+    const stored = JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify({ ...stored, animation: "", zoom: 140 }));
+  });
+  store.animations = {};
+  store.report.waiting = 1;
+  await reload(page);
+  const taken = await page.evaluate((look) => [takeLook(look), takeLook(look)], look);
+  assert.deepEqual(taken, [true, false]);
+  await reload(page);
+  assert.deepEqual(await page.evaluate(() => [appearance.animation, appearance.zoom]), [id, 140]);
+  await openToday(page);
+  await plays(page, false);
+  await page.waitForFunction(() => document.querySelector("main .photo").animated.missing);
+  assert.ok(await page.locator("#warning").isHidden());
+  store.animations = files;
+  await page.evaluate(() => meetDevices());
+  await plays(page);
 }
 
 describe("animated pictures", { concurrency: 2 }, () => {
@@ -526,7 +557,8 @@ describe("animated pictures", { concurrency: 2 }, () => {
     "paints the effects over the frames": paintsTheFrames,
     "offers the frames in the editor": choosesInTheEditor,
     "tells why a file does not move": tellsWhyItIsStill,
-    "keeps the file on this device": staysOnTheDevice,
+    "keeps moving after a change from another device": keepsMoving,
+    "moves once the file arrives from another device": arrivesFromAnotherDevice,
   };
   for (const width of [384, 1280]) {
     for (const [name, check] of Object.entries(cases)) {

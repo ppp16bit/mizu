@@ -109,6 +109,26 @@ describe("sync", { concurrency: 3 }, () => {
       assert.equal(phoneStore.look.includes("glass"), false);
     }));
 
+  it("sends an animated picture with the look and tells that its file is on the way", () =>
+    withDevices(async ({ computer, phone, computerStore, toPhone, toComputer }) => {
+      const animation = "0123456789abcdef".repeat(2);
+      await change(phone, { ...picture("AAAA"), animation });
+      await toComputer();
+      assert.equal((await look(computer)).animation, animation);
+      computerStore.report.waiting = 1;
+      await turn(computer);
+      assert.match(await detail(computer).textContent(), /Imagens a caminho: 1\./);
+      computerStore.report.waiting = 0;
+      await turn(computer);
+      assert.doesNotMatch(await detail(computer).textContent(), /a caminho/);
+
+      // Another effect goes back without stopping the file.
+      await change(computer, { effect: "dither" });
+      await toPhone();
+      const shown = await look(phone);
+      assert.deepEqual([shown.effect, shown.animation], ["dither", animation]);
+    }));
+
   it("keeps the subject of a picture in sight on a screen of another shape", () =>
     withDevices(async ({ computer, phone, toPhone, toComputer }) => {
       // A face as tall as a third of the picture, at 62% and 45% of it, where the header shows it.

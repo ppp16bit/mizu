@@ -1,16 +1,18 @@
 //! The folder that another program, like Syncthing, keeps equal on every device. Each device writes
 //! one file with its own state and reads the ones of the others. Images are files of their own, and so
-//! is the look of the app, which the interface stores and joins.
+//! are the look of the app, which the interface stores and joins, and the GIF or the video it shows.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     ffi::OsStr,
     fs, io,
     path::{Path, PathBuf},
     sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
 };
 
-use serde::{Deserialize, Serialize, de::IgnoredAny};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::{
     state::{Joining, Problem, State},
@@ -21,6 +23,13 @@ use crate::{
 const BATCH: usize = 8;
 const IMAGE: &str = ".picture";
 const LOOK: &str = ".look";
+/// The pieces of animated pictures read or written at a time, because each has more than 1 MB.
+const PIECES: usize = 4;
+const MOTION: &str = ".motion";
+/// The most that `animation_pieces` takes in one piece.
+const LARGEST_PIECE: u32 = 12_000_000;
+/// Milliseconds that a file no look shows stays there, since that look can arrive after it.
+const REST: i64 = 24 * 60 * 60 * 1000;
 /// What the interface recognizes to ask for the folder again. The other case, "folder not chosen",
 /// comes from `SystemPlugin.kt`.
 const ANOTHER: &str = "another folder";
@@ -31,6 +40,75 @@ pub struct Entry {
     size: u64,
     /// Milliseconds since 1970.
     modified: i64,
+}
+
+/// One piece of the file of an animated picture. Its name tells when all of them are there and whole.
+#[derive(Debug, PartialEq)]
+struct Piece {
+    id: String,
+    piece: u32,
+    count: u32,
+    size: u32,
+}
+
+impl Piece {
+    fn name(&self) -> String {
+        let Self {
+            id,
+            piece,
+            count,
+            size,
+        } = self;
+        format!("{id}-{piece}-{count}-{size}{MOTION}")
+    }
+
+    /// The piece in a file, once all of it arrived.
+    fn whole(entry: &Entry) -> Option<Self> {
+        let mut parts = entry.name.strip_suffix(MOTION)?.split('-');
+        let found = Self {
+            id: parts.next().filter(|id| is_animation(id))?.to_owned(),
+            piece: parts.next()?.parse().ok()?,
+            count: parts.next()?.parse().ok()?,
+            size: parts.next()?.parse().ok()?,
+        };
+        (found.size <= LARGEST_PIECE
+            && u64::from(found.size) == entry.size
+            && found.piece < found.count
+            && found.name() == entry.name)
+            .then_some(found)
+    }
+
+    fn accepts(&self, data: &str) -> bool {
+        data.len() == self.size as usize
+            && data.split_once(";base64,").is_some_and(|(kind, _)| {
+                kind == "data:image/gif" || kind.starts_with("data:video/")
+            })
+    }
+}
+
+fn is_animation(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+/// The animated pictures that a look shows.
+fn animations_of(look: &Value) -> BTreeSet<String> {
+    let parts = look["parts"]
+        .as_object()
+        .into_iter()
+        .flat_map(|parts| parts.values());
+    parts
+        .filter_map(|part| part["value"]["animation"].as_str())
+        .filter(|id| is_animation(id))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// What happened to the files of the animated pictures in one look at the folder.
+#[derive(Default)]
+struct Motion {
+    more: bool,
+    waiting: usize,
+    unreadable: bool,
 }
 
 pub struct Folder {
@@ -48,7 +126,8 @@ pub struct Exchange {
     /// The look of this device, once it has one to send.
     look: Option<String>,
     look_sent: bool,
-    seen_looks: BTreeMap<String, Entry>,
+    /// The files of the other looks, and the animated pictures that each one shows.
+    seen_looks: BTreeMap<String, (Entry, BTreeSet<String>)>,
     /// The looks of the others that the interface did not take yet.
     new_looks: BTreeMap<String, String>,
     settled: Option<(Vec<Entry>, u64, Report)>,
@@ -62,6 +141,10 @@ pub struct Report {
     look: bool,
     /// Images that did not arrive yet.
     missing: usize,
+    /// Animated pictures in use here whose file did not arrive yet.
+    waiting: usize,
+    /// Whether the next look already has something to send or to store.
+    more: bool,
     problems: Vec<Problem>,
     /// When another device last wrote its file, or nothing before the first one.
     last: Option<i64>,
@@ -106,7 +189,7 @@ impl Folder {
                 let entry = entry?;
                 let data = entry.metadata()?;
                 if let (true, Ok(name)) = (data.is_file(), entry.file_name().into_string()) {
-                    let age = data.modified()?.duration_since(std::time::UNIX_EPOCH)?;
+                    let age = data.modified()?.duration_since(UNIX_EPOCH)?;
                     entries.push(Entry {
                         name,
                         size: data.len(),
@@ -184,7 +267,12 @@ impl Exchange {
         self.read_others(folder, &entries, &own).await;
         self.send_look(folder, &entries, &state).await?;
         let mut half = self.read_looks(folder, &entries, &state).await;
-        let more = self.send_images(folder, shared, &entries, &state).await?;
+        let motion = self.exchange_motion(folder, shared, &entries).await?;
+        if motion.unreadable {
+            half.push(Problem::Unreadable);
+        }
+        self.drop_motion(folder, &entries, &state).await?;
+        let more = self.send_images(folder, shared, &entries, &state).await? || motion.more;
         let mut joining = self.joining(state.clone());
         self.read_images(folder, &entries, &joining.missing).await;
         if !self.images.is_empty() {
@@ -198,6 +286,8 @@ impl Exchange {
             pending: joining.changes_records(),
             look: !self.new_looks.is_empty(),
             missing: joining.missing.len(),
+            waiting: motion.waiting,
+            more,
             problems: problems.copied().collect(),
             last: self.others.values().map(|(entry, _)| entry.modified).max(),
             path: folder.path.display().to_string(),
@@ -345,16 +435,17 @@ impl Exchange {
         let own = look_of(state);
         let mut problems = Vec::new();
         for entry in entries {
-            let known = self.seen_looks.get(&entry.name) == Some(entry);
-            if known || !entry.name.ends_with(LOOK) || entry.name == own {
+            if self.knows_look(entry) || !entry.name.ends_with(LOOK) || entry.name == own {
                 continue;
             }
-            match folder.read(&entry.name).await {
-                Ok(look) if serde_json::from_str::<IgnoredAny>(&look).is_ok() => {
-                    self.seen_looks.insert(entry.name.clone(), entry.clone());
+            let look = folder.read(&entry.name).await.unwrap_or_default();
+            match serde_json::from_str(&look) {
+                Ok(parsed) => {
+                    let seen = (entry.clone(), animations_of(&parsed));
+                    self.seen_looks.insert(entry.name.clone(), seen);
                     self.new_looks.insert(entry.name.clone(), look);
                 }
-                _ => {
+                Err(_) => {
                     // The rest can arrive with the size and the time of the look before it.
                     self.seen_looks.remove(&entry.name);
                     problems.push(Problem::Unreadable);
@@ -362,6 +453,133 @@ impl Exchange {
             }
         }
         problems
+    }
+
+    fn knows_look(&self, entry: &Entry) -> bool {
+        self.seen_looks
+            .get(&entry.name)
+            .is_some_and(|(seen, _)| seen == entry)
+    }
+
+    /// The animated pictures in the look of this device, which may have come from another one.
+    fn own_animations(&self) -> BTreeSet<String> {
+        let look = self.look.as_deref().unwrap_or_default();
+        serde_json::from_str(look).map_or_else(|_| BTreeSet::new(), |look| animations_of(&look))
+    }
+
+    /// Sends the files of the animated pictures in use here, and stores the ones that are missing.
+    async fn exchange_motion(
+        &self,
+        folder: &Folder,
+        shared: &Mutex<Option<Store>>,
+        entries: &[Entry],
+    ) -> Result<Motion, String> {
+        let mut motion = Motion::default();
+        let mut turns = PIECES;
+        for id in self.own_animations() {
+            let here = with_store(shared, |store| store.animation_pieces(&id))?;
+            let stored = |piece| here.iter().any(|(other, _)| *other == piece);
+            if !stored(0) {
+                let mut there: Vec<_> = entries
+                    .iter()
+                    .filter_map(Piece::whole)
+                    .filter(|piece| piece.id == id && !stored(piece.piece))
+                    .collect();
+                there.sort_by_key(|piece| std::cmp::Reverse(piece.piece));
+                let all = there
+                    .first()
+                    .is_some_and(|piece| there.len() + here.len() == piece.count as usize);
+                motion.waiting += 1;
+                for piece in there {
+                    // The first one says that the file is whole.
+                    if piece.piece == 0 && !all {
+                        break;
+                    }
+                    if turns == 0 {
+                        motion.more = true;
+                        break;
+                    }
+                    turns -= 1;
+                    let data = folder.read(&piece.name()).await.unwrap_or_default();
+                    if !piece.accepts(&data) {
+                        motion.unreadable = true;
+                        break;
+                    }
+                    with_store(shared, |store| {
+                        store.save_animation(&id, piece.piece, &data)
+                    })?;
+                    if piece.piece == 0 {
+                        motion.waiting -= 1;
+                    }
+                }
+                continue;
+            }
+            let count = u32::try_from(here.len()).map_err(|error| error.to_string())?;
+            for (piece, size) in here {
+                let name = Piece {
+                    id: id.clone(),
+                    piece,
+                    count,
+                    size,
+                }
+                .name();
+                if entries
+                    .iter()
+                    .any(|entry| entry.name == name && entry.size == u64::from(size))
+                {
+                    continue;
+                }
+                if turns == 0 {
+                    motion.more = true;
+                    break;
+                }
+                turns -= 1;
+                if let Some(data) = with_store(shared, |store| store.animation(&id, piece))? {
+                    folder.put(&name, &data).await?;
+                }
+            }
+        }
+        Ok(motion)
+    }
+
+    /// Takes out the files of the animated pictures that no device shows anymore.
+    async fn drop_motion(
+        &self,
+        folder: &Folder,
+        entries: &[Entry],
+        state: &State,
+    ) -> Result<(), String> {
+        let own = look_of(state);
+        let looks = entries
+            .iter()
+            .filter(|entry| entry.name.ends_with(LOOK) && entry.name != own);
+        // A look that could not be read may show any of them.
+        if self.look.is_none() || looks.clone().any(|entry| !self.knows_look(entry)) {
+            return Ok(());
+        }
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|error| error.to_string())?;
+        let now = i64::try_from(now.as_millis()).map_err(|error| error.to_string())?;
+        let own = self.own_animations();
+        for entry in entries {
+            let Some(id) = entry
+                .name
+                .strip_suffix(MOTION)
+                .and_then(|name| name.split('-').next())
+                .filter(|id| is_animation(id))
+            else {
+                continue;
+            };
+            let shown = own.contains(id)
+                || looks
+                    .clone()
+                    .any(|look| self.seen_looks[&look.name].1.contains(id));
+            if !shown && now - entry.modified > REST {
+                folder.remove(&entry.name).await?;
+            }
+        }
+        Ok(())
     }
 
     /// Puts the images of this device in the folder and takes out the deleted ones. Returns whether
@@ -467,6 +685,17 @@ mod tests {
             panic!("never settles");
         }
 
+        /// Looks at the folder until there is nothing more to send, to store or to take.
+        fn follow(&mut self) -> Report {
+            for _ in 0..20 {
+                let report = self.look().unwrap();
+                if !report.more && self.exchange.take_looks().is_empty() {
+                    return report;
+                }
+            }
+            panic!("never ends");
+        }
+
         fn records(&self) -> serde_json::Value {
             let records = with_store(&self.shared, |store| store.load()).unwrap();
             serde_json::to_value(records).unwrap()
@@ -570,6 +799,108 @@ mod tests {
         a.meet();
         assert!(b.look().unwrap().look);
         assert_eq!(b.exchange.take_looks(), [r#"{"look":2}"#]);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    const GIF: &str = "0123456789abcdef0123456789abcdef";
+
+    fn showing(animation: &str) -> String {
+        json!({ "parts": { "lago": { "value": { "animation": animation } }, "owner": { "value": "lago" } } })
+            .to_string()
+    }
+
+    fn motion_files(home: &Path) -> Vec<PathBuf> {
+        let mut files: Vec<_> = fs::read_dir(home.join("Sync"))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension() == Some(OsStr::new("motion")))
+            .collect();
+        files.sort();
+        files
+    }
+
+    fn pieces(device: &Device) -> Vec<u32> {
+        let found = with_store(&device.shared, |store| store.animation_pieces(GIF)).unwrap();
+        found.into_iter().map(|(piece, _)| piece).collect()
+    }
+
+    #[test]
+    fn animated_pictures_follow_the_look() {
+        let home = folder("motion");
+        let (mut a, mut b) = (Device::new(&home), Device::new(&home));
+        let data = |piece| format!("data:image/gif;base64,AAA{piece}");
+        // One that no look shows is not sent, and neither is the rest of the preferences.
+        for piece in 0..10 {
+            a.change(|store| store.save_animation(GIF, piece, &data(piece)));
+        }
+        a.follow();
+        assert!(motion_files(&home).is_empty());
+        a.exchange.show(showing(GIF));
+        assert!(a.look().unwrap().more);
+        a.follow();
+        let files = motion_files(&home);
+        assert_eq!(files.len(), 10);
+
+        // It waits for the pieces still on their way, and the first one is the last to be stored.
+        let (first, half) = (fs::read(&files[0]).unwrap(), fs::read(&files[5]).unwrap());
+        fs::remove_file(&files[0]).unwrap();
+        fs::write(&files[5], &half[..9]).unwrap();
+        b.exchange.show(showing(GIF));
+        let report = b.follow();
+        assert_eq!((report.waiting, report.problems.len()), (1, 0));
+        assert_eq!(pieces(&b), [1, 2, 3, 4, 6, 7, 8, 9]);
+        fs::write(&files[0], &first).unwrap();
+        assert_eq!(b.follow().waiting, 1);
+        assert!(!pieces(&b).contains(&0));
+        // The same size with something else inside is not a piece.
+        fs::write(&files[5], vec![b'x'; half.len()]).unwrap();
+        assert_eq!(b.look().unwrap().problems, [Problem::Unreadable]);
+        fs::write(&files[5], &half).unwrap();
+        b.exchange = Exchange::default();
+        b.exchange.show(showing(GIF));
+        assert_eq!(b.follow().waiting, 0);
+        for piece in 0..10 {
+            let arrived = with_store(&b.shared, |store| store.animation(GIF, piece)).unwrap();
+            assert_eq!(arrived, Some(data(piece)));
+        }
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn unused_animated_pictures_leave_the_folder() {
+        let home = folder("unused");
+        let (mut a, mut b) = (Device::new(&home), Device::new(&home));
+        a.change(|store| store.save_animation(GIF, 0, "data:video/mp4;base64,AAAA"));
+        a.exchange.show(showing(GIF));
+        b.exchange.show(showing(GIF));
+        a.follow();
+        b.follow();
+        a.follow();
+        let age = || {
+            let file = fs::File::options()
+                .write(true)
+                .open(&motion_files(&home)[0])
+                .unwrap();
+            let past = SystemTime::now() - std::time::Duration::from_hours(25);
+            file.set_modified(past).unwrap();
+        };
+        // It stays while another device shows it, and for a day after that.
+        age();
+        a.exchange.show(showing(""));
+        a.follow();
+        assert_eq!(motion_files(&home).len(), 1);
+        fs::write(&motion_files(&home)[0], "data:video/mp4;base64,AAAA").unwrap();
+        b.exchange.show(showing(""));
+        b.follow();
+        a.follow();
+        assert_eq!(motion_files(&home).len(), 1);
+        age();
+        a.follow();
+        assert!(motion_files(&home).is_empty());
+        // Chosen again, it goes back.
+        a.exchange.show(showing(GIF));
+        a.follow();
+        assert_eq!(motion_files(&home).len(), 1);
         fs::remove_dir_all(&home).unwrap();
     }
 

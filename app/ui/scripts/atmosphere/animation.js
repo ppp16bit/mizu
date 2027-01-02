@@ -30,7 +30,7 @@ function rememberFile(id, file) {
     const [[oldest, unused]] = animationFiles;
     animationFiles.delete(oldest);
     unused.then(
-      ({ address }) => URL.revokeObjectURL(address),
+      (found) => found && URL.revokeObjectURL(found.address),
       () => {},
     );
   }
@@ -46,6 +46,7 @@ async function storeAnimation(id, file) {
   }
 }
 
+// The whole file, or nothing when it is not on this device.
 async function loadAnimation(id) {
   const parts = [];
   let type = "";
@@ -59,7 +60,8 @@ async function loadAnimation(id) {
     parts.push(Uint8Array.from(atob(contents), (letter) => letter.charCodeAt(0)));
   }
   if (!parts.length) {
-    throw new Error("The file of this picture is gone");
+    animationFiles.delete(id);
+    return null;
   }
   const blob = new Blob(parts, { type });
   return { blob, address: URL.createObjectURL(blob) };
@@ -223,8 +225,21 @@ class AnimatedLayer {
     }
     this.id = id;
     this.ready = false;
+    this.missing = false;
     try {
-      const { blob, address } = await animationFile(id);
+      const file = await animationFile(id);
+      if (this.id !== id) {
+        return;
+      }
+      if (!file) {
+        this.missing = true;
+        // It can still be on its way from another device, and the sync says so.
+        if (syncChoice === "off" || !lookTravels) {
+          this.photo.warn(t("Não foi possível abrir a animação. A imagem ficou parada."));
+        }
+        return;
+      }
+      const { blob, address } = file;
       const gif = blob.type === "image/gif" ? new GifFrames(await blob.arrayBuffer()) : null;
       const film = gif ? gif.canvas : await openVideo(address);
       if (this.id !== id) {
@@ -239,6 +254,15 @@ class AnimatedLayer {
     } catch (error) {
       console.error("animation", error);
       this.photo.warn(t("Não foi possível abrir a animação. A imagem ficou parada."));
+    }
+  }
+
+  // Tries again after the file arrived.
+  reopen() {
+    if (this.missing) {
+      const { id } = this;
+      this.id = "";
+      this.open(id);
     }
   }
 

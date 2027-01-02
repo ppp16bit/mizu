@@ -622,8 +622,9 @@ impl Store {
         Ok(())
     }
 
-    /// Keeps one piece of the file of an animated picture, as a data address.
-    pub fn save_animation(&self, id: &str, piece: i64, data: &str) -> rusqlite::Result<()> {
+    /// Keeps one piece of the file of an animated picture, as a data address. One from another device
+    /// arrives from the last piece to the first, so the file is whole once it has the first.
+    pub fn save_animation(&self, id: &str, piece: u32, data: &str) -> rusqlite::Result<()> {
         self.db.execute(
             "INSERT INTO animation_pieces (id, piece, data) VALUES (?1, ?2, ?3)",
             params![id, piece, data],
@@ -632,7 +633,7 @@ impl Store {
     }
 
     /// One piece of the file, or nothing after the last one.
-    pub fn animation(&self, id: &str, piece: i64) -> rusqlite::Result<Option<String>> {
+    pub fn animation(&self, id: &str, piece: u32) -> rusqlite::Result<Option<String>> {
         self.db
             .query_row(
                 "SELECT data FROM animation_pieces WHERE id = ?1 AND piece = ?2",
@@ -640,6 +641,16 @@ impl Store {
                 |row| row.get(0),
             )
             .optional()
+    }
+
+    /// The pieces that are here, in order, and the size of each.
+    pub fn animation_pieces(&self, id: &str) -> rusqlite::Result<Vec<(u32, u32)>> {
+        self.db
+            .prepare(
+                "SELECT piece, length(data) FROM animation_pieces WHERE id = ?1 ORDER BY piece",
+            )?
+            .query_map([id], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect()
     }
 
     /// Deletes the animated pictures that neither the appearance in use nor a saved look shows.

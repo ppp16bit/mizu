@@ -176,7 +176,14 @@ function backend(records = { habits: [], tasks: [], series: [], manualDays: [], 
     savedLooks: [],
     animations: {},
     kept: [],
-    report: { missing: 0, problems: [], last: null, path: "/home/ana/Documentos/Mizu/Sync" },
+    report: {
+      missing: 0,
+      waiting: 0,
+      more: false,
+      problems: [],
+      last: null,
+      path: "/home/ana/Documentos/Mizu/Sync",
+    },
   });
   state.invoke = (command, args) => {
     if (command === state.failing) {
