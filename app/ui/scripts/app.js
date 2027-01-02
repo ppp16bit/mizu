@@ -275,6 +275,7 @@ const commands = {
   "older-copies": showOlderCopies,
   folder: toggleFolder,
   sync: toggleSync,
+  "sync-look": toggleLookTravel,
   "shared-folder": chooseSharedFolder,
   "page-today": () => selectDay(today, "day"),
   "read-note": () => readNote(),

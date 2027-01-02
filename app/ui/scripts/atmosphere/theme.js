@@ -46,8 +46,12 @@ const defaults = {
   image: "",
   hues: [],
   framing: {},
+  // How a picture from another device was framed there. See followView in photo.js.
+  view: null,
 };
 
+// Where tall pictures start.
+const tallY = 62;
 // The header has another shape in each layout, so each one keeps its own framing of the picture.
 const placeKeys = ["zoom", "x", "y", "focusX", "focusY", "textRoom"];
 
@@ -270,6 +274,12 @@ function checkedAppearance(stored, shown, initial) {
     place.textRoom ??= initial.textRoom;
     if (!placeKeys.every((key) => inRange(key, place[key]))) {
       throw new Error("Invalid framing");
+    }
+  }
+  if (saved.view) {
+    const { zoom, x, height } = saved.view;
+    if (!inRange("zoom", zoom) || !inRange("x", x) || !(height > 0 && height < 100)) {
+      throw new Error("Invalid view");
     }
   }
   Object.assign(saved, saved.framing[shown]);

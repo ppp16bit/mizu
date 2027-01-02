@@ -562,4 +562,9 @@ translations.zh = {
   Abrir: "打开",
   "Todos os dias": "每天",
   "Mais {count} em outros dias": "其他日子还有 {count} 项",
+  "Sincronizar aparência": "同步外观",
+  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
+    "主题、字体、图标和图片以最后一次更改为准。每台设备保留自己的取景。",
+  "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
+    "此设备使用自己的外观。习惯和任务仍会同步。",
 };

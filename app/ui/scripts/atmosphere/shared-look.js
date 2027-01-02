@@ -81,9 +81,11 @@ function receivedPart(part, value) {
   if (part === "app") {
     return JSON.stringify({ ...here, ...received });
   }
-  // The same picture stays where it was placed on this screen. A new one starts from the other's.
+  // The same picture stays where it was placed on this screen.
   if (here && here.image === received.image) {
-    Object.assign(received, placeOf(here), { framing: here.framing });
+    Object.assign(received, placeOf(here), { framing: here.framing, view: here.view });
+  } else {
+    received.framing = {};
   }
   return JSON.stringify(received);
 }

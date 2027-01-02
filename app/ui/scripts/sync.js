@@ -12,7 +12,17 @@ function savedSync() {
   }
 }
 
+// The records always go together. The look can stay apart on this device.
+function savedLookChoice() {
+  try {
+    return localStorage.getItem("mizu.sync.look") !== "off";
+  } catch {
+    return true;
+  }
+}
+
 let syncChoice = savedSync();
+let lookTravels = savedLookChoice();
 let syncReport = null;
 let syncProblem = "";
 let lookProblem = "";
@@ -115,6 +125,37 @@ function toggleSync() {
   }
 }
 
+function lookControl() {
+  return `<button role="switch" aria-checked="${lookTravels}" data-action="sync-look"
+    aria-label="${t("Sincronizar aparência")}"><span></span></button>`;
+}
+
+function lookDetail() {
+  return lookTravels
+    ? t("Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.")
+    : t("Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.");
+}
+
+async function toggleLookTravel() {
+  lookTravels = !lookTravels;
+  try {
+    localStorage.setItem("mizu.sync.look", lookTravels ? "on" : "off");
+    storageWarning = "";
+  } catch {
+    storageWarning = t("Sem acesso ao armazenamento. A escolha vale só até fechar.");
+  }
+  lookProblem = "";
+  render();
+  // Rust forgets the look it was sending, and reads again the ones that were ignored here.
+  try {
+    await invoke("leave_devices");
+  } catch (error) {
+    console.error("leave_devices", error);
+  }
+  lookSent = false;
+  meetDevices();
+}
+
 async function chooseSharedFolder() {
   try {
     await invoke("choose_shared_folder");
@@ -174,7 +215,7 @@ async function meetDevices() {
   let pause = syncPause;
   try {
     await writes;
-    const look = lookSent ? null : sharedLook();
+    const look = lookSent || !lookTravels ? null : sharedLook();
     lookSent = true;
     syncReport = await invoke("look_at_devices", { look });
     if (syncReport.pending && !using()) {
@@ -182,7 +223,9 @@ async function meetDevices() {
       // Pictures come some at a time, and the other devices wait for the answer.
       pause = problem ? syncPause : 100;
     }
-    if (syncReport.look && !using()) {
+    if (syncReport.look && !lookTravels) {
+      await invoke("take_looks");
+    } else if (syncReport.look && !using()) {
       await takeLooks();
     }
   } catch (error) {

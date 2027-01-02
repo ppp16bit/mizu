@@ -312,6 +312,9 @@ function generalSettings() {
     [vector("book-open"), ...["Cópia dos registros", copyStatus(), copy]],
     [vector("folder"), "Pasta do Mizu", folderDetail(), toggle],
     [vector("wifi-high"), "Sincronização", syncDetail(), syncControls()],
+    ...(syncChoice === "off"
+      ? []
+      : [[vector("palette"), "Sincronizar aparência", lookDetail(), lookControl()]]),
   ]);
 }
 

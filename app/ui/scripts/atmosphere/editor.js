@@ -352,11 +352,11 @@ function resetPhoto(settings, keys) {
 
 // A new picture starts with its own framing and keeps the chosen mode and effect.
 function withPicture(settings, { aspect, ...picture }) {
-  const next = { ...settings, ...picture, source: "image", framing: {} };
+  const next = { ...settings, ...picture, source: "image", framing: {}, view: null };
   resetPhoto(next, framingKeys);
   // Faces on tall pictures sit above the middle.
   if (aspect <= 0.8) {
-    next.y = 62;
+    next.y = tallY;
   }
   return next;
 }
@@ -542,7 +542,9 @@ function framedDraft() {
     layout,
     layout === concept ? placeOf(draft) : (draft.framing[layout] ?? placeOf(before)),
   ]);
-  return { ...draft, framing: Object.fromEntries(places) };
+  const photo = dialog.querySelector(".stage .photo");
+  const view = photo?.travel ? photo.view() : draft.view;
+  return { ...draft, framing: Object.fromEntries(places), view };
 }
 
 function atmosphereDialog(background) {

@@ -1,6 +1,13 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
-const { backend, exampleRecords, openSettings, openToday, withPage } = require("./support.cjs");
+const {
+  backend,
+  exampleRecords,
+  openSettings,
+  openToday,
+  reload,
+  withPage,
+} = require("./support.cjs");
 
 // Every check starts on Wednesday, 17 June 2026. Rust decides how records join, in state.rs.
 const day = "2026-06-17";
@@ -100,6 +107,128 @@ describe("sync", { concurrency: 3 }, () => {
       assert.deepEqual([shown.image, shown.x], [picture("BBBB").image, 10]);
       assert.equal(shown.glass, "liquid");
       assert.equal(phoneStore.look.includes("glass"), false);
+    }));
+
+  it("keeps the subject of a picture in sight on a screen of another shape", () =>
+    withDevices(async ({ computer, phone, toPhone, toComputer }) => {
+      // A face as tall as a third of the picture, at 62% and 45% of it, where the header shows it.
+      const face = async (page) => {
+        await page.waitForFunction(() => document.querySelector("main .photo")?.travel);
+        return page.evaluate(() => {
+          const { image, space } = document.querySelector("main .photo");
+          const { x, y, width, height } = fitPhoto(image, appearance, space.width, space.height);
+          const half = height / 6;
+          const [middleX, middleY] = [x + 0.62 * width, y + 0.45 * height];
+          const inside =
+            middleX - half >= space.width * 0.4 &&
+            middleX + half <= space.width &&
+            middleY - half >= 0 &&
+            middleY + half <= space.height;
+          return { inside, size: (2 * half) / space.height };
+        });
+      };
+      const seen = async (page) => {
+        const { inside, size } = await face(page);
+        assert.ok(inside && size > 0.25 && size < 0.95, JSON.stringify({ inside, size }));
+      };
+      const frame = async (page, place) => {
+        await page.evaluate(() => atmosphereDialog("horizon"));
+        await page.waitForFunction(() => dialog.querySelector(".stage .photo")?.travel);
+        await page.evaluate((place) => setPlace(place), place);
+        await page.locator("[data-apply]").click();
+      };
+      await computer.evaluate(() => {
+        const canvas = newCanvas(1200, 800);
+        canvas.getContext("2d").fillRect(0, 0, 1200, 800);
+        const image = canvas.toDataURL("image/webp");
+        saveAppearance(withPicture(appearance, { image, hues: [1, 2, 3, 4], aspect: 1.5 }));
+      });
+      await toPhone();
+      for (const page of [computer, phone]) {
+        await openToday(page);
+      }
+      // Never framed, it is placed as if it had been chosen on each one.
+      await toComputer();
+      assert.equal(await computer.evaluate(() => appearance.zoom), 100);
+      assert.equal(await phone.evaluate(() => appearance.view), null);
+
+      // A new picture framed on the phone keeps its subject in the wide header.
+      await phone.evaluate(() => {
+        const canvas = newCanvas(1000, 1000);
+        canvas.getContext("2d").fillRect(0, 0, 1000, 1000);
+        const image = canvas.toDataURL("image/webp");
+        saveAppearance(withPicture(appearance, { image, hues: [1, 2, 3, 4], aspect: 1 }));
+      });
+      await frame(phone, { zoom: 100, x: 62, y: 55 });
+      await seen(phone);
+      await toComputer();
+      await seen(computer);
+      assert.deepEqual(await computer.evaluate(() => appearance.framing), {});
+      const edge = await computer.evaluate(() => {
+        const { image, space } = document.querySelector("main .photo");
+        const { x, width } = fitPhoto(image, appearance, space.width, space.height);
+        return x + width - space.width;
+      });
+      assert.ok(edge > -1, `${edge}`);
+      // The editor opens with what is on the screen, and another device may send anything.
+      const place = await computer.evaluate(() => [appearance.zoom, appearance.x].map(Math.round));
+      await computer.evaluate(() => atmosphereDialog("horizon"));
+      await computer.waitForFunction(() => dialog.querySelector(".stage .photo")?.travel);
+      const opened = () => [draft.zoom, draft.x].map(Math.round);
+      assert.deepEqual(await computer.evaluate(opened), place);
+      await computer.evaluate(() => dialog.close());
+      await computer.waitForFunction(() => !draft);
+      const refused = await computer.evaluate(() => {
+        try {
+          const view = { zoom: 100, x: 50, height: -1, filled: true };
+          checkedAppearance({ ...appearance, view }, concept, defaults);
+          return false;
+        } catch (error) {
+          return error.message;
+        }
+      });
+      assert.equal(refused, "Invalid view");
+
+      // From the first framing here on, each one has its own.
+      await frame(computer, { zoom: 90, x: 40, y: 50 });
+      await toPhone();
+      assert.equal(await phone.evaluate(() => appearance.zoom), 100);
+      await frame(phone, { zoom: 200, x: 50, y: 50 });
+      await toComputer();
+      assert.equal(await computer.evaluate(() => appearance.zoom), 90);
+    }));
+
+  it("leaves the look out on a device that wants its own", () =>
+    withDevices(async ({ computer, phone, computerStore, phoneStore, toPhone, toComputer }) => {
+      const row = (page) =>
+        page.locator(".setting", { has: page.locator("[data-action=sync-look]") });
+      await row(phone).getByRole("switch").click();
+      await phone.getByText("Este aparelho tem o próprio visual.").waitFor();
+      await change(computer, { ...picture("AAAA"), theme: "ink" });
+      await phone.clock.setFixedTime(new Date(`${day}T12:01:00-03:00`));
+      await change(phone, { accent: "blue" });
+      await toPhone();
+      await toComputer();
+      assert.equal(phoneStore.look, null);
+      assert.deepEqual([(await look(phone)).image, (await look(phone)).theme], ["", "paper"]);
+      assert.equal((await look(computer)).accent, "auto");
+      // The records are still joined.
+      phoneStore.arriving = rename("market", "Feira");
+      await turn(phone);
+      assert.equal((await shown(phone, "market")).name, "Feira");
+      await reload(phone);
+      assert.equal(await row(phone).getByRole("switch").getAttribute("aria-checked"), "false");
+
+      // Back together, the last change wins on both.
+      await row(phone).getByRole("switch").click();
+      await toPhone();
+      assert.equal((await look(phone)).image, picture("AAAA").image);
+      await toComputer();
+      assert.equal((await look(computer)).accent, "blue");
+      assert.ok(computerStore.look);
+
+      await phone.locator("[data-action=sync]").click();
+      assert.equal(await row(phone).count(), 0);
     }));
 
   it("ends with the same look after changes made apart", () =>

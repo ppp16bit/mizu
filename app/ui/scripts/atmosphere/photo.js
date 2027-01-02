@@ -335,6 +335,39 @@ class AtmospherePhoto extends HTMLElement {
     this.requestPaint();
   }
 
+  // How the picture stands in the header, for a device whose header has another shape. One that was
+  // never framed has nothing to tell.
+  view() {
+    const { zoom, x, y } = this.settings;
+    if (zoom === defaults.zoom && x === defaults.x && [defaults.y, tallY].includes(y)) {
+      return null;
+    }
+    const { width, height } = this.space;
+    const rect = fitPhoto(this.image, this.settings, width, height);
+    return { zoom, x, height: rect.height / height, filled: rect.x + rect.width >= width };
+  }
+
+  // A picture framed on a phone would be almost twice as large in the wide header of a computer. Until
+  // it is framed here, it takes no more of the height than it does there, and still reaches the side.
+  followView() {
+    const { view, framing } = this.settings;
+    if (!view || framing[concept]) {
+      return;
+    }
+    const { width, height } = this.space;
+    const full = fitPhoto(this.image, { zoom: 100, x: 50, y: 50 }, width, height);
+    const [least] = ranges.zoom;
+    const zoom = Math.max(least, Math.min(view.zoom, (view.height * height * 100) / full.height));
+    const gap = width - (full.width * zoom) / 100;
+    const x = view.filled && gap > 0 ? Math.max(view.x, 50 + (gap / 2 / width) * 100) : view.x;
+    if (this.preview) {
+      setPlace({ zoom, x });
+      draft.framing = { ...framing, [concept]: placeOf(draft) };
+    } else {
+      Object.assign(this.settings, { zoom, x });
+    }
+  }
+
   requestPaint() {
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.paint());
@@ -349,6 +382,8 @@ class AtmospherePhoto extends HTMLElement {
     if (!width || !height) {
       return;
     }
+    this.space = frame;
+    this.followView();
     for (const side of ["left", "top", "width", "height"]) {
       this.style[side] = frame[side] + "px";
     }

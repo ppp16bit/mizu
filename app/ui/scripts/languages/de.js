@@ -588,4 +588,9 @@ translations.de = {
   Abrir: "Öffnen",
   "Todos os dias": "Jeden Tag",
   "Mais {count} em outros dias": "{count} weitere an anderen Tagen",
+  "Sincronizar aparência": "Aussehen synchronisieren",
+  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
+    "Thema, Schrift, Symbole und Bild folgen der letzten Änderung. Jedes Gerät behält seinen Bildausschnitt.",
+  "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
+    "Dieses Gerät hat sein eigenes Aussehen. Gewohnheiten und Aufgaben bleiben synchron.",
 };

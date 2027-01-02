@@ -577,4 +577,9 @@ translations.en = {
   Abrir: "Open",
   "Todos os dias": "Every day",
   "Mais {count} em outros dias": "{count} more on other days",
+  "Sincronizar aparência": "Sync appearance",
+  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
+    "Theme, font, icons and picture follow the last change. Each device keeps its own framing.",
+  "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
+    "This device has its own look. Habits and tasks stay in sync.",
 };

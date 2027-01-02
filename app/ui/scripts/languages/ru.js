@@ -580,4 +580,9 @@ translations.ru = {
   Abrir: "Открыть",
   "Todos os dias": "Каждый день",
   "Mais {count} em outros dias": "Ещё {count} в другие дни",
+  "Sincronizar aparência": "Синхронизировать внешний вид",
+  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
+    "Тема, шрифт, значки и изображение следуют последнему изменению. Кадрирование на каждом устройстве своё.",
+  "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
+    "У этого устройства свой вид. Привычки и задачи по-прежнему синхронизируются.",
 };

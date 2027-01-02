@@ -576,4 +576,9 @@ translations.ja = {
   Abrir: "開く",
   "Todos os dias": "毎日",
   "Mais {count} em outros dias": "ほかの曜日にあと{count}件",
+  "Sincronizar aparência": "外観を同期",
+  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
+    "テーマ、フォント、アイコン、画像は最後の変更に合わせます。画像の位置は端末ごとです。",
+  "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
+    "この端末は独自の見た目を使います。習慣とタスクは同期されます。",
 };

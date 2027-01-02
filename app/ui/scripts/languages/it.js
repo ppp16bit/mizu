@@ -582,4 +582,9 @@ translations.it = {
   Abrir: "Apri",
   "Todos os dias": "Ogni giorno",
   "Mais {count} em outros dias": "Altri {count} in altri giorni",
+  "Sincronizar aparência": "Sincronizza aspetto",
+  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
+    "Tema, carattere, icone e immagine seguono l'ultima modifica. Ogni dispositivo ha la sua inquadratura.",
+  "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
+    "Questo dispositivo ha il suo aspetto. Abitudini e attività restano sincronizzate.",
 };

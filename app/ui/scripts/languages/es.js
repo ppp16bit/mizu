@@ -581,4 +581,9 @@ translations.es = {
   Abrir: "Abrir",
   "Todos os dias": "Todos los días",
   "Mais {count} em outros dias": "{count} más en otros días",
+  "Sincronizar aparência": "Sincronizar apariencia",
+  "Tema, fonte, ícones e imagem seguem a última mudança. O enquadramento é de cada aparelho.":
+    "El tema, la fuente, los iconos y la imagen siguen el último cambio. Cada dispositivo tiene su encuadre.",
+  "Este aparelho tem o próprio visual. Hábitos e tarefas continuam juntos.":
+    "Este dispositivo tiene su propio aspecto. Los hábitos y las tareas siguen sincronizados.",
 };
