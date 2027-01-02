@@ -198,7 +198,7 @@ const drawShape = (choices) => {
   context.fillRect(60, 60, 80, 80);
   context.fillRect(260, 60, 80, 80);
   const settings = { ...defaults, theme: "ink", focusX: 25, extent: 20, ...choices };
-  const drawn = drawSubject(picture, settings, 6, 1, true);
+  const drawn = drawSubject(picture, settings, markSize(settings, 1, 900), 1, true);
   const { data } = drawn.getContext("2d").getImageData(0, 0, 400, 200);
   // How many bright marks there are around a point.
   const marks = (left) => {
@@ -216,14 +216,33 @@ const drawShape = (choices) => {
 async function checkDrawing(page) {
   await page.evaluate(() => document.fonts.load('500 16px "Noto Serif"'));
   await page.evaluate(`window.drawShape = ${drawShape}`);
-  for (const effect of ["dots", "words"]) {
-    const { near, ground, far, url } = await page.evaluate((e) => drawShape({ effect: e }), effect);
-    // Only the shape in focus is drawn, and the ground stays free of marks.
-    assert.ok(near > 700, `${effect}: ${near}`);
-    assert.ok(ground < near / 20 && far < near / 20, `${effect}: ${ground} and ${far}`);
-    const wide = await page.evaluate((e) => drawShape({ effect: e, extent: 100 }), effect);
-    assert.ok(wide.far > near / 3, `${effect}: ${wide.far}`);
-    assert.equal(await page.evaluate((e) => drawShape({ effect: e }).url, effect), url);
+  const draw = (settings) => page.evaluate((settings) => drawShape(settings), settings);
+  const words = await draw({ effect: "words" });
+  // Only the shape in focus is written, and the ground stays free of marks.
+  assert.ok(words.near > 700, `${words.near}`);
+  assert.ok(words.ground < words.near / 20 && words.far < words.near / 20);
+  assert.ok((await draw({ effect: "words", extent: 100 })).far > words.near / 3);
+  assert.equal((await draw({ effect: "words" })).url, words.url);
+  // A phone has smaller marks, at any density, and the slider still changes them.
+  const sizes = await page.evaluate(() =>
+    ["halftone", "dots", "words"].map((effect) => [
+      markSize({ effect, grain: 16 }, 1, 1200),
+      markSize({ effect, grain: 16 }, 1, 384),
+      markSize({ effect, grain: 16 }, 2, 768) / 2,
+      markSize({ effect, grain: 4 }, 2, 768) / 2,
+    ]),
+  );
+  for (const [computer, phone, dense, least] of sizes) {
+    assert.ok(
+      phone < computer * 0.65 && Math.abs(phone - dense) <= 0.5 && least < dense,
+      `${sizes}`,
+    );
+  }
+  // The dots cover the whole picture at any size, and the dark ground has the smallest.
+  for (const grain of [4, 16]) {
+    const dots = await draw({ effect: "dots", grain });
+    assert.ok(dots.near > 2000 && dots.far > 2000, `${grain}: ${dots.near} and ${dots.far}`);
+    assert.ok(dots.ground < dots.near / 10, `${grain}: ${dots.ground}`);
   }
 }
 

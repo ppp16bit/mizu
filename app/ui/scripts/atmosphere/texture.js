@@ -59,8 +59,14 @@ function ditherPicture(source, cell) {
   return result;
 }
 
+// The last characters measured, which every frame of a video asks for again.
+let measured = { cell: 0 };
+
 // Draw the characters once and measure how much ink each has in every zone.
 function measureGlyphs(cell, height) {
+  if (measured.cell === cell) {
+    return measured;
+  }
   const atlas = newCanvas(cell * glyphs.length, height);
   const context = atlas.getContext("2d", { willReadFrequently: true });
   context.font = `700 ${cell * 1.66}px "Source Code Pro", monospace`;
@@ -89,7 +95,12 @@ function measureGlyphs(cell, height) {
       shapes[at] /= most;
     }
   }
-  return { ink: data, inkWidth: atlas.width, shapes };
+  const glyphsOfCell = { cell, ink: data, inkWidth: atlas.width, shapes };
+  // Until the font is open these are the characters of another one.
+  if (document.fonts.check('700 16px "Source Code Pro"')) {
+    measured = glyphsOfCell;
+  }
+  return glyphsOfCell;
 }
 
 function closestGlyph(shapes, wanted) {
@@ -108,17 +119,27 @@ function closestGlyph(shapes, wanted) {
   return best;
 }
 
-// Stretch the tones so a dim or washed-out picture still uses every character.
-function stretchedTones(pixels) {
+function tonesOf(pixels) {
   const tones = new Float32Array(pixels.data.length / 4);
   for (let index = 0; index < tones.length; index++) {
     tones[index] = brightness(pixels, index);
   }
+  return tones;
+}
+
+// The darkest tone and how far the lightest is from it, without the extremes.
+function toneRange(pixels, tones = tonesOf(pixels)) {
   // A regular sample is enough to find the extremes of a large picture.
   const every = Math.ceil(tones.length / 20000);
   const ordered = tones.filter((_, index) => index % every === 0).sort();
   const low = ordered[Math.floor(ordered.length * 0.03)];
-  const range = Math.max(ordered[Math.floor(ordered.length * 0.97)] - low, 0.15);
+  return [low, Math.max(ordered[Math.floor(ordered.length * 0.97)] - low, 0.15)];
+}
+
+// Stretch the tones so a dim or washed-out picture still uses every character.
+function stretchedTones(pixels) {
+  const tones = tonesOf(pixels);
+  const [low, range] = toneRange(pixels, tones);
   return tones.map((tone) => Math.min(1, Math.max(0, (tone - low) / range)));
 }
 
@@ -185,22 +206,44 @@ function asciiPicture(source, cell, dark) {
   return result;
 }
 
+// Thousands of arcs are slow in WebKit too, so the dots are written as pixels. Where two of them
+// touch, the stronger one counts.
+function stampDots(width, height, place) {
+  const canvas = newCanvas(width, height);
+  const context = canvas.getContext("2d");
+  const marks = context.createImageData(canvas.width, canvas.height);
+  place((x, y, radius) => {
+    const [top, bottom] = [Math.max(0, Math.floor(y - radius)), Math.min(height, y + radius + 1)];
+    const [left, right] = [Math.max(0, Math.floor(x - radius)), Math.min(width, x + radius + 1)];
+    for (let row = top; row < bottom; row++) {
+      const down = (row + 0.5 - y) ** 2;
+      for (let column = left; column < right; column++) {
+        const inside = radius + 0.5 - Math.sqrt((column + 0.5 - x) ** 2 + down);
+        const at = (row * marks.width + column) * 4 + 3;
+        if (inside * 255 > marks.data[at]) {
+          marks.data[at] = inside * 255;
+        }
+      }
+    }
+  });
+  context.putImageData(marks, 0, 0);
+  return canvas;
+}
+
 function halftoneMarks(mask, source, cell, dark) {
   const columns = Math.ceil(source.width / cell) + 1;
   const rows = Math.ceil(source.height / (cell / 2)) + 1;
   const { pixels } = sampleCells(source, columns, rows);
-  mask.beginPath();
-  for (let index = 0; index < columns * rows; index++) {
-    const light = brightness(pixels, index);
-    const radius = cell * 0.52 * Math.sqrt(dark ? light : 1 - light);
-    const row = Math.floor(index / columns);
-    // Alternate rows shift by half a cell, like a screen turned 45 degrees.
-    const x = ((index % columns) + (row % 2 ? 0.5 : 0)) * cell;
-    const y = (row * cell) / 2;
-    mask.moveTo(x + radius, y);
-    mask.arc(x, y, radius, 0, Math.PI * 2);
-  }
-  mask.fill();
+  const dots = stampDots(source.width, source.height, (stamp) => {
+    for (let index = 0; index < columns * rows; index++) {
+      const light = brightness(pixels, index);
+      const radius = cell * 0.52 * Math.sqrt(dark ? light : 1 - light);
+      const row = Math.floor(index / columns);
+      // Alternate rows shift by half a cell, like a screen turned 45 degrees.
+      stamp(((index % columns) + (row % 2 ? 0.5 : 0)) * cell, (row * cell) / 2, radius);
+    }
+  });
+  mask.drawImage(dots, 0, 0);
 }
 
 function scanlineMarks(mask, source, cell) {
@@ -234,6 +277,16 @@ function markPicture(source, draw, cell, dark) {
   return result;
 }
 
+// The side of a mark. The same one covers far more of the picture on a phone, as if the effect were
+// enlarged, so it shrinks with the width. Large dots would lose the picture, so theirs grow by half.
+function markSize({ effect, grain }, scale, width) {
+  const narrow = clamp((900 - width / scale) / 500);
+  const fitting = grain - (grain - 3) * 0.6 * narrow;
+  const size = Math.max(3, Math.round((effect === "dots" ? 2 + fitting / 2 : fitting) * scale));
+  // Characters read well below the size of the other marks, and more of them show more detail.
+  return effect === "ascii" ? Math.max(4, Math.round(size * 0.8)) : size;
+}
+
 // Texture one region of the composition in place. An active clip still applies.
 function texturePicture(context, settings, scale) {
   if (settings.effect === "none" || !settings.strength) {
@@ -244,7 +297,7 @@ function texturePicture(context, settings, scale) {
   source.getContext("2d").drawImage(context.canvas, 0, 0);
   const dark = shownTheme(settings) === "ink";
   // Small previews keep cells large enough to recognize the effect.
-  const cell = Math.max(3, Math.round(settings.grain * scale));
+  const cell = markSize(settings, scale, width);
   const marks = { halftone: halftoneMarks, scanlines: scanlineMarks };
   let textured;
   if (Object.hasOwn(subjectMarks, settings.effect)) {
@@ -252,8 +305,7 @@ function texturePicture(context, settings, scale) {
   } else if (settings.effect === "dither") {
     textured = ditherPicture(source, Math.max(1, Math.round(cell / 3)));
   } else if (settings.effect === "ascii") {
-    // Characters read well below the size of the other marks, and more of them show more detail.
-    textured = asciiPicture(source, Math.max(4, Math.round(cell * 0.8)), dark);
+    textured = asciiPicture(source, cell, dark);
   } else {
     textured = markPicture(source, marks[settings.effect], cell, dark);
   }

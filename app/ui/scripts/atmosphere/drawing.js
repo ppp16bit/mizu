@@ -39,23 +39,28 @@ function subjectCells(source, ground, columns, rows, settings, dark) {
   });
 }
 
-// Small marks become diamonds that touch, like the dots of a printed picture.
+// Dots over the whole picture, larger where it has more light over Ink or more shadow over Paper.
+// What stands out from its surroundings counts a little more, so the outlines stay clear.
 function drawDots(output, source, ground, settings, cell, dark) {
   const columns = Math.ceil(source.width / cell);
   const rows = Math.ceil(source.height / cell);
-  const amounts = subjectCells(source, ground, columns, rows, settings, dark);
-  output.beginPath();
-  amounts.forEach((amount, index) => {
-    if (amount < 0.06) {
-      return;
-    }
-    const radius = cell * (0.16 + 0.4 * Math.sqrt(amount));
-    const x = ((index % columns) + 0.5) * cell;
-    const y = (Math.floor(index / columns) + 0.5) * cell;
-    output.moveTo(x + radius, y);
-    output.arc(x, y, radius, 0, Math.PI * 2);
+  const { pixels } = sampleCells(source, columns, rows);
+  const around = sampleCells(ground, columns, rows).pixels;
+  const dots = stampDots(source.width, source.height, (stamp) => {
+    stretchedTones(pixels).forEach((tone, index) => {
+      const raised = tone + brightness(pixels, index) - brightness(around, index);
+      const amount = clamp(dark ? raised : 1 - raised);
+      if (amount >= 0.03) {
+        const radius = cell * 0.56 * Math.sqrt(amount);
+        stamp(((index % columns) + 0.5) * cell, (Math.floor(index / columns) + 0.5) * cell, radius);
+      }
+    });
   });
-  output.fill();
+  const ink = dots.getContext("2d");
+  ink.globalCompositeOperation = "source-in";
+  ink.fillStyle = output.fillStyle;
+  ink.fillRect(0, 0, dots.width, dots.height);
+  output.drawImage(dots, 0, 0);
 }
 
 // The words of the picture are the habits of the user. They never leave the device with the look.
@@ -109,8 +114,9 @@ function drawWords(output, source, ground, settings, cell, dark) {
   }
 }
 
-// A still noise, like the one of a film.
-function addFilmGrain(context, scale) {
+let filmGrain;
+
+function filmGrainTile() {
   const tile = newCanvas(128, 128);
   const drawing = tile.getContext("2d");
   const noise = drawing.createImageData(128, 128);
@@ -121,9 +127,15 @@ function addFilmGrain(context, scale) {
     noise.data[index * 4 + 3] = Math.abs(value - 0.5) * 60;
   }
   drawing.putImageData(noise, 0, 0);
+  return tile;
+}
+
+// A still noise, like the one of a film.
+function addFilmGrain(context, scale) {
+  filmGrain ??= filmGrainTile();
   context.save();
   context.scale(Math.max(1, scale * 0.7), Math.max(1, scale * 0.7));
-  context.fillStyle = context.createPattern(tile, "repeat");
+  context.fillStyle = context.createPattern(filmGrain, "repeat");
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
   context.restore();
 }
