@@ -18,7 +18,7 @@ use crate::{
 };
 
 /// Each file takes the database from the previous version to its own.
-const MIGRATIONS: [&str; 8] = [
+const MIGRATIONS: [&str; 10] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -27,6 +27,8 @@ const MIGRATIONS: [&str; 8] = [
     include_str!("schema/6.sql"),
     include_str!("schema/7.sql"),
     include_str!("schema/8.sql"),
+    include_str!("schema/9.sql"),
+    include_str!("schema/10.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -617,6 +619,38 @@ impl Store {
 
     pub fn delete_look(&self, id: &str) -> rusqlite::Result<()> {
         self.db.execute("DELETE FROM looks WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    /// Keeps one piece of the file of an animated picture, as a data address.
+    pub fn save_animation(&self, id: &str, piece: i64, data: &str) -> rusqlite::Result<()> {
+        self.db.execute(
+            "INSERT INTO animation_pieces (id, piece, data) VALUES (?1, ?2, ?3)",
+            params![id, piece, data],
+        )?;
+        Ok(())
+    }
+
+    /// One piece of the file, or nothing after the last one.
+    pub fn animation(&self, id: &str, piece: i64) -> rusqlite::Result<Option<String>> {
+        self.db
+            .query_row(
+                "SELECT data FROM animation_pieces WHERE id = ?1 AND piece = ?2",
+                params![id, piece],
+                |row| row.get(0),
+            )
+            .optional()
+    }
+
+    /// Deletes the animated pictures that neither the appearance in use nor a saved look shows.
+    pub fn keep_animations(&self, used: &[String]) -> rusqlite::Result<()> {
+        self.db.execute(
+            "DELETE FROM animation_pieces
+             WHERE id NOT IN (SELECT value FROM json_each(?1))
+               AND NOT EXISTS (SELECT 1 FROM looks
+                               WHERE json_extract(settings, '$.animation') = animation_pieces.id)",
+            [serde_json::json!(used)],
+        )?;
         Ok(())
     }
 
@@ -1229,6 +1263,56 @@ mod tests {
         let records = store.load().unwrap();
         assert_eq!(records.tasks, [occurrence("a")]);
         assert_eq!(records.series, [ended]);
+    }
+
+    #[test]
+    fn animations_stay_while_something_shows_them() {
+        let store = Store::in_memory();
+        let data = "data:video/mp4;base64,AAAA";
+        for id in ["used", "saved", "left"] {
+            store.save_animation(id, 0, data).unwrap();
+            store.save_animation(id, 1, data).unwrap();
+        }
+        assert!(store.save_animation("used", 1, data).is_err());
+        assert!(store.save_animation("used", 2, "AAAA").is_err());
+        assert_eq!(store.animation("used", 2).unwrap(), None);
+        let look = |id: &str, settings: &str| Look {
+            id: id.into(),
+            name: "Noite".into(),
+            saved: 1,
+            thumbnail: "data:image/webp;base64,AA==".into(),
+            settings: Some(settings.into()),
+        };
+        store
+            .save_look(&look("a", r#"{"animation":"saved"}"#))
+            .unwrap();
+        store.save_look(&look("b", r#"{"theme":"ink"}"#)).unwrap();
+
+        store.keep_animations(&["used".into()]).unwrap();
+        for id in ["used", "saved"] {
+            assert_eq!(store.animation(id, 1).unwrap().as_deref(), Some(data));
+        }
+        assert_eq!(store.animation("left", 0).unwrap(), None);
+
+        store.delete_look("a").unwrap();
+        store.keep_animations(&[]).unwrap();
+        for id in ["used", "saved"] {
+            assert_eq!(store.animation(id, 0).unwrap(), None);
+        }
+    }
+
+    #[test]
+    fn animations_stored_whole_are_still_found() {
+        let db = Connection::open_in_memory().unwrap();
+        for migration in &MIGRATIONS[..9] {
+            db.execute_batch(migration).unwrap();
+        }
+        let data = "data:image/gif;base64,R0lGODlh";
+        db.execute("INSERT INTO animations VALUES ('old', ?1)", [data])
+            .unwrap();
+        let store = Store::prepare(db).unwrap();
+        assert_eq!(store.animation("old", 0).unwrap().as_deref(), Some(data));
+        assert_eq!(store.animation("old", 1).unwrap(), None);
     }
 
     #[test]

@@ -600,4 +600,19 @@ translations.fr = {
   "Nenhuma anotação com essas palavras.": "Aucune note avec ces mots.",
   "As {count} mais recentes. Escreva mais palavras para achar as outras.":
     "Les {count} plus récentes. Saisissez d’autres mots pour trouver les autres.",
+  Movimento: "Mouvement",
+  Deslize: "Glissement",
+  Ondas: "Ondes",
+  Brilho: "Reflet",
+  Loop: "Boucle",
+  "Em loop, a imagem não tem o desfoque do Foco.":
+    "En boucle, l’image n’a pas le flou de Mise au point.",
+  "Este arquivo passa de 20 MB. A imagem ficou parada.":
+    "Ce fichier dépasse 20 Mo. L’image reste immobile.",
+  "Não foi possível guardar a animação. A imagem ficou parada.":
+    "Impossible d’enregistrer l’animation. L’image reste immobile.",
+  "Não foi possível abrir a animação. A imagem ficou parada.":
+    "Impossible d’ouvrir l’animation. L’image reste immobile.",
+  "Não foi possível abrir o vídeo. Tente um arquivo MP4 ou WebM.":
+    "Impossible d’ouvrir la vidéo. Essayez un fichier MP4 ou WebM.",
 };

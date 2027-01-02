@@ -575,4 +575,15 @@ translations.zh = {
   "Nenhuma anotação com essas palavras.": "没有包含这些词的笔记。",
   "As {count} mais recentes. Escreva mais palavras para achar as outras.":
     "显示最近 {count} 条。输入更多词可找到其他笔记。",
+  Movimento: "动态",
+  Deslize: "漂移",
+  Ondas: "波纹",
+  Brilho: "光泽",
+  Loop: "循环",
+  "Em loop, a imagem não tem o desfoque do Foco.": "循环播放时，图片没有焦点的模糊。",
+  "Este arquivo passa de 20 MB. A imagem ficou parada.": "此文件超过 20 MB。图片保持静止。",
+  "Não foi possível guardar a animação. A imagem ficou parada.": "无法保存动画。图片保持静止。",
+  "Não foi possível abrir a animação. A imagem ficou parada.": "无法打开动画。图片保持静止。",
+  "Não foi possível abrir o vídeo. Tente um arquivo MP4 ou WebM.":
+    "无法打开视频。请尝试 MP4 或 WebM 文件。",
 };

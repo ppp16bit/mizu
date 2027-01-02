@@ -25,11 +25,14 @@ function dateLook(parts) {
   storeMoments({ ...moments, ...Object.fromEntries(parts.map((part) => [part, moment])) });
 }
 
-// Glass weighs differently on each device, and the framing depends on the shape of its screen.
+// Glass weighs differently on each device, and the framing depends on the shape of its screen. The
+// file of an animated picture stays where it was chosen, and the others show its still.
+const localKeys = ["glass", "animation"];
+
 function dateChanges(before, after, owner) {
   const changed = Object.keys(defaults).filter(
     (key) =>
-      ![...placeKeys, "framing", "glass"].includes(key) &&
+      ![...placeKeys, ...localKeys, "framing"].includes(key) &&
       JSON.stringify(before[key]) !== JSON.stringify(after[key]),
   );
   const shared = changed.filter((key) => sharedSettings.includes(key));
@@ -51,7 +54,8 @@ function lookKey(part) {
 function sharedLook() {
   const parts = Object.entries(lookMoments()).map(([part, moment]) => {
     const stored = localStorage.getItem(lookKey(part));
-    const value = part === "owner" ? stored : { ...JSON.parse(stored), glass: undefined };
+    const value =
+      part === "owner" ? stored : { ...JSON.parse(stored), glass: undefined, animation: undefined };
     return [part, { moment, value }];
   });
   return parts.length
@@ -71,7 +75,7 @@ function receivedPart(part, value) {
   const known = Object.entries(value).filter(
     ([key]) =>
       Object.hasOwn(defaults, key) &&
-      key !== "glass" &&
+      !localKeys.includes(key) &&
       sharedSettings.includes(key) === (part === "app"),
   );
   const received = Object.fromEntries(known);
@@ -83,7 +87,11 @@ function receivedPart(part, value) {
   }
   // The same picture stays where it was placed on this screen.
   if (here && here.image === received.image) {
-    Object.assign(received, placeOf(here), { framing: here.framing, view: here.view });
+    Object.assign(received, placeOf(here), {
+      framing: here.framing,
+      view: here.view,
+      animation: here.animation,
+    });
   } else {
     received.framing = {};
   }

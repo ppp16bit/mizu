@@ -38,6 +38,9 @@ const defaults = {
   effect: "none",
   grain: 6,
   strength: 100,
+  movement: "none",
+  // The file of a GIF or a video. See animation.js.
+  animation: "",
   accent: "auto",
   particles: "snow",
   titleStyle: "plain",
@@ -242,6 +245,10 @@ function checkedAppearance(stored, shown, initial) {
     saved.mode = "horizon";
     saved.zoom = Math.max(saved.zoom, 100);
   }
+  // The frames of a GIF once had their own name.
+  if (saved.movement === "gif") {
+    saved.movement = "loop";
+  }
   const choices = {
     theme: ["system", "paper", "ink"],
     typography: Object.keys(typefaces),
@@ -251,6 +258,7 @@ function checkedAppearance(stored, shown, initial) {
     mode: Object.keys(photoModes),
     distribution: ["flow", "islands", "orbit"],
     effect: Object.keys(photoEffects),
+    movement: Object.keys(photoMovements),
     particles: Object.keys(particleKinds),
     titleStyle: Object.keys(titleStyles),
     accent: ["auto", ...Object.keys(accents)],
@@ -288,6 +296,7 @@ function checkedAppearance(stored, shown, initial) {
       ["auto", ...Object.keys(accents)].includes(saved.iconColor) ||
       /^#[0-9a-f]{6}$/i.test(saved.iconColor)
     ) ||
+    !/^([0-9a-f]{32})?$/.test(saved.animation) ||
     !Array.isArray(saved.hues) ||
     ![0, 4].includes(saved.hues.length) ||
     !saved.hues.every((value) => Number.isInteger(value) && value >= 0 && value < 360) ||
@@ -619,16 +628,18 @@ async function readPhoto(file) {
     throw new Error("Unsupported image type");
   }
   const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
   try {
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return pictureFrom(bitmap, bitmap.width, bitmap.height);
   } finally {
     bitmap.close();
   }
+}
+
+// What the settings keep of a picture or of one frame of a video.
+function pictureFrom(source, width, height) {
+  const scale = Math.min(1, 2400 / Math.max(width, height));
+  const canvas = newCanvas(width * scale, height * scale);
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
   const sample = document.createElement("canvas");
   sample.width = 48;
   sample.height = 48;

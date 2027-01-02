@@ -601,4 +601,19 @@ translations.de = {
   "Nenhuma anotação com essas palavras.": "Keine Notizen mit diesen Wörtern.",
   "As {count} mais recentes. Escreva mais palavras para achar as outras.":
     "Die {count} neuesten. Gib weitere Wörter ein, um die anderen zu finden.",
+  Movimento: "Bewegung",
+  Deslize: "Gleiten",
+  Ondas: "Wellen",
+  Brilho: "Glanz",
+  Loop: "Schleife",
+  "Em loop, a imagem não tem o desfoque do Foco.":
+    "In der Schleife hat das Bild keine Unschärfe aus Fokus.",
+  "Este arquivo passa de 20 MB. A imagem ficou parada.":
+    "Diese Datei ist größer als 20 MB. Das Bild bleibt stehen.",
+  "Não foi possível guardar a animação. A imagem ficou parada.":
+    "Die Animation konnte nicht gespeichert werden. Das Bild bleibt stehen.",
+  "Não foi possível abrir a animação. A imagem ficou parada.":
+    "Die Animation konnte nicht geöffnet werden. Das Bild bleibt stehen.",
+  "Não foi possível abrir o vídeo. Tente um arquivo MP4 ou WebM.":
+    "Das Video konnte nicht geöffnet werden. Versuche eine MP4- oder WebM-Datei.",
 };

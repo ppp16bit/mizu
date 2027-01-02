@@ -593,4 +593,19 @@ translations.ru = {
   "Nenhuma anotação com essas palavras.": "Нет заметок с этими словами.",
   "As {count} mais recentes. Escreva mais palavras para achar as outras.":
     "Последние: {count}. Введите больше слов, чтобы найти остальные.",
+  Movimento: "Движение",
+  Deslize: "Скольжение",
+  Ondas: "Волны",
+  Brilho: "Блик",
+  Loop: "Цикл",
+  "Em loop, a imagem não tem o desfoque do Foco.":
+    "В цикле у изображения нет размытия из раздела «Фокус».",
+  "Este arquivo passa de 20 MB. A imagem ficou parada.":
+    "Этот файл больше 20 МБ. Изображение не движется.",
+  "Não foi possível guardar a animação. A imagem ficou parada.":
+    "Не удалось сохранить анимацию. Изображение не движется.",
+  "Não foi possível abrir a animação. A imagem ficou parada.":
+    "Не удалось открыть анимацию. Изображение не движется.",
+  "Não foi possível abrir o vídeo. Tente um arquivo MP4 ou WebM.":
+    "Не удалось открыть видео. Попробуйте файл MP4 или WebM.",
 };

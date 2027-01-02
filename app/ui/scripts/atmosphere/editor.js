@@ -4,6 +4,8 @@ let shownPanel = "";
 const pictureTypes =
   "image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/bmp";
 
+const backgroundTypes = `${pictureTypes},video/mp4,video/webm,video/quicktime`;
+
 const backgrounds = {
   horizon: "A imagem se dissolve no topo de Hoje.",
   sumi: "A imagem pintada com uma só tinta.",
@@ -177,7 +179,7 @@ function prismControls() {
 
 function pictureInput(label) {
   return `<label class="file-select">
-    <input type="file" accept="${pictureTypes}">${icon("picture")} ${t(label)}</label>`;
+    <input type="file" accept="${backgroundTypes}">${icon("picture")} ${t(label)}</label>`;
 }
 
 function toolButton(data, label, symbol) {
@@ -230,7 +232,16 @@ function effectControls() {
     <div class="ranges" ${draft.effect === "none" ? "hidden" : ""}>
       ${slider("grain", "Tamanho", " px")}
       ${slider("strength", "Força")}
-    </div>`;
+    </div>
+    ${calm.matches ? "" : `<div class="movements">${movementChoices()}</div>`}`;
+}
+
+// The frames of a GIF or a video take the place of the other movements.
+function movementChoices() {
+  const { none, loop, ...others } = photoMovements;
+  const options = draft.animation ? { none, loop } : { none, ...others };
+  const note = draft.animation ? t("Em loop, a imagem não tem o desfoque do Foco.") : "";
+  return extraChoices("movement", t("Movimento"), options, note);
 }
 
 function noPicture() {
@@ -257,6 +268,9 @@ function extraSample(key, value) {
   if (value === "none") {
     return icon("close", 16);
   }
+  if (key === "movement") {
+    return icon(value, 22);
+  }
   const dots = Array.from({ length: 34 }, (_, index) => {
     const [x, y, large, bright] = [0, 1, 2, 3].map((part) => scatter(index * 4 + part));
     const size = large > 0.7 ? 2 : 1.2;
@@ -269,9 +283,10 @@ function extraSample(key, value) {
 }
 
 function extraChoices(key, title, options, note = "") {
+  const current = key === "movement" ? chosenMovement(draft) : draft[key];
   const buttons = Object.entries(options).map(
     ([value, label]) => `<button type="button" data-choice="${key}" value="${value}"
-      aria-pressed="${value === draft[key]}">
+      aria-pressed="${value === current}">
       <span class="miniature">${extraSample(key, value)}</span>${t(label)}</button>`,
   );
   return `<div role="group" aria-label="${title}"><h3>${title}</h3>
@@ -351,8 +366,9 @@ function resetPhoto(settings, keys) {
 }
 
 // A new picture starts with its own framing and keeps the chosen mode and effect.
-function withPicture(settings, { aspect, ...picture }) {
-  const next = { ...settings, ...picture, source: "image", framing: {}, view: null };
+function withPicture(settings, { aspect, animation = "", ...picture }) {
+  const next = { ...settings, ...picture, animation, source: "image", framing: {}, view: null };
+  next.movement = animation ? "loop" : chosenMovement(next);
   resetPhoto(next, framingKeys);
   // Faces on tall pictures sit above the middle.
   if (aspect <= 0.8) {
@@ -681,6 +697,7 @@ dialog.addEventListener("click", (event) => {
     showPanel();
   } else if (button.hasAttribute("data-restore")) {
     resetPhoto(draft, [...framingKeys, "effect", "grain", "strength"]);
+    draft.movement = draft.animation ? "loop" : defaults.movement;
     refreshControls();
     dialog.querySelector("[data-restore]").focus({ preventScroll: true });
   } else if (button.hasAttribute("data-motion")) {
@@ -689,6 +706,7 @@ dialog.addEventListener("click", (event) => {
     previewDraft();
   } else if (button.hasAttribute("data-remove")) {
     draft.image = "";
+    draft.animation = "";
     draft.hues = [];
     draft.source = "prism";
     refreshControls();
@@ -725,12 +743,13 @@ dialog.addEventListener("change", async (event) => {
   if (!draft || input.type !== "file" || !input.files.length) {
     return;
   }
+  const [file] = input.files;
   const feedback = dialog.querySelector(".feedback");
   feedback.textContent = t("Preparando imagem…");
   waitForPicture(true);
   dialog.querySelector("[data-apply]").disabled = true;
   try {
-    const picture = await readPhoto(input.files[0]);
+    const { picture, problem } = await readBackground(file);
     if (!input.isConnected || !draft) {
       return;
     }
@@ -738,14 +757,13 @@ dialog.addEventListener("change", async (event) => {
     draft = withPicture(draft, picture);
     waitForPicture(false);
     refreshControls();
+    feedback.textContent = problem;
     dialog.querySelector(".file-select input").focus();
   } catch {
     if (input.isConnected && draft) {
       waitForPicture(false);
       input.value = "";
-      feedback.textContent = t(
-        "Não foi possível abrir a imagem. Tente um arquivo JPEG, PNG ou WebP.",
-      );
+      feedback.textContent = unreadableFile(file);
       previewDraft();
     }
   }

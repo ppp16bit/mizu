@@ -33,6 +33,11 @@ function brushMarks(columns, rows) {
   return brush.marks;
 }
 
+function inkColor(settings, dark) {
+  const { hues, saturation } = colors(settings);
+  return channels(`hsl(${hues[0]} ${saturation * 0.5}% ${dark ? 84 : 20}%)`);
+}
+
 // Sumi: repaint the tones as a few washes of a single ink, with the grain of a dry brush.
 function paintWithInk(output, settings, scale) {
   const { width, height } = output.canvas;
@@ -40,8 +45,7 @@ function paintWithInk(output, settings, scale) {
   const { data } = pixels;
   const tones = stretchedTones(pixels);
   const dark = shownTheme(settings) === "ink";
-  const { hues, saturation } = colors(settings);
-  const ink = channels(`hsl(${hues[0]} ${saturation * 0.5}% ${dark ? 84 : 20}%)`);
+  const ink = inkColor(settings, dark);
   const columns = Math.ceil(width / scale) + 1;
   const marks = brushMarks(columns, Math.ceil(height / scale) + 1);
   for (let row = 0, index = 0; row < height; row++) {

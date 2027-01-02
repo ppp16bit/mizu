@@ -589,4 +589,18 @@ translations.ja = {
   "Nenhuma anotação com essas palavras.": "この言葉を含むメモはありません。",
   "As {count} mais recentes. Escreva mais palavras para achar as outras.":
     "新しい順に{count}件です。ほかのメモは言葉を足して探せます。",
+  Movimento: "動き",
+  Deslize: "ゆっくり移動",
+  Ondas: "波",
+  Brilho: "きらめき",
+  Loop: "ループ",
+  "Em loop, a imagem não tem o desfoque do Foco.": "ループ中は、ピントのぼかしがありません。",
+  "Este arquivo passa de 20 MB. A imagem ficou parada.":
+    "このファイルは20 MBを超えています。画像は動きません。",
+  "Não foi possível guardar a animação. A imagem ficou parada.":
+    "アニメーションを保存できませんでした。画像は動きません。",
+  "Não foi possível abrir a animação. A imagem ficou parada.":
+    "アニメーションを開けませんでした。画像は動きません。",
+  "Não foi possível abrir o vídeo. Tente um arquivo MP4 ou WebM.":
+    "動画を開けませんでした。MP4またはWebMのファイルをお試しください。",
 };

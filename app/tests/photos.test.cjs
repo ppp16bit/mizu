@@ -471,6 +471,132 @@ async function checkEffects(page) {
   ]);
 }
 
+// The picture moves while somebody is there, and rests without a cost afterwards.
+async function checkMovement(page) {
+  const choose = async (kind) => {
+    await openAtmosphere(page);
+    await page.locator("[data-panel=effect]").click();
+    await page.locator(`[data-choice=movement][value=${kind}]`).click();
+  };
+  const state = () =>
+    page.evaluate(() => {
+      const { movement, canvas } = document.querySelector("main .photo");
+      const { transform } = getComputedStyle(canvas);
+      return { running: movement.running, time: movement.time, transform };
+    });
+  const runs = (running) =>
+    page.waitForFunction(
+      (running) => document.querySelector("main .photo")?.movement.running === running,
+      running,
+    );
+  const pixels = () =>
+    page.evaluate(() => {
+      const { canvas } = document.querySelector("main .photo");
+      const { width, height } = canvas;
+      const half = Math.floor(height * 0.4);
+      const read = (y) => canvas.getContext("2d").getImageData(0, y, width, half).data.join();
+      return [read(0), read(half + Math.ceil(height * 0.1))];
+    });
+  await page.evaluate(() => {
+    const canvas = newCanvas(900, 600);
+    const context = canvas.getContext("2d");
+    for (let index = 0; index < 90; index += 1) {
+      context.fillStyle = `hsl(${index * 40} 80% 50%)`;
+      context.fillRect(index * 10, 0, 10, 600);
+    }
+    const image = canvas.toDataURL("image/webp");
+    saveAppearance(withPicture(appearance, { image, hues: [1, 2, 3, 4], aspect: 1.5 }));
+  });
+
+  await choose("waves");
+  // Only the preview moves behind an open window.
+  await page.waitForFunction(() => dialog.querySelector(".photo")?.movement.time > 0);
+  await page.locator("[data-apply]").click();
+  await openToday(page);
+  await rendered(page, "main .horizon");
+  assert.equal(await page.evaluate(() => appearance.movement), "waves");
+  await page.mouse.move(40, 500);
+  await runs(true);
+  const first = (await state()).time;
+  const [top, bottom] = await pixels();
+  await page.waitForFunction(
+    (first) => document.querySelector("main .photo").movement.time > first + 0.5,
+    first,
+  );
+  const later = await pixels();
+  assert.equal(later[0], top, "the subject keeps its shape");
+  assert.notEqual(later[1], bottom);
+
+  // Nobody there for a while, and then a movement of the mouse.
+  const rest = () =>
+    page.evaluate(() => (document.querySelector("main .photo").movement.last -= patience));
+  await rest();
+  await runs(false);
+  const { time } = await state();
+  await page.waitForTimeout(150);
+  assert.equal((await state()).time, time);
+  await page.mouse.move(60, 520);
+  await runs(true);
+  await page.evaluate(() => addItem());
+  await runs(false);
+  await page.keyboard.press("Escape");
+  await runs(true);
+
+  await choose("drift");
+  await page.locator("[data-apply]").click();
+  await openToday(page);
+  await page.mouse.move(40, 500);
+  await runs(true);
+  await page.waitForFunction(() => {
+    const { canvas } = document.querySelector("main .photo");
+    return new DOMMatrix(getComputedStyle(canvas).transform).a > 1;
+  });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await rest();
+  await runs(false);
+  const { transform } = await state();
+  await page.waitForTimeout(150);
+  assert.equal((await state()).transform, transform);
+
+  // It can be turned off with the other adjustments, or by the system.
+  await openAtmosphere(page);
+  await page.locator("[data-restore]").click();
+  assert.equal(await page.evaluate(() => draft.movement), "none");
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await reload(page);
+  await openToday(page);
+  await rendered(page, "main .horizon");
+  await page.mouse.move(70, 500);
+  assert.equal((await state()).running, false);
+  assert.equal(await page.evaluate(() => appearance.movement), "drift");
+  await openAtmosphere(page);
+  assert.equal(await page.locator("[data-choice=movement]").count(), 0);
+}
+
+// A band of light crosses only what the picture covers.
+async function checkShine(page) {
+  const light = await page.evaluate(() => {
+    const still = newCanvas(400, 100);
+    const source = still.getContext("2d");
+    source.fillStyle = "#204060";
+    source.fillRect(200, 0, 200, 100);
+    const shown = newCanvas(400, 100);
+    const context = shown.getContext("2d");
+    const at = (time) => {
+      drawShine(context, still, time);
+      const { data } = context.getImageData(0, 0, 400, 100);
+      const pixel = (x) => [...data.slice((50 * 400 + x) * 4, (50 * 400 + x) * 4 + 4)];
+      return { empty: pixel(100)[3], red: pixel(300)[0] };
+    };
+    return Array.from({ length: 46 }, (_, step) => at((step / 50) * shineCycle));
+  });
+  assert.ok(light.every(({ empty }) => empty === 0));
+  const reds = light.map(({ red }) => red);
+  assert.ok(Math.max(...reds) > reds[0] + 20, String(reds));
+  assert.equal(reds.at(-1), reds[0]);
+}
+
 // The texture goes under the fade, so the side behind the title stays empty.
 async function checkTextureFade(page) {
   const alpha = await page.evaluate(() => {
@@ -634,6 +760,11 @@ describe("personal images", { concurrency: 2 }, () => {
         withExamples({ viewport: { width, height: 820 }, reducedMotion: "reduce" }, check));
     }
   }
+  for (const width of [384, 1280]) {
+    it(`moves the picture while in use at ${width}px`, () =>
+      withExamples({ viewport: { width, height: 820 } }, checkMovement));
+  }
+  it("shines only over the picture", () => withExamples({}, checkShine));
   it("frames the picture with the fingers", () =>
     withExamples(
       {

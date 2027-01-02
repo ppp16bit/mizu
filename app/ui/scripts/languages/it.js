@@ -595,4 +595,19 @@ translations.it = {
   "Nenhuma anotação com essas palavras.": "Nessuna nota con queste parole.",
   "As {count} mais recentes. Escreva mais palavras para achar as outras.":
     "Le {count} più recenti. Scrivi altre parole per trovare le altre.",
+  Movimento: "Movimento",
+  Deslize: "Scorrimento",
+  Ondas: "Onde",
+  Brilho: "Riflesso",
+  Loop: "Loop",
+  "Em loop, a imagem não tem o desfoque do Foco.":
+    "In loop, l’immagine non ha la sfocatura di Fuoco.",
+  "Este arquivo passa de 20 MB. A imagem ficou parada.":
+    "Questo file supera i 20 MB. L’immagine resta ferma.",
+  "Não foi possível guardar a animação. A imagem ficou parada.":
+    "Impossibile salvare l’animazione. L’immagine resta ferma.",
+  "Não foi possível abrir a animação. A imagem ficou parada.":
+    "Impossibile aprire l’animazione. L’immagine resta ferma.",
+  "Não foi possível abrir o vídeo. Tente um arquivo MP4 ou WebM.":
+    "Impossibile aprire il video. Prova un file MP4 o WebM.",
 };

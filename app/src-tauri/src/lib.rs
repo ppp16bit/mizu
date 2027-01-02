@@ -166,6 +166,26 @@ fn delete_look(shared: State<Shared>, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn save_animation(
+    shared: State<Shared>,
+    id: String,
+    piece: i64,
+    data: String,
+) -> Result<(), String> {
+    change(&shared, |store| store.save_animation(&id, piece, &data))
+}
+
+#[tauri::command]
+fn animation(shared: State<Shared>, id: String, piece: i64) -> Result<Option<String>, String> {
+    change(&shared, |store| store.animation(&id, piece))
+}
+
+#[tauri::command]
+fn keep_animations(shared: State<Shared>, used: Vec<String>) -> Result<(), String> {
+    change(&shared, |store| store.keep_animations(&used))
+}
+
+#[tauri::command]
 fn delete_picture(shared: State<Shared>, id: String) -> Result<(), String> {
     change(&shared, |store| store.delete_picture(&id))
 }
@@ -433,6 +453,9 @@ pub fn run() {
             save_look,
             rename_look,
             delete_look,
+            save_animation,
+            animation,
+            keep_animations,
             open_link,
             write_copy,
             write_daily_copy,

@@ -594,4 +594,19 @@ translations.es = {
   "Nenhuma anotação com essas palavras.": "Ninguna nota con esas palabras.",
   "As {count} mais recentes. Escreva mais palavras para achar as outras.":
     "Las {count} más recientes. Escribe más palabras para encontrar las demás.",
+  Movimento: "Movimiento",
+  Deslize: "Deslizamiento",
+  Ondas: "Ondas",
+  Brilho: "Brillo",
+  Loop: "Bucle",
+  "Em loop, a imagem não tem o desfoque do Foco.":
+    "En bucle, la imagen no tiene el desenfoque de Enfoque.",
+  "Este arquivo passa de 20 MB. A imagem ficou parada.":
+    "Este archivo supera los 20 MB. La imagen se queda quieta.",
+  "Não foi possível guardar a animação. A imagem ficou parada.":
+    "No se pudo guardar la animación. La imagen se queda quieta.",
+  "Não foi possível abrir a animação. A imagem ficou parada.":
+    "No se pudo abrir la animación. La imagen se queda quieta.",
+  "Não foi possível abrir o vídeo. Tente um arquivo MP4 ou WebM.":
+    "No se pudo abrir el vídeo. Prueba con un archivo MP4 o WebM.",
 };

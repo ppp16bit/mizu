@@ -255,7 +255,7 @@ function accentOptions() {
 function backgroundControls() {
   const label = t(appearance.image ? "Trocar imagem" : "Escolher imagem");
   return `<label class="pill file-select">${label}
-      <input type="file" data-import aria-label="${label}" accept="${pictureTypes}"></label>
+      <input type="file" data-import aria-label="${label}" accept="${backgroundTypes}"></label>
     <button class="pill" data-action="customize">${t("Personalizar")}</button>`;
 }
 
@@ -333,17 +333,17 @@ function pictureFeedback(message) {
 async function importPicture(file) {
   const layout = concept;
   pictureFeedback(t("Preparando imagem…"));
-  let picture;
+  let read;
   try {
-    picture = await readPhoto(file);
+    read = await readBackground(file);
   } catch {
-    pictureFeedback(t("Não foi possível abrir a imagem. Tente um arquivo JPEG, PNG ou WebP."));
+    pictureFeedback(unreadableFile(file));
     return;
   }
   // The picture belongs to the layout where it was chosen.
   if (concept === layout) {
-    saveAppearance(withPicture(appearance, picture));
-    pictureFeedback(t("Imagem aplicada em Hoje. Ajuste em Personalizar."));
+    saveAppearance(withPicture(appearance, read.picture));
+    pictureFeedback(read.problem || t("Imagem aplicada em Hoje. Ajuste em Personalizar."));
   }
 }
 

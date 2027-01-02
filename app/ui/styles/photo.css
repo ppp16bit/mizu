@@ -12,13 +12,52 @@ main .photo {
   overflow-x: visible;
 }
 
-.photo img {
+.photo > img {
   display: none;
 }
 
 .photo canvas {
   display: block;
   height: 100%;
+}
+
+/* The frames of a GIF or a video, over the still that shows until they are open. */
+.animation {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  overflow: hidden;
+  mask-size: 100% 100%;
+}
+
+.animation > :is(canvas, video) {
+  position: absolute;
+  max-width: none;
+}
+
+/* The frames painted with an effect. */
+.animation > canvas:last-child {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.animation > [hidden] {
+  display: none;
+}
+
+.photo:has(> .animation) > canvas,
+.animation {
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+
+.photo:not([data-playing]) > .animation,
+.photo[data-playing] > canvas {
+  visibility: hidden;
+  opacity: 0 !important;
 }
 
 /* The less room the picture leaves to the text, the stronger the halo that keeps it readable. */

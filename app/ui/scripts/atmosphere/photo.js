@@ -167,14 +167,19 @@ function dissolvePicture(context, { x, y, width, height }, edge, least = 0) {
   }
 }
 
+// The effects measure the focus in the whole canvas, and not in the area beside its margin.
+function focusInCanvas(settings, width, margin) {
+  const focusX = margin + ((width - margin) * settings.focusX) / 100;
+  return { ...settings, focusX: (focusX / width) * 100 };
+}
+
 // Every mode shares the framing, a depth of field around the focus and the dissolving edges.
 function composePhoto(canvas, image, choices, scale, frame = { clear: 0 }) {
   const { width, height } = canvas;
   const margin = (frame.margin ?? 0) * scale;
   const area = { width: width - margin, height };
-  // The effects measure the focus in the whole canvas.
-  const focusX = margin + (area.width * choices.focusX) / 100;
-  const settings = { ...choices, focusX: (focusX / width) * 100 };
+  const settings = focusInCanvas(choices, width, margin);
+  const focusX = (width * settings.focusX) / 100;
   const output = canvas.getContext("2d");
   output.imageSmoothingQuality = "high";
   output.clearRect(0, 0, width, height);
@@ -268,6 +273,15 @@ class AtmospherePhoto extends HTMLElement {
     this.image = this.querySelector("img");
     this.canvas = this.querySelector("canvas");
     this.preview = Boolean(this.closest(".stage"));
+    this.movement ??= new PhotoMovement(this);
+    this.attention = new AbortController();
+    const { signal } = this.attention;
+    for (const type of ["pointermove", "pointerdown", "focus"]) {
+      window.addEventListener(type, () => this.movement.stir(), { signal });
+    }
+    // A window that closes uncovers the picture.
+    document.addEventListener("close", () => this.movement.stir(), { capture: true, signal });
+    document.addEventListener("visibilitychange", () => this.movement.stir(), { signal });
     this.observer = new ResizeObserver(() => this.requestPaint());
     // Past a certain width the header stops growing while the page still does.
     this.observer.observe(this.closest(".stage") || document.documentElement);
@@ -291,14 +305,9 @@ class AtmospherePhoto extends HTMLElement {
         document.fonts.load('500 16px "Noto Serif"'),
       ]).then(repaint, repaint);
     this.image.onerror = () => {
-      const message = t("Não foi possível ler a imagem. Escolha outra em Ajustes.");
+      this.warn(t("Não foi possível ler a imagem. Escolha outra em Ajustes."));
       if (this.preview) {
-        dialog.querySelector(".feedback").textContent = message;
         dialog.querySelector("[data-apply]").disabled = true;
-      } else {
-        const warning = document.querySelector("#warning");
-        warning.textContent = message;
-        warning.hidden = false;
       }
     };
     // WebKit on Linux shows a canvas that returns to the page as empty until something is drawn.
@@ -308,13 +317,24 @@ class AtmospherePhoto extends HTMLElement {
       context.fillRect(0, 0, 1, 1);
     }
     this.update(appearance);
+    this.movement.stir();
   }
 
   disconnectedCallback() {
     this.observer.disconnect();
+    this.attention.abort();
+    this.movement.stop();
     cancelAnimationFrame(this.frame);
     this.image.onload = null;
     this.image.onerror = null;
+  }
+
+  warn(message) {
+    const warning = this.preview
+      ? dialog.querySelector(".feedback")
+      : document.querySelector("#warning");
+    warning.textContent = message;
+    warning.hidden = false;
   }
 
   // While the picture moves it is painted from a small copy and with fewer pixels, or it could not
@@ -403,10 +423,20 @@ class AtmospherePhoto extends HTMLElement {
       return;
     }
     this.painted = painted;
-    this.canvas.width = Math.max(1, Math.round(full * density));
-    this.canvas.height = Math.max(1, Math.round(height * density));
+    const movement = chosenMovement(choices);
+    // The frames are as sharp as the file, so their still is too.
+    const settings = movement === "loop" ? { ...this.settings, blur: 0 } : this.settings;
+    const canvas = this.movement.target(this.moving ? "none" : movement);
+    canvas.width = Math.max(1, Math.round(full * density));
+    canvas.height = Math.max(1, Math.round(height * density));
     const source = this.moving ? this.light : this.image;
-    Object.assign(this, composePhoto(this.canvas, source, this.settings, density, frame));
+    Object.assign(this, composePhoto(canvas, source, settings, density, frame));
+    if (this.movement.kind === "loop") {
+      this.animated ??= new AnimatedLayer(this);
+      this.animated.place(settings, frame);
+      this.animated.open(choices.animation);
+    }
+    this.movement.begin(density);
     if (!this.shown && !this.preview && !calm.matches) {
       this.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" });
     }

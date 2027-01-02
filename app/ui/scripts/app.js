@@ -397,6 +397,7 @@ async function start() {
   }
   extendSeries();
   navigate(true);
+  dropUnusedAnimations();
   window.addEventListener("hashchange", () => navigate());
   document.addEventListener("visibilitychange", refreshDay);
   setInterval(refreshDay, 30000);
